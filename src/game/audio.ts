@@ -239,6 +239,10 @@ class AudioEngine {
           this.tone({ freq: f, type: 'sawtooth', dur: 0.45, vol: 0.15, delay: i * 0.25 }),
         )
         break
+      case 'crit':
+        this.tone({ freq: 1400, end: 700, type: 'square', dur: 0.14, vol: 0.18 })
+        this.tone({ freq: 1800, end: 900, type: 'triangle', dur: 0.18, vol: 0.14, delay: 0.05 })
+        break
       case 'potion':
         this.tone({ freq: 700, end: 1100, type: 'sine', dur: 0.2, vol: 0.16 })
         break

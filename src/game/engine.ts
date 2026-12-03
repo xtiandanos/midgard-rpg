@@ -36,6 +36,8 @@ export interface Projectile {
   color: string
   x: number
   y: number
+  sx: number // spawn origin — the visible trail is drawn from here
+  sy: number
   targetId: number
   speed: number // tiles per second
   power: number
@@ -55,7 +57,7 @@ export interface Blast {
   t0: number
   life: number
   color: number
-  style?: 'spark' | 'fire' | 'ice' | 'wind' | 'holy' | 'shadow' | 'heal' | 'buff' | 'cleave'
+  style?: 'spark' | 'fire' | 'ice' | 'wind' | 'holy' | 'shadow' | 'heal' | 'buff' | 'cleave' | 'crit'
 }
 
 export interface FloatText {
@@ -317,16 +319,20 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     : attackRange(g.char) > 2
 
   if (flies && targets.length >= 1) {
+    const arrows = skill.id === 'double-shot' ? 2 : 1
     for (const m of targets) {
-      spawnProjectile(g, m, {
-        power: skill.power,
-        element: skill.element,
-        magic,
-        kind: magic ? 'orb' : 'arrow',
-        pierceDef: skill.id === 'piercing' ? 0.5 : 0,
-        critBonus: skill.id === 'backstab' ? 0.2 : 0,
-        steal: skill.id === 'steal',
-      })
+      for (let k = 0; k < arrows; k++) {
+        const pr = spawnProjectile(g, m, {
+          power: skill.power,
+          element: skill.element,
+          magic,
+          kind: magic ? 'orb' : 'arrow',
+          pierceDef: skill.id === 'piercing' ? 0.5 : 0,
+          critBonus: skill.id === 'backstab' ? 0.2 : 0,
+          steal: skill.id === 'steal',
+        })
+        if (arrows > 1) pr.x += k === 0 ? -0.3 : 0.3
+      }
     }
     return
   }
@@ -396,16 +402,18 @@ function spawnProjectile(
   g: GameState,
   m: Monster,
   opts: { power: number; element: Element; kind: 'arrow' | 'orb'; color?: string; pierceDef?: number; critBonus?: number; steal?: boolean; magic?: boolean },
-): void {
+): Projectile {
   if (g.projectiles.length > 60) g.projectiles.shift()
-  g.projectiles.push({
+  const pr: Projectile = {
     id: g.nextId.n++,
     kind: opts.kind,
     color: opts.color ?? ELEM_COLORS[opts.element],
     x: g.player.x,
     y: g.player.y,
+    sx: g.player.x,
+    sy: g.player.y,
     targetId: m.id,
-    speed: opts.kind === 'arrow' ? 16 : 11,
+    speed: opts.kind === 'arrow' ? 10 : 9,
     power: opts.power,
     element: opts.element,
     magic: !!opts.magic,
@@ -413,7 +421,9 @@ function spawnProjectile(
     critBonus: opts.critBonus ?? 0,
     steal: !!opts.steal,
     dead: false,
-  })
+  }
+  g.projectiles.push(pr)
+  return pr
 }
 
 function updateProjectiles(g: GameState, dt: number): void {
@@ -464,6 +474,12 @@ function applyDamage(g: GameState, m: Monster, dmg: number, crit: boolean, steal
   m.hp -= dmg
   m.hitAt = g.t
   m.aggro = true
+  if (crit) {
+    // golden starburst + shockwave + cry — crits should feel different
+    addBlast(g, { x: m.x, y: m.y, r: 2, life: 0.55, color: 0xffd76b, style: 'crit' })
+    addFloat(g, m.x, m.y - 0.7, 'CRIT!', '#ffd76b')
+    g.sfx.push('crit')
+  }
   // assist AI: nearby kin pile on (pack/social species)
   const t = MONSTER_TYPES[m.kind]
   if (t.personality === 'assist') {

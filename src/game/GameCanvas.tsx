@@ -119,7 +119,7 @@ export default function GameCanvas({
       const gg = gameRef.current
       if (!gg) return
       if (gg.tick === lastTickSeen) {
-        advance(gg, 0.2)
+        advance(gg, 0.12)
         if (gg.sfx.length) {
           for (const name of gg.sfx) audio.play(name)
           gg.sfx.length = 0
@@ -127,7 +127,7 @@ export default function GameCanvas({
         render(ctx, gg, canvas, textures, camX, camY, classColor, input)
       }
       lastTickSeen = gg.tick
-    }, 250)
+    }, 120)
 
     let camX = 0
     let camY = 0
@@ -429,26 +429,47 @@ export function render(
     const px = s.x - camX
     const py = s.y - camY - 12
     if (pr.kind === 'arrow') {
+      // long fading trail from the bow — visible even at low fps
+      const so = worldToScreen(pr.sx, pr.sy)
+      const sox = so.x - camX
+      const soy = so.y - camY - 12
+      const grad = ctx.createLinearGradient(sox, soy, px, py)
+      grad.addColorStop(0, 'rgba(255,232,180,0)')
+      grad.addColorStop(0.75, 'rgba(255,232,180,0.35)')
+      grad.addColorStop(1, 'rgba(255,240,210,0.85)')
+      ctx.strokeStyle = grad
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(sox, soy)
+      ctx.lineTo(px, py)
+      ctx.stroke()
       let ang = 0
       if (target) ang = Math.atan2(target.y - pr.y, target.x - pr.x)
-      // iso angle → screen angle approximation
       const sang = Math.atan2(Math.sin(ang) * (TILE_H / TILE_W), Math.cos(ang))
       ctx.save()
       ctx.translate(px, py)
       ctx.rotate(sang)
-      ctx.strokeStyle = '#d9d2c2'
-      ctx.lineWidth = 2
+      ctx.strokeStyle = '#f4ecdc'
+      ctx.lineWidth = 2.4
       ctx.beginPath()
-      ctx.moveTo(-8, 0)
-      ctx.lineTo(6, 0)
+      ctx.moveTo(-9, 0)
+      ctx.lineTo(7, 0)
       ctx.stroke()
-      ctx.fillStyle = '#e8e2d4'
+      ctx.fillStyle = '#ffffff'
       ctx.beginPath()
-      ctx.moveTo(6, 0)
-      ctx.lineTo(2, -2.4)
-      ctx.lineTo(2, 2.4)
+      ctx.moveTo(10, 0)
+      ctx.lineTo(4, -3)
+      ctx.lineTo(4, 3)
       ctx.closePath()
       ctx.fill()
+      // fletching
+      ctx.strokeStyle = '#e8a94a'
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.moveTo(-7, -2)
+      ctx.lineTo(-4, 0)
+      ctx.lineTo(-7, 2)
+      ctx.stroke()
       ctx.restore()
     } else {
       const pulse = 1 + Math.sin(time * 12) * 0.15
@@ -565,6 +586,34 @@ export function render(
         ctx.arc(fx, fy, (5 - i * 0.5) * (0.6 + age), 0, Math.PI * 2)
         ctx.fill()
       }
+      ctx.globalAlpha = 1
+    } else if (style === 'crit') {
+      // golden starburst: 8 expanding rays + ring + flash
+      ctx.save()
+      ctx.globalAlpha = (1 - age) * 0.95
+      ctx.strokeStyle = '#ffd76b'
+      ctx.lineWidth = 3 * (1 - age) + 0.5
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + bl.id
+        const r1 = 6 * age
+        const r2 = bl.r * 16 * age
+        ctx.beginPath()
+        ctx.moveTo(bx + Math.cos(a) * r1, by - 10 + Math.sin(a) * r1 * 0.6)
+        ctx.lineTo(bx + Math.cos(a) * r2, by - 10 + Math.sin(a) * r2 * 0.6)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = (1 - age) * 0.8
+      ctx.strokeStyle = '#fff2c2'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.ellipse(bx, by - 10, bl.r * 16 * age, bl.r * 10 * age, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.globalAlpha = (1 - age) * 0.4
+      ctx.fillStyle = '#fff7d6'
+      ctx.beginPath()
+      ctx.arc(bx, by - 10, bl.r * 9 * (0.5 + age), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
       ctx.globalAlpha = 1
     } else if (style === 'heal') {
       // green sparkles rising in a column
