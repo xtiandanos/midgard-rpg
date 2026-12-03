@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
 import { createCharacter, loadHero, saveHero, type Character } from '../game/character'
@@ -15,6 +15,9 @@ interface InstallPromptEvent extends Event {
 export default function App() {
   const [phase, setPhase] = useState<Phase>('title')
   const [hero, setHero] = useState<Character | null>(null)
+  // THE canonical hero object — the engine and every panel share this
+  // exact reference. Display copies are made for React, never mutated.
+  const heroRef = useRef<Character | null>(null)
   const [savedHero, setSavedHero] = useState<Character | null>(null)
   const [update, setUpdate] = useState<'installing' | 'ready' | 'offline-ready' | null>(null)
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null)
@@ -30,7 +33,15 @@ export default function App() {
         onRegisteredSW(_url, registration) {
           if (registration) {
             registration.addEventListener('updatefound', () => setUpdate('installing'))
-            registration.addEventListener('controllerchange', () => setUpdate('ready'))
+            registration.addEventListener('controllerchange', () => {
+              // a NEW service worker took control — this page is running
+              // stale assets, so reload once (guard prevents loops)
+              if (navigator.serviceWorker.controller && !sessionStorage.getItem('mc-reloaded')) {
+                sessionStorage.setItem('mc-reloaded', '1')
+                location.reload()
+              }
+              setUpdate('ready')
+            })
           }
         },
       })
@@ -46,12 +57,19 @@ export default function App() {
   }, [])
 
   const updateHero = (c: Character) => {
-    // copy fields onto the SAME object the engine holds a reference to —
-    // replacing the object would desync shop/equip changes from the game
-    if (hero) Object.assign(hero, c)
-    saveHero(hero ?? c)
-    setHero(hero ? { ...hero } : c)
-    setSavedHero(hero ?? c)
+    if (!heroRef.current) {
+      heroRef.current = c
+    } else {
+      // adopt every field INCLUDING nested ones while keeping object
+      // identity — the engine holds this exact reference
+      for (const k of Object.keys(heroRef.current) as (keyof Character)[]) {
+        delete (heroRef.current as unknown as Record<string, unknown>)[k]
+      }
+      Object.assign(heroRef.current, c)
+    }
+    saveHero(heroRef.current)
+    setHero({ ...heroRef.current })
+    setSavedHero({ ...heroRef.current })
   }
 
   return (
@@ -68,7 +86,8 @@ export default function App() {
               className="mc-btn mc-start"
               onClick={() => {
                 audio.init()
-                setHero(savedHero)
+                heroRef.current = savedHero
+                setHero({ ...savedHero })
                 setPhase('world')
               }}
             >
@@ -101,14 +120,19 @@ export default function App() {
           onEnter={(name, classId) => {
             audio.init()
             const c = createCharacter(name, classId)
+            heroRef.current = c
             updateHero(c)
             setPhase('world')
           }}
         />
       )}
 
-      {phase === 'world' && hero && (
-        <WorldScreen hero={hero} onUpdate={updateHero} onExit={() => setPhase('title')} />
+      {phase === 'world' && heroRef.current && (
+        <WorldScreen
+          heroRef={heroRef}
+          onUpdate={updateHero}
+          onExit={() => setPhase('title')}
+        />
       )}
 
       {update && (
