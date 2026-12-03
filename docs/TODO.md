@@ -35,13 +35,14 @@ games), local-first saves, Supabase later.
 - [x] Death & respawn (fountain overlay + soft EXP penalty; trigger lands in
   Phase 4 combat) + local save/continue
 
-## Phase 4 — Combat
-- [ ] Targeting (tap/click + soft lock), auto-attack with ASPD timing
-- [ ] Damage pipeline: stats → element multiplier → DEF/VIT → crit/flee/hit
-- [ ] Skills framework: SP cost, cast time (DEX-reduced), cooldown, AoE shapes,
-  buffs/debuffs/heals
-- [ ] Skill trees per class (8–12 skills); hotbar (skills + potions)
-- [ ] Floating damage numbers, hit flashes, cast bars, cooldown sweep UI
+## Phase 4 — Combat ✅
+- [x] Targeting (tap/click), auto-attack with ASPD timing + chase
+- [x] Damage pipeline: stats → buffs → element multiplier → DEF → crit/flee/hit
+- [x] Skills framework: SP cost, DEX-reduced cast time, cooldown, AoE, buffs,
+  heals — 4 skills per class wired to the hotbar (trees expand in Phase 7)
+- [x] Monsters with roam/aggro/chase/leash AI + respawn (core of Phase 5)
+- [x] Floating damage numbers, hit flash, cast bar, cooldown sweep UI,
+  EXP/silver rewards with level-up toasts, death → fountain respawn, potions
 
 ## Phase 5 — Monsters & AI
 - [ ] Monster definitions (~40): stats, elements, AI personality
