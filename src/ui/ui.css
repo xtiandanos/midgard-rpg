@@ -643,9 +643,9 @@ body {
 
 .mc-stat-row {
   display: grid;
-  grid-template-columns: 44px 40px 44px;
+  grid-template-columns: 44px 32px 40px 32px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .mc-stat-key {
