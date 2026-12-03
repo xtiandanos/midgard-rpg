@@ -57,6 +57,21 @@ export default function GameCanvas({
     const input = new InputController()
     const disposeInput = input.attach(canvas)
 
+    // keyboard movement — WASD / arrow keys, held to walk
+    const keys = new Set<string>()
+    const onKeyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase()
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+        keys.add(k)
+        e.preventDefault()
+      }
+    }
+    const onKeyUp = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase())
+    const onBlur = () => keys.clear()
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+
     const resize = () => {
       const w = mount.clientWidth
       const h = Math.round((w * 9) / 14)
@@ -137,11 +152,29 @@ export default function GameCanvas({
       last = now
 
       // joystick steers continuously in screen space → world space
+      let steerX = 0
+      let steerY = 0
       if (input.joystick.active && (input.joystick.dx !== 0 || input.joystick.dy !== 0)) {
-        const wx = input.joystick.dx / TILE_W + input.joystick.dy / TILE_H
-        const wy = input.joystick.dy / TILE_H - input.joystick.dx / TILE_W
-        const len = Math.hypot(wx, wy) || 1
+        steerX = input.joystick.dx
+        steerY = input.joystick.dy
         g.targetMonster = null
+      }
+      // keyboard steering (WASD / arrows → screen space)
+      let kx = 0
+      let ky = 0
+      if (keys.has('w') || keys.has('arrowup')) ky -= 1
+      if (keys.has('s') || keys.has('arrowdown')) ky += 1
+      if (keys.has('a') || keys.has('arrowleft')) kx -= 1
+      if (keys.has('d') || keys.has('arrowright')) kx += 1
+      if (kx !== 0 || ky !== 0) {
+        steerX = kx
+        steerY = ky
+        g.targetMonster = null
+      }
+      if (steerX !== 0 || steerY !== 0) {
+        const wx = steerX / TILE_W + steerY / TILE_H
+        const wy = steerY / TILE_H - steerX / TILE_W
+        const len = Math.hypot(wx, wy) || 1
         setTarget(g, g.player.x + (wx / len) * 1.8, g.player.y + (wy / len) * 1.8)
       }
 
@@ -176,6 +209,9 @@ export default function GameCanvas({
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
       disposeInput()
       gameRef.current = null
     }
