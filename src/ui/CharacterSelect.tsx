@@ -39,6 +39,7 @@ export default function CharacterSelect({ onEnter }: { onEnter: (name: string, c
       >
         Enter World
       </button>
+      {!name.trim() && <p className="mc-hint">Type a hero name above to begin ⬆</p>}
     </div>
   )
 }

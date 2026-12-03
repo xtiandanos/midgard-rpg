@@ -9,6 +9,25 @@ import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from '.
 // GameCanvas — mounts the board canvas, runs the fixed-timestep engine on
 // rAF, and renders the isometric world: depth-sorted tiles, decorations,
 // portals, monsters, the player, combat floats and the cast bar.
+// older browsers (Safari <= 15) lack roundRect — polyfill it
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number | DOMPointInit | (number | DOMPointInit)[] = 4,
+  ) {
+    const rr = typeof r === 'number' ? r : 4
+    this.moveTo(x + rr, y)
+    this.arcTo(x + w, y, x + w, y + h, rr)
+    this.arcTo(x + w, y + h, x, y + h, rr)
+    this.arcTo(x, y + h, x, y, rr)
+    this.arcTo(x, y, x + w, y, rr)
+    this.closePath()
+  }
+}
+
 export default function GameCanvas({
   gameRef,
   classColor,
