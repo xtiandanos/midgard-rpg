@@ -44,12 +44,13 @@ games), local-first saves, Supabase later.
 - [x] Floating damage numbers, hit flash, cast bar, cooldown sweep UI,
   EXP/silver rewards with level-up toasts, death → fountain respawn, potions
 
-## Phase 5 — Monsters & AI
-- [ ] Monster definitions (~40): stats, elements, AI personality
-  (passive/aggressive/assist), roam/aggro/leash behavior
-- [ ] Spawn zones + respawn timers per map
-- [ ] Drop tables (silver, items, mats, runes)
-- [ ] Bestiary UI (seen/killed tracking)
+## Phase 5 — Monsters & AI ✅ (13 species, registry grows in Phase 8 content)
+- [x] Monster definitions: stats, elements, AI personality (passive/aggressive/
+  assist pack-AI), roam/aggro/chase/leash behavior, 2 crowned mini-MVPs
+- [x] Spawn zones + 12s respawn timers per map
+- [x] Drop tables (silver, materials, rare runes) — rolled on kill with
+  floating loot text; inventory starts here, full equipment in Phase 6
+- [x] Bestiary UI (seen/slain tracking, discovery counter)
 
 ## Phase 6 — Items, equipment, economy
 - [ ] Inventory (weight-gated) + item definitions + rarity tiers
