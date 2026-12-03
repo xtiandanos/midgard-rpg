@@ -309,6 +309,16 @@ export function render(
     ctx.strokeRect(x - 30, y, 60, 8)
   }
 
+  // 4.5) engine diagnostic readout (top-left, temporary)
+  ctx.font = '11px monospace'
+  ctx.textAlign = 'left'
+  ctx.fillStyle = 'rgba(200,230,255,0.85)'
+  ctx.fillText(
+    `t=${g.t.toFixed(1)} tick=${g.tick} x=${g.player.x.toFixed(1)} y=${g.player.y.toFixed(1)} moving=${g.player.moving} target=${g.targetMonster ?? '-'}`,
+    10,
+    canvas.clientHeight - 12,
+  )
+
   // 5) level-up / info toast
   if (g.toast) {
     ctx.font = 'bold 16px system-ui'
