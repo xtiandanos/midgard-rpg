@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
 import { CLASSES } from '../game/classes'
@@ -15,6 +15,7 @@ export default function WorldScreen({
   onExit: () => void
 }) {
   const gameRef = useRef<GameState | null>(null)
+  const [travel, setTravel] = useState<string | null>(null)
   const cls = CLASSES.find((c) => c.id === classId) ?? CLASSES[0]
 
   return (
@@ -41,7 +42,20 @@ export default function WorldScreen({
         </div>
       </div>
 
-      <GameCanvas gameRef={gameRef} />
+      <GameCanvas
+        gameRef={gameRef}
+        classColor={cls.color}
+        onTravel={(mapName) => setTravel(mapName)}
+        onTravelDone={() => setTravel(null)}
+      />
+      {travel && (
+        <div className="mc-travel">
+          <div className="mc-title-glyph">ᛘ</div>
+          <p>
+            Travelling to <strong>{travel}</strong>…
+          </p>
+        </div>
+      )}
 
       <div className="mc-hud-bottom">
         <div className="mc-skills">

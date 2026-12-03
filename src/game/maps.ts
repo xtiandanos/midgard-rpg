@@ -1,0 +1,193 @@
+// maps.ts — map definitions + procedural generation. Tiles are a flat
+// row-major Uint8Array; decorations render on top of their tile.
+
+export const T_GRASS = 0
+export const T_PATH = 1
+export const T_WATER = 2
+export const T_STONE = 3
+export const T_TREE = 4 // grass base + tree sprite, unwalkable
+export const T_ROCK = 5 // grass base + rock sprite, unwalkable
+
+const WALKABLE = new Set([T_GRASS, T_PATH, T_STONE])
+
+export interface Decor {
+  x: number
+  y: number
+  kind: 'tree' | 'rock'
+  seed: number
+}
+
+export interface Portal {
+  x: number
+  y: number
+  r: number
+  label: string
+  to: string
+  spawn: { x: number; y: number }
+}
+
+export interface GameMap {
+  id: string
+  name: string
+  w: number
+  h: number
+  tiles: Uint8Array
+  decor: Decor[]
+  portals: Portal[]
+  spawn: { x: number; y: number }
+  kindOfTile: (t: number) => string // texture key for rendering
+}
+
+export function isWalkable(map: GameMap, tx: number, ty: number): boolean {
+  if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) return false
+  return WALKABLE.has(map.tiles[ty * map.w + tx])
+}
+
+// deterministic pseudo-random
+function rnd(i: number): number {
+  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+
+interface Builder {
+  map: GameMap
+  set(x: number, y: number, t: number): void
+}
+
+function makeBuilder(id: string, name: string, w: number, h: number): Builder {
+  const map: GameMap = {
+    id,
+    name,
+    w,
+    h,
+    tiles: new Uint8Array(w * h),
+    decor: [],
+    portals: [],
+    spawn: { x: w / 2, y: h / 2 },
+    kindOfTile: (t: number) => {
+      if (t === T_PATH) return 'path'
+      if (t === T_WATER) return 'water'
+      if (t === T_STONE) return 'stone'
+      return 'grass'
+    },
+  }
+  return {
+    map,
+    set(x, y, t) {
+      if (x >= 0 && y >= 0 && x < w && y < h) map.tiles[y * w + x] = t
+    },
+  }
+}
+
+function path(b: Builder, x0: number, y0: number, x1: number, y1: number, width = 2): void {
+  const dx = Math.sign(x1 - x0)
+  const dy = Math.sign(y1 - y0)
+  let x = x0
+  let y = y0
+  while (x !== x1 || y !== y1) {
+    for (let ox = -Math.floor(width / 2); ox <= Math.floor(width / 2); ox++) {
+      for (let oy = -Math.floor(width / 2); oy <= Math.floor(width / 2); oy++) {
+        b.set(x + ox, y + oy, T_PATH)
+      }
+    }
+    if (x !== x1) x += dx
+    else if (y !== y1) y += dy
+  }
+}
+
+function scatterTrees(b: Builder, count: number, seed: number, awayFrom: { x: number; y: number }[]): void {
+  const { map } = b
+  let placed = 0
+  let i = 0
+  while (placed < count && i < count * 20) {
+    i++
+    const x = Math.floor(rnd(i + seed) * map.w)
+    const y = Math.floor(rnd(i + seed + 50) * map.h)
+    const t = map.tiles[y * map.w + x]
+    if (t !== T_GRASS) continue
+    if (awayFrom.some((s) => Math.hypot(s.x - x, s.y - y) < 4)) continue
+    b.set(x, y, T_TREE)
+    map.decor.push({ x, y, kind: 'tree', seed: i + seed })
+    placed++
+  }
+}
+
+function scatterRocks(b: Builder, count: number, seed: number): void {
+  const { map } = b
+  let placed = 0
+  let i = 0
+  while (placed < count && i < count * 20) {
+    i++
+    const x = Math.floor(rnd(i + seed) * map.w)
+    const y = Math.floor(rnd(i + seed + 77) * map.h)
+    if (map.tiles[y * map.w + x] !== T_GRASS) continue
+    b.set(x, y, T_ROCK)
+    map.decor.push({ x, y, kind: 'rock', seed: i + seed })
+    placed++
+  }
+}
+
+// --- Meadows of Vigrid: starter field (Lv 1–15), lvl-1 village-adjacent
+function genMeadow(): GameMap {
+  const b = makeBuilder('meadow', 'Meadows of Vigrid', 40, 40)
+  const { map } = b
+
+  // pond in the northeast
+  const px = 32
+  const py = 7
+  for (let x = 0; x < map.w; x++) {
+    for (let y = 0; y < map.h; y++) {
+      if (Math.hypot(x - px, y - py) < 4.2 + rnd(x * 31 + y) * 1.2) b.set(x, y, T_WATER)
+    }
+  }
+
+  // paths: village crossroads
+  path(b, 6, 20, 33, 20)
+  path(b, 20, 6, 20, 33)
+  path(b, 8, 8, 20, 20)
+
+  // village plaza (stone) at south spawn
+  for (let x = 16; x <= 24; x++) {
+    for (let y = 32; y <= 36; y++) b.set(x, y, T_STONE)
+  }
+
+  map.spawn = { x: 20.5, y: 34 }
+
+  scatterTrees(b, 70, 100, [{ x: 20, y: 34 }, { x: 20, y: 20 }, { x: 32, y: 7 }])
+  scatterRocks(b, 16, 300)
+
+  // portal north to the grove
+  map.portals.push({ x: 20, y: 4, r: 1.6, label: 'To Ashen Pines', to: 'grove', spawn: { x: 15, y: 26 } })
+
+  return map
+}
+
+// --- Ashen Pines: second field (Lv 15–30), denser forest
+function genGrove(): GameMap {
+  const b = makeBuilder('grove', 'Ashen Pines', 30, 30)
+  const { map } = b
+
+  path(b, 15, 2, 15, 27)
+  path(b, 4, 14, 26, 14)
+
+  map.spawn = { x: 15, y: 26 }
+
+  scatterTrees(b, 110, 500, [{ x: 15, y: 26 }, { x: 15, y: 14 }])
+  scatterRocks(b, 18, 800)
+
+  // portal south back to the meadow
+  map.portals.push({ x: 15, y: 28, r: 1.6, label: 'To Meadows of Vigrid', to: 'meadow', spawn: { x: 20.5, y: 5 } })
+
+  return map
+}
+
+const cache = new Map<string, GameMap>()
+
+export function getMap(id: string): GameMap {
+  let m = cache.get(id)
+  if (!m) {
+    m = id === 'grove' ? genGrove() : genMeadow()
+    cache.set(id, m)
+  }
+  return m
+}

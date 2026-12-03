@@ -22,6 +22,7 @@ const JOYSTICK_RADIUS = 48 // px, at CSS scale
 
 export class InputController {
   joystick = { active: false, dx: 0, dy: 0, baseX: 0, baseY: 0, x: 0, y: 0 }
+  logical: Vec2 = { x: 800, y: 520 } // kept current by GameCanvas resize
   onTap: ((p: Vec2) => void) | null = null
   onDrag: ((p: Vec2) => void) | null = null
   onDragEnd: ((p: Vec2) => void) | null = null
@@ -32,14 +33,14 @@ export class InputController {
   private dragMoved = 0
   private last: Vec2 | null = null
 
-  attach(canvas: HTMLCanvasElement, logical: LogicalSize): () => void {
+  attach(canvas: HTMLCanvasElement): () => void {
     this.canvas = canvas
     const toLocal = (e: PointerEvent): Vec2 => {
       const rect = canvas.getBoundingClientRect()
       // canvas is CSS-scaled — never map 1:1; report in logical board coords
       return {
-        x: ((e.clientX - rect.left) / rect.width) * logical.w,
-        y: ((e.clientY - rect.top) / rect.height) * logical.h,
+        x: ((e.clientX - rect.left) / rect.width) * this.logical.x,
+        y: ((e.clientY - rect.top) / rect.height) * this.logical.y,
       }
     }
     this.toLocal = toLocal
