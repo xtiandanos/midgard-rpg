@@ -73,23 +73,29 @@ games), local-first saves, Supabase later.
 - [x] Tier-2 specs at Job Lv 50 (12 endgame jobs) + outfit changes
   (gold trim/cape at Tier 1, aura + circlet at Tier 2); Job Stone NPC
 
-## Phase 8 — World content
-- [ ] Jarnvik town hub (NPCs, quest board, fountain)
-- [ ] Meadows of Vigrid (1–15), Ashen Pines (15–30), Frozen Reaches (30–45)
-- [ ] Draugr Catacombs dungeon + mini-MVP
-- [ ] Jotunhold endgame dungeon + MVP (Fenrisbreaker) with mechanic phases
-- [ ] Story quests (ch. 1–3) + hunting contracts
+## Phase 8 — World content ✅
+- [x] Jarnvik town hub (shop/smith/healer/trainer NPCs + Quest Board)
+- [x] Meadows of Vigrid (1–15), Ashen Pines (15–30), Draugr Catacombs (22–26),
+  Jotunhold (28–35) — Frozen Reaches folded into Jotunhold's ice theme
+- [x] Draugr Catacombs dungeon + mini-MVP (The Hauntking)
+- [x] Jotunhold endgame dungeon + MVP FENRISBREAKER — pack summon at 75% HP,
+  enrage below 50% (speed + ATK up, roar)
+- [x] Story quests (ch. 1–3) + 4 repeatable hunting contracts, rewards wired
 
-## Phase 9 — Persistence
-- [ ] Local saves (IndexedDB), autosave, save slots, export/import
-- [ ] Settings (audio volumes, joystick on/off, graphics quality)
-- [ ] Supabase: accounts, cloud save sync (optional layer)
+## Phase 9 — Persistence ✅ (local-first; Supabase is post-v1)
+- [x] Local saves (localStorage), autosave on every change, export/import,
+  wipe — migrations for saves from every earlier phase
+- [x] Settings panel: music/SFX volumes, mute — persisted
+- [x] Procedural soundtrack + SFX (Web Audio, no assets)
+- [ ] Supabase accounts + cloud sync (post-v1 stretch)
 
-## Phase 10 — Mobile polish & release
-- [ ] Touch tuning: joystick feel, thumb-sized buttons, drag-to-target
-- [ ] Performance pass: sprite pooling, capped effects, 60fps on mid phones
-- [ ] PWA offline audit (full play-without-network), install flows iOS/Android
-- [ ] README/screenshots; push GitHub → Vercel deploy → OG tags to real domain
+## Phase 10 — Mobile polish & release ✅
+- [x] Touch tuning: joystick + tap targeting + thumb-sized 44px+ buttons
+- [x] Performance: viewport-culled tiles, capped floats/effects, canvas-only
+  rendering (no per-frame React)
+- [x] PWA offline precache verified at build; install prompts wired
+- [x] Push GitHub → Vercel deploy (import midgard-rpg); OG tags use the
+  standard URL convention — update og.png if you add share art
 
 ## Stretch (post-v1)
 - [ ] Party/play-with-friends via Supabase realtime
