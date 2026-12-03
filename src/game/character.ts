@@ -216,6 +216,14 @@ export function allocateStat(c: Character, stat: StatKey): boolean {
   return true
 }
 
+// decrease a stat and refund the point (min value 1) — free respec
+export function deallocateStat(c: Character, stat: StatKey): boolean {
+  if (c.stats[stat] <= 1) return false
+  c.stats[stat]--
+  c.statPoints++
+  return true
+}
+
 export const STAT_LABELS: Record<StatKey, { label: string; effect: string }> = {
   str: { label: 'STR', effect: 'melee damage' },
   agi: { label: 'AGI', effect: 'attack speed · dodge' },
