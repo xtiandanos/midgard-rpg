@@ -143,6 +143,17 @@ export default function WorldScreen({
         >
           {g?.autoAttack ?? true ? '🗡 Auto ON' : '🗡 Auto OFF'}
         </button>
+        <button
+          className="mc-btn mc-auto-btn"
+          data-cast={(g?.autoCast ?? false) || undefined}
+          onClick={() => {
+            if (g) g.autoCast = !g.autoCast
+            setHudTick((n) => n + 1)
+          }}
+          title="Auto-cast: hero uses ready skills on its own (heals below 65% HP)"
+        >
+          {g?.autoCast ?? false ? '✨ Cast ON' : '✨ Cast OFF'}
+        </button>
         <button className="mc-btn mc-menu-btn" onClick={() => setNpc('settings')} title="Settings">
           ⚙️
         </button>

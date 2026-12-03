@@ -1058,3 +1058,10 @@ body {
   text-align: left;
   color: var(--mc-dim);
 }
+
+
+.mc-auto-btn[data-cast] {
+  border-color: var(--mc-accent);
+  color: var(--mc-accent);
+  font-weight: 700;
+}

@@ -87,6 +87,8 @@ export interface GameState {
   chaseAt: number
   casting: CastState | null
   autoAttack: boolean // aggression: hero targets the nearest enemy on its own
+  autoCast: boolean // spell-slinger: hero casts ready skills on its own
+  autoCastTimer: number
   cooldowns: Record<string, number>
   buffs: BuffInst[]
   monsters: Monster[]
@@ -116,6 +118,8 @@ export function createGame(char: Character): GameState {
     chaseAt: 0,
     casting: null,
     autoAttack: true,
+    autoCast: false,
+    autoCastTimer: 0,
     cooldowns: {},
     buffs: [],
     monsters: [],
@@ -618,6 +622,46 @@ export function update(g: GameState, dt: number): void {
       const m = g.casting.targetId != null ? g.monsters.find((x) => x.id === g.casting!.targetId) ?? null : null
       g.casting = null
       if (skill) executeSkill(g, skill, m)
+    }
+  }
+
+  // ---- auto-cast: pick the best ready skill for the situation
+  if (alive && g.autoCast && !g.casting) {
+    g.autoCastTimer -= dt
+    if (g.autoCastTimer <= 0) {
+      g.autoCastTimer = 0.5
+      const skills = getSkillsFor(g.char)
+      const target = g.targetMonster != null ? g.monsters.find((m) => m.id === g.targetMonster && !m.dead) : null
+      const targetDist = target ? Math.hypot(target.x - p.x, target.y - p.y) : Infinity
+
+      for (let i = 0; i < skills.length; i++) {
+        const sk = skills[i]
+        if ((g.cooldowns[sk.id] ?? 0) > g.t) continue
+        if (g.char.sp < sk.sp) continue
+        if (sk.silverCost && g.char.silver < sk.silverCost) continue
+
+        if (sk.kind === 'heal' || sk.kind === 'aoe-heal') {
+          if (g.char.hp < d.maxHp * 0.65) {
+            castSkill(g, i)
+            break
+          }
+          continue
+        }
+        if (sk.kind === 'buff') {
+          // refresh only when no matching buff is active
+          const active = g.buffs.some((b) => b.until > g.t)
+          if (!active || g.buffs.length < 2) {
+            castSkill(g, i)
+            break
+          }
+          continue
+        }
+        // attack skills: only when a target is already engaged in range
+        if (target && targetDist <= sk.range) {
+          castSkill(g, i)
+          break
+        }
+      }
     }
   }
 
