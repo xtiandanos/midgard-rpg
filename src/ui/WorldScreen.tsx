@@ -11,6 +11,7 @@ import { ShopPanel, SmithPanel } from './TownPanels'
 import JobPanel from './JobPanel'
 import QuestPanel from './QuestPanel'
 import SettingsPanel from './SettingsPanel'
+import GearPanel from './GearPanel'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -27,6 +28,7 @@ export default function WorldScreen({
   const [travel, setTravel] = useState<string | null>(null)
   const [showSheet, setShowSheet] = useState(false)
   const [showBestiary, setShowBestiary] = useState(false)
+  const [showGear, setShowGear] = useState(false)
   const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | 'board' | 'settings' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React.
@@ -112,6 +114,9 @@ export default function WorldScreen({
             </span>
           </div>
         </div>
+        <button className="mc-btn" onClick={() => setShowGear(true)} title="Gear — view and edit equipment">
+          🛡️
+        </button>
         <button className="mc-btn" onClick={() => setShowBestiary(true)} title="Bestiary">
           📖
         </button>
@@ -185,6 +190,7 @@ export default function WorldScreen({
         {showSheet && (
           <StatsPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowSheet(false)} />
         )}
+        {showGear && <GearPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowGear(false)} />}
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
         {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}

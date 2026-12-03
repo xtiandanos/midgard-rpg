@@ -6,7 +6,7 @@ import { MAX_DELTA, TICK_RATE } from './config'
 import { getMap, isWalkable, type GameMap } from './maps'
 import { MONSTER_TYPES, monsterStats, spawnMonstersForMap, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
-import { getSkillsFor, type Skill, type BuffStat } from './skills'
+import { getSkillsFor, elemMult, type Skill, type BuffStat, type Element } from './skills'
 import { derived, gainExp, emptyBuffs, respawn, type Character, type Buffs } from './character'
 import { rollDrops, ITEMS } from './items'
 import { STORY } from './quests'
@@ -28,6 +28,23 @@ export interface CastState {
   endAt: number
   dur: number
   targetId: number | null
+}
+
+export interface Projectile {
+  id: number
+  kind: 'arrow' | 'orb'
+  color: string
+  x: number
+  y: number
+  targetId: number
+  speed: number // tiles per second
+  power: number
+  element: import('./skills').Element
+  magic: boolean
+  pierceDef: number
+  critBonus: number
+  steal: boolean
+  dead: boolean
 }
 
 export interface FloatText {
@@ -59,6 +76,7 @@ export interface GameState {
   cooldowns: Record<string, number>
   buffs: BuffInst[]
   monsters: Monster[]
+  projectiles: Projectile[]
   floats: FloatText[]
   nextId: { n: number }
   portalTo: { to: string; spawn: { x: number; y: number } } | null
@@ -85,6 +103,7 @@ export function createGame(char: Character): GameState {
     cooldowns: {},
     buffs: [],
     monsters: [],
+    projectiles: [],
     floats: [],
     nextId: { n: 1 },
     portalTo: null,
@@ -260,6 +279,26 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     }
   }
 
+  // arrow-kind skills from ranged classes fly visibly; everything else instant
+  const flies = targets.length === 1 && skill.targets !== undefined
+    ? true // double-shot, chain-ish single-target
+    : attackRange(g.char) > 2
+
+  if (flies && targets.length >= 1) {
+    for (const m of targets) {
+      spawnProjectile(g, m, {
+        power: skill.power,
+        element: skill.element,
+        magic,
+        kind: magic ? 'orb' : 'arrow',
+        pierceDef: skill.id === 'piercing' ? 0.5 : 0,
+        critBonus: skill.id === 'backstab' ? 0.2 : 0,
+        steal: skill.id === 'steal',
+      })
+    }
+    return
+  }
+
   for (const m of targets) {
     const res = hitMonster(g.char, buffs, m, {
       power: skill.power,
@@ -276,8 +315,12 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
   }
 }
 
-// basic weapon attack (auto-attack)
+// basic weapon attack (auto-attack): ranged classes loose a visible arrow
 function basicAttack(g: GameState, m: Monster): void {
+  if (attackRange(g.char) > 2) {
+    spawnProjectile(g, m, { power: 100, element: 'neutral', kind: 'arrow', color: '#dfe9ee' })
+    return
+  }
   const buffs = activeBuffs(g)
   const res = hitMonster(g.char, buffs, m, { power: 100, element: 'neutral' })
   if (res.missed) {
@@ -285,6 +328,72 @@ function basicAttack(g: GameState, m: Monster): void {
     return
   }
   applyDamage(g, m, res.dmg, res.crit, false)
+}
+
+const ELEM_COLORS: Record<Element, string> = {
+  neutral: '#dfe9ee',
+  fire: '#ff8a5c',
+  ice: '#9fd8ff',
+  wind: '#c9f0d8',
+  holy: '#ffe08a',
+  shadow: '#b08cff',
+}
+
+function spawnProjectile(
+  g: GameState,
+  m: Monster,
+  opts: { power: number; element: Element; kind: 'arrow' | 'orb'; color?: string; pierceDef?: number; critBonus?: number; steal?: boolean; magic?: boolean },
+): void {
+  if (g.projectiles.length > 60) g.projectiles.shift()
+  g.projectiles.push({
+    id: g.nextId.n++,
+    kind: opts.kind,
+    color: opts.color ?? ELEM_COLORS[opts.element],
+    x: g.player.x,
+    y: g.player.y,
+    targetId: m.id,
+    speed: opts.kind === 'arrow' ? 16 : 11,
+    power: opts.power,
+    element: opts.element,
+    magic: !!opts.magic,
+    pierceDef: opts.pierceDef ?? 0,
+    critBonus: opts.critBonus ?? 0,
+    steal: !!opts.steal,
+    dead: false,
+  })
+}
+
+function updateProjectiles(g: GameState, dt: number): void {
+  for (let i = g.projectiles.length - 1; i >= 0; i--) {
+    const p = g.projectiles[i]
+    const target = g.monsters.find((m) => m.id === p.targetId && !m.dead)
+    if (target) {
+      p.x = p.x
+      const dx = target.x - p.x
+      const dy = target.y - p.y
+      const dist = Math.hypot(dx, dy)
+      const step = p.speed * dt
+      if (dist <= step || dist < 0.3) {
+        // impact
+        const buffs = activeBuffs(g)
+        const res = hitMonster(g.char, buffs, target, {
+          power: p.power,
+          element: p.element,
+          magic: p.magic,
+          pierceDef: p.pierceDef,
+          critBonus: p.critBonus,
+        })
+        if (res.missed) addFloat(g, target.x, target.y, 'Miss', '#9aa7b8')
+        else applyDamage(g, target, res.dmg, res.crit, p.steal)
+        g.projectiles.splice(i, 1)
+        continue
+      }
+      p.x += (dx / dist) * step
+      p.y += (dy / dist) * step
+    } else {
+      g.projectiles.splice(i, 1)
+    }
+  }
 }
 
 function applyDamage(g: GameState, m: Monster, dmg: number, crit: boolean, steal: boolean): void {
@@ -474,6 +583,7 @@ export function update(g: GameState, dt: number): void {
   }
 
   // ---- monsters
+  updateProjectiles(g, dt)
   updateMonsters(g, dt, alive)
 }
 

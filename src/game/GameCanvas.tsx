@@ -347,6 +347,47 @@ export function render(
   entities.sort((a, b) => a.depth - b.depth)
   for (const e of entities) e.draw()
 
+  // 2.5) projectiles: arrows orient to flight, orbs glow
+  for (const pr of g.projectiles) {
+    const target = g.monsters.find((m) => m.id === pr.targetId)
+    const s = worldToScreen(pr.x, pr.y)
+    const px = s.x - camX
+    const py = s.y - camY - 12
+    if (pr.kind === 'arrow') {
+      let ang = 0
+      if (target) ang = Math.atan2(target.y - pr.y, target.x - pr.x)
+      // iso angle → screen angle approximation
+      const sang = Math.atan2(Math.sin(ang) * (TILE_H / TILE_W), Math.cos(ang))
+      ctx.save()
+      ctx.translate(px, py)
+      ctx.rotate(sang)
+      ctx.strokeStyle = '#d9d2c2'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(-8, 0)
+      ctx.lineTo(6, 0)
+      ctx.stroke()
+      ctx.fillStyle = '#e8e2d4'
+      ctx.beginPath()
+      ctx.moveTo(6, 0)
+      ctx.lineTo(2, -2.4)
+      ctx.lineTo(2, 2.4)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    } else {
+      const pulse = 1 + Math.sin(time * 12) * 0.15
+      const glow = ctx.createRadialGradient(px, py, 1, px, py, 9 * pulse)
+      glow.addColorStop(0, '#ffffff')
+      glow.addColorStop(0.45, pr.color)
+      glow.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = glow
+      ctx.beginPath()
+      ctx.arc(px, py, 9 * pulse, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
   // 3) floating combat text
   for (const f of g.floats) {
     const age = (g.t - f.t0) / 1.1
@@ -751,75 +792,168 @@ function drawPlayer(
   const s = worldToScreen(p.x, p.y)
   const x = s.x - camX
   const y = s.y - camY
-  const step = p.moving ? Math.sin(g.t * 12) : 0
+  const walking = p.moving
+  const walkT = g.t * 9
+  const legSwing = walking ? Math.sin(walkT) * 3.2 : 0
+  const armSwing = walking ? Math.sin(walkT + Math.PI) * 2.5 : 0
+  const bob = walking ? Math.abs(Math.sin(walkT)) * 1.6 : Math.sin(g.t * 2) * 0.8
 
+  const equip = g.char.equipment
+  const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
+  const headDef = equip.headgear ? EQUIPMENT[equip.headgear.defId] : null
+  const accDef = equip.accessory ? EQUIPMENT[equip.accessory.defId] : null
+  const tier = g.char.jobTier
+
+  // Tier-2 aura (behind everything)
+  if (tier >= 2) {
+    ctx.fillStyle = 'rgba(232,200,119,0.16)'
+    ctx.beginPath()
+    ctx.arc(x, y - 14 + bob, 24 + Math.sin(g.t * 3) * 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.3)'
   ctx.beginPath()
   ctx.ellipse(x, y, 12, 5, 0, 0, Math.PI * 2)
   ctx.fill()
 
+  // fate ring
   ctx.strokeStyle = 'rgba(232,200,119,0.7)'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.ellipse(x, y, 13, 6, 0, 0, Math.PI * 2)
   ctx.stroke()
 
-  const bob = step * 2
-  const tier = g.char.jobTier
-  void classColor // uniform hero style across all classes
-  // Tier 1+: cape; Tier 2: golden aura + trim
-  if (tier >= 2) {
-    ctx.fillStyle = 'rgba(232,200,119,0.18)'
-    ctx.beginPath()
-    ctx.arc(x, y - 16 + bob, 22 + Math.sin(g.t * 3) * 2, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  if (tier >= 1) {
-    ctx.fillStyle = 'rgba(120,90,40,0.9)'
-    ctx.beginPath()
-    ctx.roundRect(x - 9, y - 18 + bob, 18, 6, 3)
-    ctx.fill()
-  }
-  ctx.fillStyle = '#4e6ec4' // same hero outfit for every class
+  ctx.save()
+  ctx.translate(x, y)
+
+  // legs (animated)
+  ctx.fillStyle = '#2c3648'
   ctx.beginPath()
-  ctx.roundRect(x - 7, y - 26 + bob, 14, 20, 6)
+  ctx.roundRect(-5.5 + legSwing, -9 + bob, 4.6, 10, 2)
   ctx.fill()
-  if (tier >= 1) {
-    ctx.strokeStyle = '#ffd76b'
-    ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.roundRect(1 - legSwing, -9 + bob, 4.6, 10, 2)
+  ctx.fill()
+  // boots
+  ctx.fillStyle = '#4e3424'
+  ctx.beginPath()
+  ctx.roundRect(-6 + legSwing, -2 + bob, 5.4, 3.4, 1.4)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.roundRect(0.6 - legSwing, -2 + bob, 5.4, 3.4, 1.4)
+  ctx.fill()
+
+  // back arm (behind torso)
+  ctx.fillStyle = '#33456e'
+  ctx.beginPath()
+  ctx.roundRect(-9.5 + armSwing * 0.6, -22 + bob, 4, 12, 2)
+  ctx.fill()
+
+  // torso: base + chest shading + belt
+  const body = armorDef ? '#3c507e' : '#4e6ec4'
+  ctx.fillStyle = body
+  ctx.beginPath()
+  ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'
+  ctx.beginPath()
+  ctx.roundRect(-6, -24 + bob, 5.5, 14, 4)
+  ctx.fill()
+  if (armorDef) {
+    ctx.strokeStyle = RARITY_COLORS[armorDef.rarity]
+    ctx.lineWidth = 1.4
     ctx.beginPath()
-    ctx.moveTo(x - 7, y - 24 + bob)
-    ctx.lineTo(x + 7, y - 24 + bob)
+    ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
     ctx.stroke()
   }
+  // belt
+  ctx.fillStyle = '#6e4a2a'
+  ctx.beginPath()
+  ctx.roundRect(-7.5, -12 + bob, 15, 3.4, 1.5)
+  ctx.fill()
+  ctx.fillStyle = '#ffd76b'
+  ctx.beginPath()
+  ctx.arc(0, -10.4 + bob, 1.6, 0, Math.PI * 2)
+  ctx.fill()
+
+  // accessory glint on the chest
+  if (accDef) {
+    ctx.fillStyle = 'rgba(255,215,107,0.9)'
+    ctx.beginPath()
+    ctx.arc(-3, -20 + bob, 1.6, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // front arm (swings, reaches for the weapon)
+  ctx.fillStyle = '#5d78b8'
+  ctx.beginPath()
+  ctx.roundRect(4.5 - armSwing * 0.6, -22 + bob, 4.2, 12, 2)
+  ctx.fill()
+
+  // cape for Tier 1+ (behind head)
+  if (tier >= 1) {
+    ctx.fillStyle = 'rgba(140,62,92,0.85)'
+    ctx.beginPath()
+    ctx.roundRect(-8, -24 + bob - legSwing * 0.3, 16, 12, 4)
+    ctx.fill()
+  }
+
+  // head: skin, shading, hair, face
+  const hy = -31 + bob
   ctx.fillStyle = '#e8cba0'
   ctx.beginPath()
-  ctx.arc(x, y - 30 + bob, 6.5, 0, Math.PI * 2)
+  ctx.arc(0, hy, 6.4, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = 'rgba(20,26,38,0.85)'
+  ctx.fillStyle = 'rgba(180,140,100,0.55)'
   ctx.beginPath()
-  ctx.arc(x, y - 32 + bob, 6.5, Math.PI, Math.PI * 2)
+  ctx.arc(1.6, hy + 1.4, 4.6, 0, Math.PI * 2)
   ctx.fill()
-  if (tier >= 2) {
-    // circlet
-    ctx.strokeStyle = '#ffd76b'
-    ctx.lineWidth = 2
+  // hair: swept top + fringe
+  ctx.fillStyle = '#3a2a1c'
+  ctx.beginPath()
+  ctx.arc(0, hy - 1.6, 6.4, Math.PI * 1.02, Math.PI * 1.98)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.roundRect(-6.4, hy - 3.4, 5.4, 3.2, 1.6)
+  ctx.fill()
+  // eye
+  ctx.fillStyle = '#1d2126'
+  ctx.beginPath()
+  ctx.arc(2.6, hy + 0.2, 0.9, 0, Math.PI * 2)
+  ctx.fill()
+
+  // headgear: dome + brim in the item's rarity color
+  if (headDef) {
+    ctx.fillStyle = RARITY_COLORS[headDef.rarity]
     ctx.beginPath()
-    ctx.arc(x, y - 33 + bob, 6.5, Math.PI * 1.1, Math.PI * 1.9)
+    ctx.arc(0, hy - 1.8, 6.6, Math.PI, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.roundRect(-8.6, hy - 2.4, 17.2, 2.6, 1.3)
+    ctx.fill()
+  }
+
+  // Tier-2 circlet over the hair/headgear
+  if (tier >= 2) {
+    ctx.strokeStyle = '#ffd76b'
+    ctx.lineWidth = 1.8
+    ctx.beginPath()
+    ctx.arc(0, hy - 2.4, 6.6, Math.PI * 1.08, Math.PI * 1.92)
     ctx.stroke()
   }
 
-  // class pip: tiny dot in the class color (identity without changing style)
+  // class pip (identity without changing the uniform style)
   ctx.fillStyle = classColor
   ctx.beginPath()
-  ctx.arc(x, y - 40 + bob, 2.5, 0, Math.PI * 2)
+  ctx.arc(0, hy - 10, 2.4, 0, Math.PI * 2)
   ctx.fill()
+
+  ctx.restore()
 
   drawHeroWeapon(ctx, g, x, y, bob, classColor)
 }
-
-// Held weapon, per class — the hero visibly carries what they fight with.
-// Recoils on auto-attack (attackCd). Rare gear tints the weapon.
 function drawHeroWeapon(
   ctx: CanvasRenderingContext2D,
   g: GameState,
