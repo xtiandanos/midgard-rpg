@@ -27,12 +27,13 @@ games), local-first saves, Supabase later.
   steering
 - [x] Portals between two maps + travel overlay
 
-## Phase 3 — Character & progression
-- [ ] Character creation (name + class pick + appearance tint)
-- [ ] Stats: STR/AGI/VIT/INT/DEX/LUK, stat-point allocation UI
-- [ ] Base EXP / Job EXP dual leveling; derived stats (maxHP/SP, ASPD, MATK,
+## Phase 3 — Character & progression ✅
+- [x] Character creation (name + class pick; appearance tint = class color)
+- [x] Stats: STR/AGI/VIT/INT/DEX/LUK, stat-point allocation UI (character sheet)
+- [x] Base EXP / Job EXP dual leveling; derived stats (maxHP/SP, ASPD, MATK,
   DEF, crit, flee, hit)
-- [ ] Death & respawn (town fountain), soft EXP penalty
+- [x] Death & respawn (fountain overlay + soft EXP penalty; trigger lands in
+  Phase 4 combat) + local save/continue
 
 ## Phase 4 — Combat
 - [ ] Targeting (tap/click + soft lock), auto-attack with ASPD timing
