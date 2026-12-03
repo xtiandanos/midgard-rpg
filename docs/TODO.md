@@ -1,0 +1,86 @@
+# Midgard Chronicles — TODO
+
+Feature spec: [`FEATURES.md`](./FEATURES.md). Stack: React + Vite + TS, PWA,
+canvas world + HTML UI, pure-engine architecture (same pattern as our other
+games), local-first saves, Supabase later.
+
+## Phase 0 — Scaffold
+- [ ] Vite + React + TS project (port 5184), `vite-plugin-pwa` wired (manifest,
+  icons, offline cache)
+- [ ] Architecture: `src/game/` pure engine modules + `src/ui/` React HUD
+  (mirror wild-stampede's proven split)
+- [ ] Docs reviewed; placeholder title screen
+- [ ] Build + `tsc` pass; git commit
+
+## Phase 1 — Client shell
+- [ ] Responsive layout: portrait + landscape HUD shells, safe-area insets
+- [ ] Game loop: fixed-timestep engine update, canvas mount, DPR-aware resize
+- [ ] Input abstraction: mouse + touch (tap, hold, drag) behind one API
+- [ ] Title/character-select screens; PWA install prompt
+
+## Phase 2 — World rendering & movement
+- [ ] Isometric tile engine: chunked map format (Tiled-style JSON), depth-sorted
+  sprites, camera follow + bounds
+- [ ] Procedural tile/sprite art (no assets — match our other games)
+- [ ] Movement: pathfind/walk to tap point; virtual joystick option
+- [ ] Portals between maps; map loading screen
+
+## Phase 3 — Character & progression
+- [ ] Character creation (name + class pick + appearance tint)
+- [ ] Stats: STR/AGI/VIT/INT/DEX/LUK, stat-point allocation UI
+- [ ] Base EXP / Job EXP dual leveling; derived stats (maxHP/SP, ASPD, MATK,
+  DEF, crit, flee, hit)
+- [ ] Death & respawn (town fountain), soft EXP penalty
+
+## Phase 4 — Combat
+- [ ] Targeting (tap/click + soft lock), auto-attack with ASPD timing
+- [ ] Damage pipeline: stats → element multiplier → DEF/VIT → crit/flee/hit
+- [ ] Skills framework: SP cost, cast time (DEX-reduced), cooldown, AoE shapes,
+  buffs/debuffs/heals
+- [ ] Skill trees per class (8–12 skills); hotbar (skills + potions)
+- [ ] Floating damage numbers, hit flashes, cast bars, cooldown sweep UI
+
+## Phase 5 — Monsters & AI
+- [ ] Monster definitions (~40): stats, elements, AI personality
+  (passive/aggressive/assist), roam/aggro/leash behavior
+- [ ] Spawn zones + respawn timers per map
+- [ ] Drop tables (silver, items, mats, runes)
+- [ ] Bestiary UI (seen/killed tracking)
+
+## Phase 6 — Items, equipment, economy
+- [ ] Inventory (weight-gated) + item definitions + rarity tiers
+- [ ] Equipment slots + stat application + visible headgear/gear tint
+- [ ] Potions/hotbar consumption; food buffs
+- [ ] Jarnvik town: shops (buy/sell), blacksmith refinement (+1..+10 with
+  fail risk), storage NPC, healer
+- [ ] Enchant runes: slot-in bonuses
+
+## Phase 7 — Classes & job progression
+- [ ] Novice → class quest at Lv10 (6 starter classes)
+- [ ] Skill trees for all 6 classes
+- [ ] Tier-1 job change at Job Lv 40 (trial mini-quest, 12 first jobs)
+- [ ] Tier-2 at Job Lv 50 (endgame specs) + outfit changes
+
+## Phase 8 — World content
+- [ ] Jarnvik town hub (NPCs, quest board, fountain)
+- [ ] Meadows of Vigrid (1–15), Ashen Pines (15–30), Frozen Reaches (30–45)
+- [ ] Draugr Catacombs dungeon + mini-MVP
+- [ ] Jotunhold endgame dungeon + MVP (Fenrisbreaker) with mechanic phases
+- [ ] Story quests (ch. 1–3) + hunting contracts
+
+## Phase 9 — Persistence
+- [ ] Local saves (IndexedDB), autosave, save slots, export/import
+- [ ] Settings (audio volumes, joystick on/off, graphics quality)
+- [ ] Supabase: accounts, cloud save sync (optional layer)
+
+## Phase 10 — Mobile polish & release
+- [ ] Touch tuning: joystick feel, thumb-sized buttons, drag-to-target
+- [ ] Performance pass: sprite pooling, capped effects, 60fps on mid phones
+- [ ] PWA offline audit (full play-without-network), install flows iOS/Android
+- [ ] README/screenshots; push GitHub → Vercel deploy → OG tags to real domain
+
+## Stretch (post-v1)
+- [ ] Party/play-with-friends via Supabase realtime
+- [ ] Trade/market board, PvP arena, guilds
+- [ ] Pets/companions, mounts
+- [ ] More dungeons + seasonal MVP events
