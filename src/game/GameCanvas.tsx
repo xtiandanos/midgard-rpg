@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { advance, createGame, currentMap, setTarget, type GameState } from './engine'
+import { advance, createGame, currentMap, respawnPlayer, setTarget, type GameState } from './engine'
 import { InputController } from './input'
 import { audio } from './audio'
 import { getMap } from './maps'
@@ -61,6 +61,10 @@ export default function GameCanvas({
     const keys = new Set<string>()
     const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase()
+      if (k === 'r' && gameRef.current?.char.dead) {
+        respawnPlayer(gameRef.current)
+        return
+      }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         keys.add(k)
         e.preventDefault()
@@ -346,6 +350,22 @@ export function render(
     ctx.strokeRect(x - 30, y, 60, 8)
   }
 
+  // 4.4) death banner — drawn on canvas so stale state can never hide it
+  if (g.char.dead) {
+    ctx.fillStyle = 'rgba(30, 6, 10, 0.75)'
+    ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ff7a6b'
+    ctx.font = 'bold 30px system-ui'
+    ctx.fillText('☠ YOU HAVE FALLEN', canvas.clientWidth / 2, canvas.clientHeight / 2 - 30)
+    ctx.fillStyle = '#c9d8f4'
+    ctx.font = '15px system-ui'
+    ctx.fillText('Press  R  to return to the fountain (small EXP loss)', canvas.clientWidth / 2, canvas.clientHeight / 2 + 6)
+    ctx.fillStyle = '#8a97b8'
+    ctx.font = '12px system-ui'
+    ctx.fillText('…or tap the fountain button below the game', canvas.clientWidth / 2, canvas.clientHeight / 2 + 30)
+  }
+
   // 4.5) engine diagnostic readout (top-left, temporary)
   ctx.font = '11px monospace'
   ctx.textAlign = 'left'
@@ -360,7 +380,7 @@ export function render(
   }
   const clickAge = input.lastClick ? ((performance.now() - input.lastClick.t) / 1000).toFixed(1) : '-'
   ctx.fillText(
-    `t=${g.t.toFixed(1)} tick=${g.tick} x=${g.player.x.toFixed(1)} y=${g.player.y.toFixed(1)} moving=${g.player.moving} target=${g.targetMonster ?? '-'} click=${clickAge}s over=${over}`,
+    `t=${g.t.toFixed(1)} tick=${g.tick} x=${g.player.x.toFixed(1)} y=${g.player.y.toFixed(1)} moving=${g.player.moving} target=${g.targetMonster ?? '-'} dead=${g.char.dead} over=${over}`,
     10,
     canvas.clientHeight - 12,
   )
