@@ -131,6 +131,31 @@ export interface Derived {
   hit: number
 }
 
+// per-stat bonuses from equipped gear: refinement-scaled item bonuses plus
+// socketed runes — displayed separately from base stats on the sheet
+export function gearStatBonuses(c: Character): Stats {
+  const gear: Stats = { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }
+  for (const inst of Object.values(c.equipment)) {
+    if (!inst) continue
+    const def = EQUIPMENT[inst.defId]
+    if (!def) continue
+    const mult = 1 + inst.plus * 0.12
+    const add = (b: EquipBonus) => {
+      for (const [k, v] of Object.entries(b)) {
+        if (v == null) continue
+        const sk = statKeyOf(k)
+        if (sk) gear[sk] += Math.round(v * mult)
+      }
+    }
+    add(def.bonus)
+    if (inst.rune) {
+      const rune = ITEMS[inst.rune]
+      if (rune?.bonus) add(rune.bonus)
+    }
+  }
+  return gear
+}
+
 export function derived(c: Character): Derived {
   // gear: equipped instances add scaled bonuses (+1 = +12% of base bonus)
   const eff: Stats = { ...c.stats }
