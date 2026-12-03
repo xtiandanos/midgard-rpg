@@ -12,11 +12,11 @@ games), local-first saves, Supabase later.
 - [x] Placeholder title screen (+ PWA update/offline toasts)
 - [x] Build + `tsc` pass; git commit
 
-## Phase 1 — Client shell
-- [ ] Responsive layout: portrait + landscape HUD shells, safe-area insets
-- [ ] Game loop: fixed-timestep engine update, canvas mount, DPR-aware resize
-- [ ] Input abstraction: mouse + touch (tap, hold, drag) behind one API
-- [ ] Title/character-select screens; PWA install prompt
+## Phase 1 — Client shell ✅
+- [x] Responsive layout: portrait + landscape HUD shells, safe-area insets
+- [x] Game loop: fixed-timestep engine update, canvas mount, DPR-aware resize
+- [x] Input abstraction: mouse + touch (tap, drag, virtual joystick) behind one API
+- [x] Title/character-select screens; PWA install prompt
 
 ## Phase 2 — World rendering & movement
 - [ ] Isometric tile engine: chunked map format (Tiled-style JSON), depth-sorted
