@@ -137,17 +137,14 @@ export default function GameCanvas({
         onTravelDone()
       }
 
-      // camera: follow player, clamp to map pixel bounds
+      // camera: centered on the player (no clamp — clamping pushed
+      // corner spawns like the village plaza off-screen in iso space)
       const map = currentMap(g)
       const viewW = canvas.clientWidth
       const viewH = canvas.clientHeight
       const pScreen = worldToScreen(g.player.x, g.player.y)
-      const mapPxW = (map.w + map.h) * (TILE_W / 2)
-      const mapPxH = (map.w + map.h) * (TILE_H / 2)
       camX = pScreen.x - viewW / 2
       camY = pScreen.y - viewH / 2
-      camX = Math.max(-TILE_W, Math.min(mapPxW - viewW + TILE_W, camX))
-      camY = Math.max(-TILE_H, Math.min(mapPxH - viewH + TILE_H, camY))
 
       render(ctx, g, canvas, textures, camX, camY, classColor, input)
 
@@ -187,13 +184,22 @@ function render(
   ctx.fillStyle = '#22331f'
   ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight)
 
-  // visible tile range from the viewport corners (inverse transform)
-  const corner1 = screenToWorld(camX, camY)
-  const corner2 = screenToWorld(camX + canvas.clientWidth, camY + canvas.clientHeight)
-  const t0x = Math.max(0, Math.floor(corner1.x) - 1)
-  const t0y = Math.max(0, Math.floor(corner2.y) - 1)
-  const t1x = Math.min(map.w - 1, Math.ceil(corner2.x) + 1)
-  const t1y = Math.min(map.h - 1, Math.ceil(corner1.y) + 1)
+  // visible tile range: invert all four viewport corners and take the
+  // bounding box (two corners is wrong in isometric space)
+  const corners = [
+    screenToWorld(camX, camY),
+    screenToWorld(camX + canvas.clientWidth, camY),
+    screenToWorld(camX, camY + canvas.clientHeight),
+    screenToWorld(camX + canvas.clientWidth, camY + canvas.clientHeight),
+  ]
+  const minX = Math.min(...corners.map((c) => c.x))
+  const maxX = Math.max(...corners.map((c) => c.x))
+  const minY = Math.min(...corners.map((c) => c.y))
+  const maxY = Math.max(...corners.map((c) => c.y))
+  const t0x = Math.max(0, Math.floor(minX) - 1)
+  const t0y = Math.max(0, Math.floor(minY) - 1)
+  const t1x = Math.min(map.w - 1, Math.ceil(maxX) + 1)
+  const t1y = Math.min(map.h - 1, Math.ceil(maxY) + 1)
 
   const time = g.t
   const animFrame = Math.floor(time * 2) % 3
