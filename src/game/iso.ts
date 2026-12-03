@@ -48,75 +48,186 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
   const h = TILE_H
   const c = document.createElement('canvas')
   c.width = w
-  c.height = h + 8
+  c.height = h + 16
   const ctx = c.getContext('2d')!
   const v = (i * 37) % 7 // subtle variation seed
+  const seed = (n: number) => {
+    const x = Math.sin((v + 1) * n * 127.1) * 43758.5453
+    return x - Math.floor(x)
+  }
+
+  const diamond = (top: string, left: string, right: string, depth = 6) => {
+    ctx.beginPath()
+    ctx.moveTo(w / 2, 0)
+    ctx.lineTo(w, h / 2)
+    ctx.lineTo(w / 2, h)
+    ctx.lineTo(0, h / 2)
+    ctx.closePath()
+    ctx.fillStyle = top
+    ctx.fill()
+    ctx.fillStyle = left
+    ctx.beginPath()
+    ctx.moveTo(0, h / 2)
+    ctx.lineTo(w / 2, h)
+    ctx.lineTo(w / 2, h + depth)
+    ctx.lineTo(0, h / 2 + depth)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = right
+    ctx.beginPath()
+    ctx.moveTo(w, h / 2)
+    ctx.lineTo(w / 2, h)
+    ctx.lineTo(w / 2, h + depth)
+    ctx.lineTo(w, h / 2 + depth)
+    ctx.closePath()
+    ctx.fill()
+  }
 
   switch (kind) {
     case 'grass': {
-      const tops = ['#4e8f4e', '#549a54', '#478a47']
-      diamond(ctx, w, h, tops[v % 3], '#3a6e3a', '#40793f')
-      // grass tufts
-      ctx.fillStyle = 'rgba(255,255,255,0.14)'
-      for (let k = 0; k < 3; k++) {
-        const rx = 10 + ((v * 13 + k * 17) % (w - 20))
-        const ry = 8 + ((v * 7 + k * 11) % (h - 14))
-        ctx.fillRect(rx, ry, 3, 1.5)
-      }
-      break
-    }
-    case 'path': {
-      diamond(ctx, w, h, '#b09a6a', '#8a7448', '#99835a')
-      ctx.fillStyle = 'rgba(90,72,48,0.5)'
-      for (let k = 0; k < 4; k++) {
-        const rx = 12 + ((v * 11 + k * 19) % (w - 24))
-        const ry = 8 + ((v * 5 + k * 13) % (h - 14))
+      const tops = ['#529852', '#4a8c4a', '#57a057']
+      diamond(tops[v % 3], '#3a6e3a', '#40793f')
+      // grass blades
+      ctx.strokeStyle = 'rgba(140,220,120,0.5)'
+      ctx.lineWidth = 1
+      for (let k = 0; k < 6; k++) {
+        const rx = 8 + seed(k * 3) * (w - 16)
+        const ry = 6 + seed(k * 5) * (h - 12)
         ctx.beginPath()
-        ctx.arc(rx, ry, 1.6, 0, Math.PI * 2)
+        ctx.moveTo(rx, ry)
+        ctx.lineTo(rx + (seed(k) - 0.5) * 3, ry - 3.5)
+        ctx.stroke()
+      }
+      // occasional flowers (variant 2)
+      if (i === 2) {
+        ctx.fillStyle = '#ffb6c1'
+        ctx.beginPath()
+        ctx.arc(18 + seed(1) * 20, 10 + seed(2) * 12, 1.8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#ffe08a'
+        ctx.beginPath()
+        ctx.arc(34 + seed(3) * 16, 14 + seed(4) * 10, 1.6, 0, Math.PI * 2)
         ctx.fill()
       }
       break
     }
-    case 'water': {
-      diamond(ctx, w, h, '#3a6ea8', '#2a5288', '#31609a')
-      ctx.strokeStyle = 'rgba(200,230,255,0.35)'
-      ctx.lineWidth = 1.2
+    case 'path': {
+      diamond('#b3a078', '#8a7448', '#9c865e')
+      // pebbles
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle = k % 2 ? 'rgba(90,72,48,0.55)' : 'rgba(220,200,160,0.5)'
+        ctx.beginPath()
+        ctx.ellipse(10 + seed(k * 3) * (w - 20), 8 + seed(k * 7) * (h - 14), 2 + seed(k) * 1.5, 1.4, seed(k * 2) * 3, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // edge shading
+      ctx.fillStyle = 'rgba(90,72,48,0.25)'
       ctx.beginPath()
-      const wy = h / 2 - 3 + (v % 5)
-      ctx.moveTo(14, wy)
-      ctx.quadraticCurveTo(w / 2, wy + 4, w - 14, wy)
-      ctx.stroke()
+      ctx.moveTo(w / 2, 2)
+      ctx.lineTo(w - 8, h / 2 - 1)
+      ctx.lineTo(w / 2, h - 2)
+      ctx.lineTo(8, h / 2 - 1)
+      ctx.closePath()
+      ctx.fill()
+      break
+    }
+    case 'water': {
+      diamond('#3a7ab8', '#2a5e90', '#31699e', 8)
+      // wave lines
+      ctx.strokeStyle = 'rgba(200,235,255,0.45)'
+      ctx.lineWidth = 1.4
+      for (let k = 0; k < 3; k++) {
+        const wy = 8 + k * 7 + (v % 3)
+        ctx.beginPath()
+        ctx.moveTo(10 + k * 4, wy)
+        ctx.quadraticCurveTo(w / 2, wy + 3, w - 12 - k * 3, wy)
+        ctx.stroke()
+      }
+      // foam dots
+      ctx.fillStyle = 'rgba(230,250,255,0.5)'
+      ctx.beginPath()
+      ctx.arc(16 + seed(1) * (w - 32), 10 + seed(2) * (h - 18), 1.3, 0, Math.PI * 2)
+      ctx.fill()
       break
     }
     case 'stone': {
-      diamond(ctx, w, h, '#7d8a94', '#5c676f', '#6b7883')
-      ctx.strokeStyle = 'rgba(20,30,40,0.4)'
+      diamond('#8894a0', '#5c676f', '#6b7883')
+      // cracks
+      ctx.strokeStyle = 'rgba(20,30,40,0.5)'
       ctx.lineWidth = 1
-      ctx.strokeRect(w * 0.3, h * 0.3, w * 0.4, h * 0.3)
+      ctx.beginPath()
+      ctx.moveTo(12, h * 0.3)
+      ctx.lineTo(20 + seed(1) * 8, h * 0.45)
+      ctx.lineTo(14 + seed(2) * 10, h * 0.7)
+      ctx.stroke()
+      // moss
+      ctx.fillStyle = 'rgba(78,143,78,0.4)'
+      ctx.beginPath()
+      ctx.arc(38 + seed(3) * 8, h * 0.55, 3, 0, Math.PI * 2)
+      ctx.fill()
       break
     }
     case 'ice': {
-      diamond(ctx, w, h, '#9cc8e8', '#7aa8cc', '#8ab8da')
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+      diamond('#a8d0ec', '#7aa8cc', '#8cbadc')
+      // cracks
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'
       ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.moveTo(12, h / 2 - 2)
-      ctx.lineTo(w - 16, h / 2 - 4)
+      ctx.moveTo(10, h / 2)
+      ctx.lineTo(w / 2, h * 0.32)
+      ctx.lineTo(w - 14, h * 0.55)
       ctx.stroke()
+      // sparkles
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath()
+        ctx.arc(14 + seed(k) * (w - 28), 10 + seed(k + 4) * (h - 18), 1.1, 0, Math.PI * 2)
+        ctx.fill()
+      }
       break
     }
     case 'wall': {
-      diamond(ctx, w, h, '#2a3038', '#1a2028', '#20262e')
-      ctx.strokeStyle = 'rgba(10,14,18,0.8)'
+      // 3D raised block: tall front face + lighter top
+      const depth = 14
+      ctx.fillStyle = '#39424e'
+      ctx.beginPath()
+      ctx.moveTo(0, h / 2)
+      ctx.lineTo(w / 2, h)
+      ctx.lineTo(w / 2, h + depth)
+      ctx.lineTo(0, h / 2 + depth)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#2c343e'
+      ctx.beginPath()
+      ctx.moveTo(w, h / 2)
+      ctx.lineTo(w / 2, h)
+      ctx.lineTo(w / 2, h + depth)
+      ctx.lineTo(w, h / 2 + depth)
+      ctx.closePath()
+      ctx.fill()
+      // top face
+      ctx.fillStyle = '#4a5460'
+      ctx.beginPath()
+      ctx.moveTo(w / 2, 0)
+      ctx.lineTo(w, h / 2)
+      ctx.lineTo(w / 2, h)
+      ctx.lineTo(0, h / 2)
+      ctx.closePath()
+      ctx.fill()
+      // brick seams on the front faces
+      ctx.strokeStyle = 'rgba(12,16,20,0.7)'
       ctx.lineWidth = 1
-      ctx.strokeRect(w * 0.22, h * 0.2, w * 0.26, h * 0.26)
-      ctx.strokeRect(w * 0.52, h * 0.48, w * 0.26, h * 0.26)
+      ctx.beginPath()
+      ctx.moveTo(4, h / 2 + 4)
+      ctx.lineTo(w / 2 - 3, h / 2 + 4 + depth / 2)
+      ctx.moveTo(w / 2 + 3, h / 2 + 4 + depth / 2)
+      ctx.lineTo(w - 4, h / 2 + 4)
+      ctx.stroke()
       break
     }
     case 'tree-base':
     case 'rock-base': {
-      // ground under decorations is grass
-      diamond(ctx, w, h, '#478a47', '#3a6e3a', '#40793f')
+      diamond('#4a8c4a', '#3a6e3a', '#40793f')
       break
     }
   }

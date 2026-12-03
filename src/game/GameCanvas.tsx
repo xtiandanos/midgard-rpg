@@ -362,6 +362,66 @@ export function render(
   entities.sort((a, b) => a.depth - b.depth)
   for (const e of entities) e.draw()
 
+  // 2.4) ambient atmosphere: themed drifting particles + vignette
+  const theme = map.id === 'jotunhold' ? 'snow' : map.id === 'catacombs' ? 'dust' : map.id === 'grove' ? 'leaves' : 'pollen'
+  for (let i = 0; i < 18; i++) {
+    const sp = 6 + (i % 5) * 4
+    const span = canvas.clientHeight + 60
+    if (theme === 'snow') {
+      const sy = ((time * sp * 2 + i * 53) % (span + 40)) - 20
+      const sx = (i * 97) % canvas.clientWidth + Math.sin(time + i * 2) * 22
+      ctx.globalAlpha = 0.5 + (i % 3) * 0.15
+      ctx.fillStyle = '#eef6ff'
+      ctx.beginPath()
+      ctx.arc(sx, sy, 1.4 + (i % 3) * 0.5, 0, Math.PI * 2)
+      ctx.fill()
+    } else if (theme === 'dust') {
+      const sx = ((time * 4 + i * 61) % (canvas.clientWidth + 40)) - 20
+      const sy = (i * 83) % canvas.clientHeight + Math.sin(time * 0.8 + i) * 14
+      ctx.globalAlpha = 0.18 + (i % 3) * 0.06
+      ctx.fillStyle = '#a8b4c4'
+      ctx.beginPath()
+      ctx.arc(sx, sy, 1.2, 0, Math.PI * 2)
+      ctx.fill()
+    } else if (theme === 'leaves') {
+      const ly = ((time * 10 + i * 67) % (span + 40)) - 20
+      const lx = (i * 89) % canvas.clientWidth + Math.sin(time * 1.4 + i * 3) * 30
+      ctx.globalAlpha = 0.4
+      ctx.fillStyle = '#7aa84e'
+      ctx.save()
+      ctx.translate(lx, ly)
+      ctx.rotate(time * 2 + i)
+      ctx.beginPath()
+      ctx.ellipse(0, 0, 3.4, 1.8, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    } else {
+      // pollen: slow rising motes
+      const py = canvas.clientHeight - ((time * 5 + i * 47) % (span + 40)) + 20
+      const px = (i * 71) % canvas.clientWidth + Math.sin(time * 1.1 + i * 2.2) * 24
+      ctx.globalAlpha = 0.3 + Math.sin(time * 3 + i) * 0.15
+      ctx.fillStyle = '#fff2c2'
+      ctx.beginPath()
+      ctx.arc(px, py, 1.3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.globalAlpha = 1
+
+  // vignette for depth
+  const vig = ctx.createRadialGradient(
+    canvas.clientWidth / 2,
+    canvas.clientHeight / 2,
+    canvas.clientHeight * 0.45,
+    canvas.clientWidth / 2,
+    canvas.clientHeight / 2,
+    canvas.clientWidth * 0.72,
+  )
+  vig.addColorStop(0, 'rgba(0,0,0,0)')
+  vig.addColorStop(1, 'rgba(0,0,0,0.22)')
+  ctx.fillStyle = vig
+  ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight)
+
   // 2.5) projectiles: arrows orient to flight, orbs glow
   for (const pr of g.projectiles) {
     const target = g.monsters.find((m) => m.id === pr.targetId)
@@ -1277,12 +1337,37 @@ function drawPortal(
   ctx.beginPath()
   ctx.ellipse(x, y - 14, 22 * pulse, 30 * pulse, 0, 0, Math.PI * 2)
   ctx.fill()
-  ctx.globalAlpha = 0.8
+  ctx.globalAlpha = 0.85
   ctx.strokeStyle = '#a8c8ff'
-  ctx.lineWidth = 2
+  ctx.lineWidth = 2.5
+  ctx.setLineDash([9, 7])
+  ctx.lineDashOffset = -time * 26
   ctx.beginPath()
   ctx.ellipse(x, y, 24, 12, 0, 0, Math.PI * 2)
   ctx.stroke()
+  ctx.setLineDash([])
+  // inner swirl arcs rotating opposite
+  ctx.globalAlpha = 0.55
+  ctx.strokeStyle = '#d9ecff'
+  ctx.lineWidth = 1.6
+  for (let i = 0; i < 2; i++) {
+    const a0 = time * (i === 0 ? 2.2 : -1.6) + i * 2
+    ctx.beginPath()
+    ctx.ellipse(x, y - 14 - i * 6, 12 - i * 4, 16 - i * 5, 0, a0, a0 + 2.2)
+    ctx.stroke()
+  }
+  // vertical light beam
+  const beam = ctx.createLinearGradient(x, y - 46, x, y)
+  beam.addColorStop(0, 'rgba(168,200,255,0)')
+  beam.addColorStop(1, `rgba(168,200,255,${0.28 * pulse})`)
+  ctx.fillStyle = beam
+  ctx.beginPath()
+  ctx.moveTo(x - 10 * pulse, y - 6)
+  ctx.lineTo(x + 10 * pulse, y - 6)
+  ctx.lineTo(x + 15 * pulse, y - 48)
+  ctx.lineTo(x - 15 * pulse, y - 48)
+  ctx.closePath()
+  ctx.fill()
   ctx.globalAlpha = 0.9
   ctx.fillStyle = '#e8ecf4'
   ctx.font = 'bold 12px system-ui'
@@ -1307,6 +1392,7 @@ function drawPlayer(
   const legSwing = walking ? Math.sin(walkT) * 3.2 : 0
   const armSwing = walking ? Math.sin(walkT + Math.PI) * 2.5 : 0
   const bob = walking ? Math.abs(Math.sin(walkT)) * 1.6 : Math.sin(g.t * 2) * 0.8
+  const breathe = walking ? 0 : Math.sin(g.t * 2.4) * 0.5
 
   const equip = g.char.equipment
   const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
@@ -1327,6 +1413,20 @@ function drawPlayer(
   ctx.beginPath()
   ctx.ellipse(x, y, 12, 5, 0, 0, Math.PI * 2)
   ctx.fill()
+
+  // walking dust puffs at the feet
+  if (walking) {
+    for (let i = 0; i < 2; i++) {
+      const puffAge = ((g.t * 3 + i * 0.5) % 1)
+      const pdx = (i === 0 ? -1 : 1) * (5 + puffAge * 8)
+      ctx.globalAlpha = 0.25 * (1 - puffAge)
+      ctx.fillStyle = '#c9c0a8'
+      ctx.beginPath()
+      ctx.arc(x + pdx, y - 1, 2.5 + puffAge * 3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
 
   // fate ring
   ctx.strokeStyle = 'rgba(232,200,119,0.7)'
@@ -1365,8 +1465,13 @@ function drawPlayer(
   const body = armorDef ? '#3c507e' : '#4e6ec4'
   ctx.fillStyle = body
   ctx.beginPath()
-  ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
+  ctx.roundRect(-7.5, -25 + bob + breathe * 0.4, 15, 17, 5)
   ctx.fill()
+  ctx.strokeStyle = 'rgba(12,18,30,0.55)'
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
+  ctx.stroke()
   ctx.fillStyle = 'rgba(255,255,255,0.18)'
   ctx.beginPath()
   ctx.roundRect(-6, -24 + bob, 5.5, 14, 4)
@@ -1416,6 +1521,11 @@ function drawPlayer(
   ctx.beginPath()
   ctx.arc(0, hy, 6.4, 0, Math.PI * 2)
   ctx.fill()
+  ctx.strokeStyle = 'rgba(12,18,30,0.45)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.arc(0, hy, 6.4, 0, Math.PI * 2)
+  ctx.stroke()
   ctx.fillStyle = 'rgba(180,140,100,0.55)'
   ctx.beginPath()
   ctx.arc(1.6, hy + 1.4, 4.6, 0, Math.PI * 2)
