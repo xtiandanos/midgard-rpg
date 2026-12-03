@@ -1,4 +1,4 @@
-import { derived, allocateStat, expToNext, jobExpToNext, STAT_LABELS, type Character, type StatKey } from '../game/character'
+import { derived, allocateStat, deallocateStat, gearStatBonuses, expToNext, jobExpToNext, STAT_LABELS, type Character, type StatKey } from '../game/character'
 import { ITEMS } from '../game/items'
 import { CLASSES } from '../game/classes'
 
@@ -14,6 +14,7 @@ export default function StatsPanel({
   onClose: () => void
 }) {
   const d = derived(hero)
+  const gear = gearStatBonuses(hero)
   const cls = CLASSES.find((c) => c.id === hero.classId) ?? CLASSES[0]
   // mutate-and-report: the panel edits the character object in place, then
   // hands it up so App can re-render + autosave
@@ -61,20 +62,36 @@ export default function StatsPanel({
           <div className="mc-stat-points">
             Stat points: <strong>{hero.statPoints}</strong>
           </div>
-          {(Object.keys(STAT_LABELS) as StatKey[]).map((k) => (
-            <div className="mc-stat-row" key={k}>
-              <span className="mc-stat-key">{STAT_LABELS[k].label}</span>
-              <strong>{hero.stats[k]}</strong>
-              <button
-                className="mc-stat-plus"
-                disabled={hero.statPoints <= 0 || hero.stats[k] >= 99}
-                onClick={() => apply((c) => allocateStat(c, k))}
-                title={STAT_LABELS[k].effect}
-              >
-                +
-              </button>
-            </div>
-          ))}
+          {(Object.keys(STAT_LABELS) as StatKey[]).map((k) => {
+            const gearBonus = gear[k]
+            return (
+              <div className="mc-stat-row" key={k}>
+                <span className="mc-stat-key" title={STAT_LABELS[k].effect}>
+                  {STAT_LABELS[k].label}
+                </span>
+                <button
+                  className="mc-stat-plus"
+                  disabled={hero.stats[k] <= 1}
+                  onClick={() => apply((c) => deallocateStat(c, k))}
+                  title={`Decrease ${STAT_LABELS[k].label} (refunds 1 point, min 1)`}
+                >
+                  −
+                </button>
+                <strong>
+                  {hero.stats[k]}
+                  {gearBonus > 0 && <span className="mc-gear-bonus">+{gearBonus}</span>}
+                </strong>
+                <button
+                  className="mc-stat-plus"
+                  disabled={hero.statPoints <= 0 || hero.stats[k] >= 99}
+                  onClick={() => apply((c) => allocateStat(c, k))}
+                  title={STAT_LABELS[k].effect}
+                >
+                  +
+                </button>
+              </div>
+            )
+          })}
         </div>
 
         <div className="mc-derived">
