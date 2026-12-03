@@ -1,0 +1,202 @@
+:root {
+  color-scheme: dark;
+  --mc-bg: #0e1420;
+  --mc-panel: #1a2233;
+  --mc-line: #2a3550;
+  --mc-text: #e8ecf4;
+  --mc-dim: #8a97b8;
+  --mc-accent: #a8c8ff;
+  --mc-gold: #e8c877;
+  --mc-danger: #ff7a6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: radial-gradient(120% 100% at 50% 0%, #16203a 0%, var(--mc-bg) 70%);
+  color: var(--mc-text);
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100dvh;
+  /* safe-area insets for notched phones */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+}
+
+.mc-app {
+  width: 100%;
+  max-width: 960px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  gap: 14px;
+}
+
+/* title screen */
+
+.mc-title {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mc-title-glyph {
+  font-size: 4rem;
+  color: var(--mc-accent);
+  text-shadow: 0 0 24px rgba(168, 200, 255, 0.5);
+}
+
+.mc-title h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  letter-spacing: 0.06em;
+}
+
+.mc-title h1 span {
+  color: var(--mc-gold);
+}
+
+.mc-tagline {
+  color: var(--mc-dim);
+  margin: 0 0 8px;
+  font-style: italic;
+}
+
+.mc-install-hint {
+  color: var(--mc-dim);
+  font-size: 0.78rem;
+  margin: 10px 0 0;
+}
+
+/* loading */
+
+.mc-loading {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--mc-dim);
+}
+
+.mc-progress {
+  width: min(320px, 70vw);
+  height: 10px;
+  border-radius: 999px;
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  overflow: hidden;
+}
+
+.mc-progress-fill {
+  height: 100%;
+  width: 40%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mc-accent), var(--mc-gold));
+  animation: mc-loading-slide 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes mc-loading-slide {
+  to {
+    width: 90%;
+  }
+}
+
+/* world stub */
+
+.mc-world-stub {
+  text-align: center;
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 14px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.mc-world-stub h2 {
+  margin: 0;
+}
+
+.mc-world-stub p {
+  color: var(--mc-dim);
+  margin: 0;
+  max-width: 420px;
+}
+
+.mc-world-stub code {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+/* buttons */
+
+.mc-btn {
+  background: var(--mc-panel);
+  color: var(--mc-text);
+  border: 1px solid var(--mc-line);
+  border-radius: 12px;
+  padding: 10px 22px;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  min-height: 44px; /* thumb-friendly tap target */
+}
+
+.mc-btn:hover {
+  border-color: var(--mc-accent);
+}
+
+.mc-start {
+  border-color: var(--mc-accent);
+  color: var(--mc-accent);
+  font-weight: 700;
+  font-size: 1.1rem;
+  padding: 12px 34px;
+}
+
+/* PWA toast */
+
+.mc-toast {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-accent);
+  border-radius: 12px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  z-index: 100;
+}
+
+.mc-toast-btn {
+  min-height: 32px;
+  padding: 4px 14px;
+  font-size: 0.82rem;
+}
