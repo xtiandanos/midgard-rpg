@@ -54,6 +54,7 @@ export default function SettingsPanel({
 
   const exportSave = () => {
     setIo(JSON.stringify(hero))
+    setMsg('Save exported into the box — copy it somewhere safe.')
   }
 
   const importSave = () => {
