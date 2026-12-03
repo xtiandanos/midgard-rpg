@@ -661,6 +661,7 @@ function drawPlayer(
 
   const bob = step * 2
   const tier = g.char.jobTier
+  void classColor // uniform hero style across all classes
   // Tier 1+: cape; Tier 2: golden aura + trim
   if (tier >= 2) {
     ctx.fillStyle = 'rgba(232,200,119,0.18)'
@@ -674,7 +675,7 @@ function drawPlayer(
     ctx.roundRect(x - 9, y - 18 + bob, 18, 6, 3)
     ctx.fill()
   }
-  ctx.fillStyle = classColor
+  ctx.fillStyle = '#4e6ec4' // same hero outfit for every class
   ctx.beginPath()
   ctx.roundRect(x - 7, y - 26 + bob, 14, 20, 6)
   ctx.fill()
@@ -702,6 +703,12 @@ function drawPlayer(
     ctx.arc(x, y - 33 + bob, 6.5, Math.PI * 1.1, Math.PI * 1.9)
     ctx.stroke()
   }
+
+  // class pip: tiny dot in the class color (identity without changing style)
+  ctx.fillStyle = classColor
+  ctx.beginPath()
+  ctx.arc(x, y - 40 + bob, 2.5, 0, Math.PI * 2)
+  ctx.fill()
 
   // weapon swing on auto-attack
   if (g.attackCd > 0) {
