@@ -46,9 +46,12 @@ export default function App() {
   }, [])
 
   const updateHero = (c: Character) => {
-    setHero(c)
-    saveHero(c)
-    setSavedHero(c)
+    // copy fields onto the SAME object the engine holds a reference to —
+    // replacing the object would desync shop/equip changes from the game
+    if (hero) Object.assign(hero, c)
+    saveHero(hero ?? c)
+    setHero(hero ? { ...hero } : c)
+    setSavedHero(hero ?? c)
   }
 
   return (

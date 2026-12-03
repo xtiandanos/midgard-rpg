@@ -225,7 +225,7 @@ export default function WorldScreen({
         </div>
       </div>
       <p className="mc-world-hint">
-        Tap a monster to attack (auto-attack continues) · tap skill then target · skills cast instantly on the current target ·
+        v1.0.2 · Tap a monster to attack (auto-attack continues) · tap skill then target ·
         left-side touch is a joystick
       </p>
     </div>

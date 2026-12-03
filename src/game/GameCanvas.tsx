@@ -109,7 +109,29 @@ export default function GameCanvas({
     let raf: number
     let last = performance.now()
 
+    let loopError: string | null = null
+
     const frame = (now: number) => {
+      try {
+        tick(now)
+      } catch (e) {
+        // never let one bad frame kill the loop — show the error instead
+        loopError = e instanceof Error ? `${e.message}` : String(e)
+        console.error('[Midgard frame error]', e)
+        const dpr = window.devicePixelRatio || 1
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.fillStyle = '#1a0808'
+        ctx.fillRect(0, 0, canvas.clientWidth, 60)
+        ctx.fillStyle = '#ff7a6b'
+        ctx.font = 'bold 13px monospace'
+        ctx.textAlign = 'left'
+        ctx.fillText('⚠ frame error: ' + loopError, 12, 24)
+        ctx.fillText('(screenshot this and report it)', 12, 44)
+      }
+      raf = requestAnimationFrame(frame)
+    }
+
+    const tick = (now: number) => {
       const raw = (now - last) / 1000
       last = now
 
@@ -147,8 +169,6 @@ export default function GameCanvas({
       camY = pScreen.y - viewH / 2
 
       render(ctx, g, canvas, textures, camX, camY, classColor, input)
-
-      raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
 
@@ -168,7 +188,7 @@ export default function GameCanvas({
   )
 }
 
-function render(
+export function render(
   ctx: CanvasRenderingContext2D,
   g: GameState,
   canvas: HTMLCanvasElement,
