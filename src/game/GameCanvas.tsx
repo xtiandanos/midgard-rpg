@@ -1223,66 +1223,201 @@ function drawMonster(
     }
     case 'wraith': {
       const hover = Math.sin(time * 2.2 + m.id) * 3
-      // robe with tattered hem
-      ctx.fillStyle = body
+      const isKing = m.kind === 'hauntking'
+      const isAcolyte = m.kind === 'acolyte'
+      const cloakHue = isKing ? '#2c2144' : isAcolyte ? '#3c2a50' : dark
+      const sway = Math.sin(time * 1.6 + m.id)
+      // strike animation: atkCd resets to 1.4 on attack — swing right after
+      const strike = Math.max(0, Math.min(1, (m.atkCd - 1.05) / 0.35))
+
+      // cold aura + drifting frost motes
+      paintAura(ctx, 0, -16 + hover, 26, isKing ? '#8a5cd0' : '#5c3e8c', 0.22 + Math.sin(time * 2.4) * 0.06)
+      for (let i = 0; i < 3; i++) {
+        const a = time * 1.4 + (i / 3) * Math.PI * 2
+        ctx.globalAlpha = 0.35
+        ctx.fillStyle = '#c9ecff'
+        ctx.beginPath()
+        ctx.arc(Math.cos(a) * 16, -14 + hover + Math.sin(a) * 8, 1.2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.globalAlpha = 1
+      }
+
+      // BACK cloak layer (big, tattered strips swaying independently)
+      ctx.fillStyle = shadeHex(cloakHue, -0.25)
       ctx.beginPath()
-      ctx.moveTo(-11, -2 + hover)
-      ctx.quadraticCurveTo(-13, -26 + hover, 0, -32 + hover)
-      ctx.quadraticCurveTo(13, -26 + hover, 11, -2 + hover)
-      for (let i = 0; i < 4; i++) {
-        const hx = 11 - i * 5.5
-        ctx.quadraticCurveTo(hx - 2.7, y * 0 + 2 + hover + Math.sin(time * 4 + i) * 2.5, hx - 5.5, -2 + hover)
+      ctx.moveTo(-14, -2 + hover)
+      ctx.quadraticCurveTo(-16, -26 + hover, 0, -33 + hover)
+      ctx.quadraticCurveTo(16, -26 + hover, 14, -2 + hover)
+      for (let i = 0; i < 5; i++) {
+        const hx = 14 - i * 5.5
+        ctx.quadraticCurveTo(hx - 2.7, 3 + hover + Math.sin(time * 3 + i * 1.3) * 3, hx - 5.5, -2 + hover)
       }
       ctx.closePath()
       ctx.fill()
-      // hood shading + inner dark + cold aura
-      paintAura(ctx, 0, -20 + hover, 20, '#5c3e8c', 0.25 + Math.sin(time * 2.4) * 0.08)
-      ctx.fillStyle = dark
+
+      // skeletal chest: bone plate with ribs showing through the cloak gap
+      ctx.fillStyle = '#9aa88c'
       ctx.beginPath()
-      ctx.arc(0, -26 + hover, 7.5, 0, Math.PI * 2)
+      ctx.roundRect(-5, -20 + hover, 10, 9, 3)
       ctx.fill()
-      ctx.fillStyle = '#0a0a14'
-      ctx.beginPath()
-      ctx.arc(0, -25 + hover, 5.2, 0, Math.PI * 2)
-      ctx.fill()
-      // glowing eyes
-      ctx.fillStyle = '#c07adf'
-      ctx.beginPath()
-      ctx.arc(-2.4, -26 + hover, 1.6, 0, Math.PI * 2)
-      ctx.arc(2.4, -26 + hover, 1.6, 0, Math.PI * 2)
-      ctx.fill()
-      // arms
-      ctx.strokeStyle = body
-      ctx.lineWidth = 3.4
-      for (const side of [-1, 1]) {
+      ctx.strokeStyle = '#4a5044'
+      ctx.lineWidth = 1
+      for (let i = 0; i < 3; i++) {
         ctx.beginPath()
-        ctx.moveTo(side * 8, -18 + hover)
-        ctx.quadraticCurveTo(side * 13, -12 + hover, side * 11, -5 + hover + Math.sin(time * 3 + side) * 1.5)
+        ctx.arc(0, -17 + hover + i * 3, 4.4 - i, 0.3, Math.PI - 0.3)
         ctx.stroke()
       }
-      // acolyte staff orb / hauntking crown
-      if (m.kind === 'acolyte') {
-        ctx.strokeStyle = dark
-        ctx.lineWidth = 2
+
+      // FRONT cloak panels (two halves, swaying separately)
+      ctx.fillStyle = cloakHue
+      ctx.beginPath()
+      ctx.moveTo(-11, -4 + hover)
+      ctx.quadraticCurveTo(-10, -20 + hover, -4, -24 + hover)
+      ctx.lineTo(-2, -22 + hover)
+      for (let i = 0; i < 2; i++) {
+        const hx = -2 - i * 4
+        ctx.quadraticCurveTo(hx - 2, 2 + hover + Math.sin(time * 3.4 + i * 2) * 3, hx - 4, -4 + hover)
+      }
+      ctx.closePath()
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(11, -4 + hover)
+      ctx.quadraticCurveTo(10, -20 + hover, 4, -24 + hover)
+      ctx.lineTo(2, -22 + hover)
+      for (let i = 0; i < 2; i++) {
+        const hx = 2 + i * 4
+        ctx.quadraticCurveTo(hx + 2, 2 + hover + Math.sin(time * 3.4 + i * 2 + 1) * 3, hx + 4, -4 + hover)
+      }
+      ctx.closePath()
+      ctx.fill()
+
+      // belt + hanging chains
+      ctx.fillStyle = '#4e3424'
+      ctx.beginPath()
+      ctx.roundRect(-8, -14 + hover, 16, 3, 1.5)
+      ctx.fill()
+      ctx.fillStyle = '#8a8f98'
+      ctx.beginPath()
+      ctx.arc(-4, -10.5 + hover + Math.sin(time * 2.6) * 0.8, 1.4, 0, Math.PI * 2)
+      ctx.arc(3, -11 + hover + Math.sin(time * 2.6 + 1) * 0.8, 1.2, 0, Math.PI * 2)
+      ctx.fill()
+
+      // skeletal arms: shoulder → elbow → hand
+      ctx.strokeStyle = '#9aa88c'
+      ctx.lineWidth = 2.6
+      const armSway = Math.sin(time * 2 + m.id) * 1.5
+      ctx.beginPath()
+      ctx.moveTo(-8, -20 + hover)
+      ctx.lineTo(-13, -14 + hover + armSway * 0.4)
+      ctx.lineTo(-12, -6 + hover)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(8, -20 + hover)
+      ctx.lineTo(15, -16 + hover - strike * 7)
+      ctx.lineTo(19, -8 + hover - strike * 12)
+      ctx.stroke()
+
+      // weapon: rusty sword (draugr/king) or glowing staff (acolyte)
+      if (isAcolyte) {
+        ctx.strokeStyle = '#4a3a2c'
+        ctx.lineWidth = 2.2
         ctx.beginPath()
-        ctx.moveTo(13, -4 + hover)
-        ctx.lineTo(15, -30 + hover)
+        ctx.moveTo(17, -4 + hover)
+        ctx.lineTo(19, -34 + hover)
         ctx.stroke()
-        ctx.fillStyle = '#c07adf'
+        const orbGlow = 0.6 + Math.sin(time * 4) * 0.3
+        paintAura(ctx, 19, -36 + hover, 8, '#c07adf', orbGlow)
+        ctx.fillStyle = '#e2c7ff'
         ctx.beginPath()
-        ctx.arc(15, -32 + hover, 3, 0, Math.PI * 2)
+        ctx.arc(19, -36 + hover, 3, 0, Math.PI * 2)
         ctx.fill()
-      } else if (m.kind === 'hauntking') {
+      } else {
+        ctx.save()
+        ctx.translate(19, -8 + hover)
+        ctx.rotate(-0.6 - strike * 1.1)
+        const bladeG = ctx.createLinearGradient(0, -26, 0, 0)
+        bladeG.addColorStop(0, '#8a8f98')
+        bladeG.addColorStop(1, '#5a5a60')
+        ctx.fillStyle = bladeG
+        ctx.beginPath()
+        ctx.roundRect(-1.6, -26, 3.2, 24, 1.5)
+        ctx.fill()
+        ctx.fillStyle = '#4e3424'
+        ctx.beginPath()
+        ctx.roundRect(-4.4, -4, 8.8, 2.6, 1.2)
+        ctx.fill()
+        // nicks in the rusted blade
+        ctx.fillStyle = 'rgba(20,24,30,0.6)'
+        ctx.beginPath()
+        ctx.arc(0.4, -18, 1.2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
+      // skull face under the hood
+      ctx.fillStyle = '#9aa88c'
+      ctx.beginPath()
+      ctx.roundRect(-5.4, -30 + hover, 10.8, 9, 3.4)
+      ctx.fill()
+      // eye sockets with pulsing inner glow
+      ctx.fillStyle = '#0a0a14'
+      ctx.beginPath()
+      ctx.arc(-2.6, -27 + hover, 2.2, 0, Math.PI * 2)
+      ctx.arc(2.6, -27 + hover, 2.2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#c07adf'
+      ctx.beginPath()
+      ctx.arc(-2.6, -27 + hover, 1.2 + Math.sin(time * 5) * 0.25, 0, Math.PI * 2)
+      ctx.arc(2.6, -27 + hover, 1.2 + Math.sin(time * 5 + 1) * 0.25, 0, Math.PI * 2)
+      ctx.fill()
+      // teeth
+      ctx.strokeStyle = '#dfe4d4'
+      ctx.lineWidth = 1
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath()
+        ctx.moveTo(-3.6 + i * 2.4, -23 + hover)
+        ctx.lineTo(-3.6 + i * 2.4, -21.4 + hover)
+        ctx.stroke()
+      }
+
+      // hood over the skull
+      ctx.fillStyle = cloakHue
+      ctx.beginPath()
+      ctx.moveTo(-9, -22 + hover)
+      ctx.quadraticCurveTo(-11, -36 + hover, 0, -38 + hover)
+      ctx.quadraticCurveTo(11, -36 + hover, 9, -22 + hover)
+      ctx.quadraticCurveTo(5, -27 + hover, 0, -27 + hover)
+      ctx.quadraticCurveTo(-5, -27 + hover, -9, -22 + hover)
+      ctx.closePath()
+      ctx.fill()
+
+      // hauntking crown above the hood
+      if (isKing) {
         ctx.fillStyle = '#ffd76b'
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 5; i++) {
+          const a = -Math.PI / 2 + (i - 2) * 0.42
           ctx.beginPath()
-          ctx.moveTo(-6 + i * 4, -36 + hover)
-          ctx.lineTo(-4 + i * 4, -44 + hover)
-          ctx.lineTo(-2 + i * 4, -36 + hover)
+          ctx.moveTo(Math.cos(a) * 8 - 2, -34 + hover + Math.sin(a) * 4)
+          ctx.lineTo(Math.cos(a) * 12, -44 + hover + Math.sin(a) * 6)
+          ctx.lineTo(Math.cos(a) * 8 + 2, -34 + hover + Math.sin(a) * 4)
           ctx.closePath()
           ctx.fill()
         }
       }
+
+      // rusted pauldron with rust streaks
+      ctx.fillStyle = isKing ? '#4e4458' : '#5c5c58'
+      ctx.beginPath()
+      ctx.arc(-8, -20 + hover, 4.6, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255,120,90,0.5)'
+      ctx.lineWidth = 0.8
+      ctx.beginPath()
+      ctx.moveTo(-9, -18 + hover)
+      ctx.lineTo(-8, -14 + hover)
+      ctx.moveTo(-6.5, -17 + hover)
+      ctx.lineTo(-6, -13.5 + hover)
+      ctx.stroke()
       break
     }
     case 'troll': {
