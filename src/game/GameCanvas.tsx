@@ -968,78 +968,169 @@ function drawMonster(
     case 'wolf': {
       const ice = m.kind === 'rimefang'
       const elder = m.kind === 'fenrir-elder'
-      // tail
+      const maned = ice || elder
+
+      // -- tail: tapered, wagging
+      const wag = Math.sin(time * 6 + m.id) * 4
       ctx.strokeStyle = dark
-      ctx.lineWidth = 4
+      ctx.lineWidth = 7
+      ctx.lineCap = 'round'
       ctx.beginPath()
-      ctx.moveTo(-14, -12)
-      ctx.quadraticCurveTo(-22, -16 + bob, -26, -9 + bob)
+      ctx.moveTo(-13, -16)
+      ctx.quadraticCurveTo(-20, -20 + wag * 0.4, -26, -13 + wag)
       ctx.stroke()
-      // four legs
-      leg(-9, -4, 4, 10)
-      leg(9, -4, 4, 10)
-      leg(-6, 4, 4, 10)
-      leg(6, 4, 4, 10)
-      // body
-      paintBody(ctx, 0, -13, 15, 9, body)
-      // fur strokes along the back
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'
-      ctx.lineWidth = 1
-      for (let i = 0; i < 4; i++) {
+      ctx.strokeStyle = light
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      ctx.moveTo(-13, -16)
+      ctx.quadraticCurveTo(-20, -20 + wag * 0.4, -25, -13 + wag)
+      ctx.stroke()
+
+      // -- legs: two-segment with haunches and paws, alternating stride
+      const drawLeg = (hipX: number, hipY: number, thighW: number, len: number, phase: number, haunch: boolean) => {
+        const swing = Math.sin(walkT + phase) * 0.45
+        if (haunch) {
+          ctx.fillStyle = dark
+          ctx.beginPath()
+          ctx.ellipse(hipX, hipY, 5.2, 4.2, swing * 0.3, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.save()
+        ctx.translate(hipX, hipY)
+        ctx.rotate(swing)
+        ctx.fillStyle = body
         ctx.beginPath()
-        ctx.moveTo(-10 + i * 6, -20)
-        ctx.lineTo(-8 + i * 6, -23.5)
-        ctx.stroke()
+        ctx.roundRect(-thighW / 2, 0, thighW, len * 0.62, thighW / 2)
+        ctx.fill()
+        ctx.translate(0, len * 0.62)
+        ctx.rotate(-swing * 0.7)
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.roundRect(-thighW / 2.6, 0, thighW / 1.3, len * 0.45, thighW / 3)
+        ctx.fill()
+        ctx.fillStyle = '#1d2126'
+        ctx.beginPath()
+        ctx.ellipse(0, len * 0.45, thighW / 2.1, thighW / 3, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
       }
-      // chest ruff
+      // far pair first (dimmed for depth)
+      ctx.globalAlpha = 0.72
+      drawLeg(-10, -8, 4.6, 12, 0, false)
+      drawLeg(9, -8, 4.6, 12, Math.PI, false)
+      ctx.globalAlpha = 1
+      drawLeg(-7, -7, 5, 13, Math.PI, true) // rear haunch
+      drawLeg(10, -6, 5, 12, 0, false)
+
+      // -- body: painterly + belly fur
+      paintBody(ctx, 0, -14, 16, 9.5, body)
       ctx.fillStyle = light
       ctx.beginPath()
-      ctx.ellipse(10, -11, 6, 6.5, 0, 0, Math.PI * 2)
+      ctx.ellipse(1, -8.5, 10, 4.2, 0, 0, Math.PI * 2)
       ctx.fill()
-      // head + snout
-      ctx.fillStyle = body
-      ctx.beginPath()
-      ctx.arc(14, -20, 7.5, 0, Math.PI * 2)
-      ctx.fill()
+      // back fur strokes
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)'
+      ctx.lineWidth = 1
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath()
+        ctx.moveTo(-11 + i * 5, -21)
+        ctx.lineTo(-9 + i * 5, -24.5)
+        ctx.stroke()
+      }
+
+      // -- head: skull, brow, muzzle, snarl
+      const headX = 15
+      const headY = -24
+      paintBody(ctx, headX, headY, 8.4, 7.4, body)
       ctx.fillStyle = dark
       ctx.beginPath()
-      ctx.roundRect(17, -19, 8, 4.5, 2)
+      ctx.roundRect(headX + 4, headY + 0.5, 9, 5, 2)
       ctx.fill()
       ctx.fillStyle = '#1d2126'
       ctx.beginPath()
-      ctx.arc(24, -17.5, 1.5, 0, Math.PI * 2)
+      ctx.arc(headX + 12.4, headY + 2.4, 1.5, 0, Math.PI * 2)
       ctx.fill()
-      // ears
-      ctx.fillStyle = dark
+      // ears with inner fur
+      ctx.fillStyle = body
       ctx.beginPath()
-      ctx.moveTo(10, -26)
-      ctx.lineTo(12, -32)
-      ctx.lineTo(15, -26)
+      ctx.moveTo(headX - 4, headY - 5)
+      ctx.lineTo(headX - 2, headY - 12)
+      ctx.lineTo(headX + 2, headY - 6)
       ctx.closePath()
       ctx.fill()
+      ctx.fillStyle = '#3a2a3c'
       ctx.beginPath()
-      ctx.moveTo(16, -26)
-      ctx.lineTo(18, -32)
-      ctx.lineTo(21, -26)
+      ctx.moveTo(headX - 2.6, headY - 6)
+      ctx.lineTo(headX - 1.6, headY - 9.5)
+      ctx.lineTo(headX + 0.4, headY - 6)
       ctx.closePath()
       ctx.fill()
-      // glowing eyes
+      // snarling eye + brow ridge
       ctx.fillStyle = ice ? '#9fd8ff' : '#ffb84d'
       ctx.beginPath()
-      ctx.arc(15, -21.5, 1.6, 0, Math.PI * 2)
+      ctx.ellipse(headX + 2, headY - 1.5, 2.1, 1.2, -0.25, 0, Math.PI * 2)
       ctx.fill()
-      // back spikes for rimefang / elder mane
-      if (ice || elder) {
+      ctx.strokeStyle = dark
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.moveTo(headX - 1, headY - 4)
+      ctx.lineTo(headX + 4.4, headY - 3)
+      ctx.stroke()
+      // jaw + fangs when aggro
+      if (m.aggro) {
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.moveTo(headX + 4, headY + 5)
+        ctx.quadraticCurveTo(headX + 9, headY + 9, headX + 13, headY + 5.5)
+        ctx.quadraticCurveTo(headX + 8, headY + 6.5, headX + 4, headY + 5)
+        ctx.closePath()
+        ctx.fill()
+        ctx.fillStyle = '#f4ecdc'
+        ctx.beginPath()
+        ctx.moveTo(headX + 6, headY + 5)
+        ctx.lineTo(headX + 7.4, headY + 8)
+        ctx.lineTo(headX + 8.4, headY + 5)
+        ctx.closePath()
+        ctx.moveTo(headX + 10, headY + 5.5)
+        ctx.lineTo(headX + 11.4, headY + 8.2)
+        ctx.lineTo(headX + 12.2, headY + 5)
+        ctx.closePath()
+        ctx.fill()
+      }
+
+      // -- element flourishes
+      if (maned) {
         ctx.fillStyle = ice ? '#c9ecff' : dark
         for (let i = 0; i < 4; i++) {
           const spike = -10 + i * 6
-          if (ice) paintAura(ctx, spike, -23, 7, '#9fd8ff', 0.4)
+          if (ice) paintAura(ctx, spike + 3, -24, 7, '#9fd8ff', 0.4)
           ctx.beginPath()
           ctx.moveTo(spike, -20)
-          ctx.lineTo(spike + 3, -26)
+          ctx.lineTo(spike + 3, -27)
           ctx.lineTo(spike + 6, -20)
           ctx.closePath()
           ctx.fill()
+        }
+        if (elder) {
+          // battle scar over the eye
+          ctx.strokeStyle = '#e8a06a'
+          ctx.lineWidth = 1.2
+          ctx.beginPath()
+          ctx.moveTo(headX - 2, headY - 6)
+          ctx.lineTo(headX + 5, headY - 7)
+          ctx.stroke()
+        }
+        if (ice && m.aggro) {
+          // frost breath puffs
+          for (let i = 0; i < 3; i++) {
+            const bx = headX + 16 + i * 6 + Math.sin(time * 4 + i) * 2
+            ctx.globalAlpha = 0.5 - i * 0.13
+            ctx.fillStyle = '#c9ecff'
+            ctx.beginPath()
+            ctx.arc(bx, headY + 1, 2.5 + i, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          ctx.globalAlpha = 1
         }
       }
       break
