@@ -3,6 +3,7 @@ import { advance, castSkill, createGame, currentMap, respawnPlayer, setTarget, a
 import { InputController } from './input'
 import { audio } from './audio'
 import { getMap } from './maps'
+import { EQUIPMENT, RARITY_COLORS } from './items'
 import { MONSTER_TYPES } from './monsters'
 import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from './iso'
 
@@ -814,16 +815,114 @@ function drawPlayer(
   ctx.arc(x, y - 40 + bob, 2.5, 0, Math.PI * 2)
   ctx.fill()
 
-  // weapon swing on auto-attack
-  if (g.attackCd > 0) {
-    const swing = Math.max(0, g.attackCd * 3)
-    ctx.strokeStyle = '#dfe9ee'
+  drawHeroWeapon(ctx, g, x, y, bob, classColor)
+}
+
+// Held weapon, per class — the hero visibly carries what they fight with.
+// Recoils on auto-attack (attackCd). Rare gear tints the weapon.
+function drawHeroWeapon(
+  ctx: CanvasRenderingContext2D,
+  g: GameState,
+  x: number,
+  y: number,
+  bob: number,
+  _classColor: string,
+) {
+  const cls = g.char.classId
+  const swing = Math.max(0, 1 - g.attackCd * 3) // 1 right after firing
+  const weaponDefId = g.char.equipment.weapon?.defId
+  const wdef = weaponDefId ? EQUIPMENT[weaponDefId] : null
+  const tint = wdef ? RARITY_COLORS[wdef.rarity] : null
+
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(swing * 0.35) // weapon arc on attack
+
+  if (cls === 'warden') {
+    // bow: arc + string that draws back + nocked arrow
+    const bowX = 13
+    const bowY = -16 + bob
+    ctx.strokeStyle = tint ?? '#6e4a2a'
     ctx.lineWidth = 2.5
     ctx.beginPath()
-    ctx.moveTo(x + 10, y - 18 + bob)
-    ctx.lineTo(x + 16 + swing * 4, y - 24 + bob - swing * 8)
+    ctx.arc(bowX, bowY, 10, -Math.PI / 2.6, Math.PI / 2.6)
     ctx.stroke()
+    const draw = Math.min(1, Math.max(0, g.attackCd * 1.6))
+    const pull = draw * 6
+    ctx.strokeStyle = '#d9d2c2'
+    ctx.lineWidth = 1
+    const tipY1 = bowY + Math.sin(-Math.PI / 2.6) * 10
+    const tipY2 = bowY + Math.sin(Math.PI / 2.6) * 10
+    ctx.beginPath()
+    ctx.moveTo(bowX + Math.cos(-Math.PI / 2.6) * 10, bowY + tipY1)
+    ctx.lineTo(bowX - 4 - pull, bowY)
+    ctx.lineTo(bowX + Math.cos(Math.PI / 2.6) * 10, bowY + tipY2)
+    ctx.stroke()
+    // nocked arrow, flies forward on release
+    ctx.strokeStyle = '#8a6d3c'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(bowX - 4 - pull, bowY)
+    ctx.lineTo(bowX + 12 - pull, bowY)
+    ctx.stroke()
+    ctx.fillStyle = '#d9d2c2'
+    ctx.beginPath()
+    ctx.moveTo(bowX + 12 - pull, bowY)
+    ctx.lineTo(bowX + 15 - pull, bowY - 2)
+    ctx.lineTo(bowX + 15 - pull, bowY + 2)
+    ctx.closePath()
+    ctx.fill()
+  } else if (cls === 'seidr' || cls === 'volva') {
+    // staff with a glowing orb (class-colored)
+    const staffX = 9
+    ctx.strokeStyle = '#4a3a2c'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(staffX, 4)
+    ctx.lineTo(staffX, -26 + bob)
+    ctx.stroke()
+    const orbColor = cls === 'seidr' ? '#b08cff' : '#ffe08a'
+    const glow = g.attackCd > 0 ? 1.6 : 1
+    ctx.fillStyle = orbColor
+    ctx.beginPath()
+    ctx.arc(staffX, -29 + bob, 3.2 * glow, 0, Math.PI * 2)
+    ctx.fill()
+  } else if (cls === 'smith') {
+    // hammer
+    ctx.strokeStyle = '#4a3a2c'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(10, -4 + bob)
+    ctx.lineTo(16, -24 + bob)
+    ctx.stroke()
+    ctx.fillStyle = tint ?? '#6b7883'
+    ctx.fillRect(11, -30 + bob, 11, 8)
+  } else if (cls === 'shadewalker') {
+    // twin daggers
+    ctx.fillStyle = tint ?? '#cfd8e2'
+    ctx.beginPath()
+    ctx.moveTo(9, -14 + bob)
+    ctx.lineTo(17, -22 + bob - swing * 4)
+    ctx.lineTo(11, -10 + bob)
+    ctx.closePath()
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(-9, -12 + bob)
+    ctx.lineTo(-16, -20 + bob - swing * 4)
+    ctx.lineTo(-11, -8 + bob)
+    ctx.closePath()
+    ctx.fill()
+  } else {
+    // vanguard + default: sword and guard
+    ctx.fillStyle = tint ?? '#cfd8e2'
+    ctx.beginPath()
+    ctx.roundRect(9, -32 + bob - swing * 3, 3.4, 18, 1.5)
+    ctx.fill()
+    ctx.fillStyle = '#e8c877'
+    ctx.fillRect(7, -15 + bob, 8, 2.6)
   }
+
+  ctx.restore()
 }
 
 
