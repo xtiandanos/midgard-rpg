@@ -26,6 +26,14 @@ export interface Portal {
   spawn: { x: number; y: number }
 }
 
+export interface Npc {
+  x: number
+  y: number
+  name: string
+  kind: 'shop' | 'smith' | 'healer'
+  color: string
+}
+
 export interface GameMap {
   id: string
   name: string
@@ -35,6 +43,7 @@ export interface GameMap {
   decor: Decor[]
   portals: Portal[]
   spawn: { x: number; y: number }
+  npcs: Npc[]
   kindOfTile: (t: number) => string // texture key for rendering
 }
 
@@ -64,6 +73,7 @@ function makeBuilder(id: string, name: string, w: number, h: number): Builder {
     decor: [],
     portals: [],
     spawn: { x: w / 2, y: h / 2 },
+    npcs: [],
     kindOfTile: (t: number) => {
       if (t === T_PATH) return 'path'
       if (t === T_WATER) return 'water'
@@ -152,6 +162,13 @@ function genMeadow(): GameMap {
   }
 
   map.spawn = { x: 20.5, y: 34 }
+
+  // Jarnvik town square: NPCs
+  map.npcs = [
+    { x: 18.5, y: 33.5, name: 'Sigrid the Merchant', kind: 'shop', color: '#c9a86a' },
+    { x: 22.5, y: 33.5, name: 'Brom the Blacksmith', kind: 'smith', color: '#8a6d5c' },
+    { x: 20.5, y: 31.5, name: 'Elder Sigrun', kind: 'healer', color: '#ffe08a' },
+  ]
 
   scatterTrees(b, 70, 100, [{ x: 20, y: 34 }, { x: 20, y: 20 }, { x: 32, y: 7 }])
   scatterRocks(b, 16, 300)

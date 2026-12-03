@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
-import { castSkill, usePotion, respawnPlayer } from '../game/engine'
-import { derived, type Character } from '../game/character'
+import { castSkill, usePotion, respawnPlayer, addFloat } from '../game/engine'
+import { derived, useInventoryItem, type Character } from '../game/character'
 import { getSkills } from '../game/skills'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
 import Bestiary from './Bestiary'
+import { ShopPanel, SmithPanel } from './TownPanels'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -23,6 +24,7 @@ export default function WorldScreen({
   const [travel, setTravel] = useState<string | null>(null)
   const [showSheet, setShowSheet] = useState(false)
   const [showBestiary, setShowBestiary] = useState(false)
+  const [npc, setNpc] = useState<'shop' | 'smith' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React
   const [, setHudTick] = useState(0)
@@ -107,6 +109,18 @@ export default function WorldScreen({
           classColor={cls.color}
           onTravel={(mapName) => setTravel(mapName)}
           onTravelDone={() => setTravel(null)}
+          onNpc={(kind) => {
+            if (kind === 'healer') {
+              const d = derived(hero)
+              hero.hp = d.maxHp
+              hero.sp = d.maxSp
+              onUpdate({ ...hero })
+              setNotice('Elder Sigrun restores you fully.')
+              setTimeout(() => setNotice(null), 1600)
+            } else {
+              setNpc(kind)
+            }
+          }}
         />
         {hero.dead && (
           <div className="mc-death">
@@ -129,6 +143,8 @@ export default function WorldScreen({
           <StatsPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowSheet(false)} />
         )}
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
+        {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
+        {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {notice && <div className="mc-notice">{notice}</div>}
       </div>
 
@@ -170,6 +186,27 @@ export default function WorldScreen({
             🧪
             <span className="mc-key mc-potion-count">{hero.potions}</span>
           </button>
+          {(hero.inventory['bread'] ?? 0) > 0 && (
+            <button
+              className="mc-potion"
+              onClick={() => {
+                const r = useInventoryItem(hero, 'bread')
+                if (r?.buff && gameRef.current) {
+                  gameRef.current.buffs.push({
+                    stat: r.buff.stat,
+                    mult: 1 + r.buff.pct / 100,
+                    until: gameRef.current.t + r.buff.dur,
+                  })
+                  addFloat(gameRef.current, gameRef.current.player.x, gameRef.current.player.y, 'Bread!', '#ffe08a')
+                }
+                onUpdate({ ...hero })
+              }}
+              title={`Vigrid Bread (+10% ASPD 60s) — ${hero.inventory['bread']} left`}
+            >
+              🍖
+              <span className="mc-key mc-potion-count">{hero.inventory['bread']}</span>
+            </button>
+          )}
         </div>
       </div>
       <p className="mc-world-hint">

@@ -2,6 +2,8 @@
 // derived combat stats, death/respawn, local save/load. No React.
 
 import { CLASSES } from './classes'
+import { EQUIPMENT, ITEMS, statKeyOf, type EquipInst, type EquipSlot, type EquipBonus } from './items'
+import type { BuffStat } from './skills'
 
 export interface Stats {
   str: number
@@ -31,6 +33,9 @@ export interface Character {
   dead: boolean
   inventory: Record<string, number>
   bestiary: Record<string, { seen: number; kills: number }>
+  equipBag: EquipInst[]
+  equipment: Partial<Record<EquipSlot, EquipInst>>
+  nextInst: number
 }
 
 export const MAX_BASE_LV = 50
@@ -71,6 +76,9 @@ export function createCharacter(name: string, classId: string): Character {
     dead: false,
     inventory: {},
     bestiary: {},
+    equipBag: [],
+    equipment: {},
+    nextInst: 1,
   }
   const d = derived(c)
   c.hp = d.maxHp
@@ -116,17 +124,47 @@ export interface Derived {
 }
 
 export function derived(c: Character): Derived {
+  // gear: equipped instances add scaled bonuses (+1 = +12% of base bonus)
+  const eff: Stats = { ...c.stats }
+  let gearAtk = 0
+  let gearMatk = 0
+  let gearDef = 0
+  let gearHp = 0
+  let gearAspd = 1
+  for (const inst of Object.values(c.equipment)) {
+    if (!inst) continue
+    const def = EQUIPMENT[inst.defId]
+    if (!def) continue
+    const mult = 1 + inst.plus * 0.12
+    const addBonus = (b: EquipBonus) => {
+      for (const [k, v] of Object.entries(b)) {
+        if (v == null) continue
+        const sk = statKeyOf(k)
+        if (sk) eff[sk] += Math.round(v * mult)
+        else if (k === 'atk') gearAtk += v * mult
+        else if (k === 'matk') gearMatk += v * mult
+        else if (k === 'def') gearDef += v * mult
+        else if (k === 'hp') gearHp += v * mult
+        else if (k === 'aspdPct') gearAspd += v / 100 * mult
+      }
+    }
+    addBonus(def.bonus)
+    if (inst.rune) {
+      const rune = ITEMS[inst.rune]
+      if (rune?.bonus) addBonus(rune.bonus)
+    }
+  }
   const tank = c.classId === 'vanguard' ? 1.15 : 1
   return {
-    maxHp: Math.round((60 + (c.baseLv - 1) * 14 + c.stats.vit * 7) * tank),
-    maxSp: 20 + (c.baseLv - 1) * 5 + c.stats.int * 3,
-    atk: 6 + c.stats.str * 2 + c.baseLv,
-    matk: 6 + c.stats.int * 2.2 + c.baseLv,
-    def: Math.round(c.stats.vit * 0.8),
-    aspd: Math.min(2.2, 0.55 + c.stats.agi * 0.022),
-    crit: Math.round((1 + c.stats.luk * 0.3) * 10) / 10,
-    flee: Math.round(5 + c.stats.agi * 0.6),
-    hit: Math.round(5 + c.stats.dex * 0.6),
+    maxHp: Math.round((60 + (c.baseLv - 1) * 14 + eff.vit * 7 + gearHp) * tank),
+    maxSp: 20 + (c.baseLv - 1) * 5 + eff.int * 3,
+    atk: Math.round(6 + eff.str * 2 + c.baseLv + gearAtk),
+    matk: Math.round(6 + eff.int * 2.2 + c.baseLv + gearMatk),
+    def: Math.round(eff.vit * 0.8 + gearDef),
+    aspd: Math.min(2.4, (0.55 + eff.agi * 0.022) * gearAspd),
+    crit: Math.round((1 + eff.luk * 0.3) * 10) / 10,
+    flee: Math.round(5 + eff.agi * 0.6),
+    hit: Math.round(5 + eff.dex * 0.6),
   }
 }
 
@@ -208,6 +246,9 @@ export function loadHero(): Character | null {
     if (!c.inventory) c.inventory = {}
     if (!c.bestiary) c.bestiary = {}
     if (typeof c.potions !== 'number') c.potions = 10
+    if (!c.equipBag) c.equipBag = []
+    if (!c.equipment) c.equipment = {}
+    if (typeof c.nextInst !== 'number') c.nextInst = 1
     return c
   } catch {
     return null
@@ -220,4 +261,133 @@ export function clearHero(): void {
   } catch {
     // ignore
   }
+}
+
+// ---------------------------------------------------------------- equipment mgmt
+
+export function newItemInst(defId: string, hero: Character): EquipInst {
+  return { instId: `${defId}#${hero.nextInst++}`, defId, plus: 0 }
+}
+
+export function equipFromBag(hero: Character, instId: string): boolean {
+  const i = hero.equipBag.findIndex((e) => e.instId === instId)
+  if (i < 0) return false
+  const inst = hero.equipBag[i]
+  const def = EQUIPMENT[inst.defId]
+  if (!def) return false
+  if (def.classId && def.classId !== hero.classId) return false
+  hero.equipBag.splice(i, 1)
+  const cur = hero.equipment[def.slot]
+  if (cur) hero.equipBag.push(cur)
+  hero.equipment[def.slot] = inst
+  return true
+}
+
+export function unequipSlot(hero: Character, slot: EquipSlot): boolean {
+  const inst = hero.equipment[slot]
+  if (!inst) return false
+  delete hero.equipment[slot]
+  hero.equipBag.push(inst)
+  return true
+}
+
+export function refineCost(inst: EquipInst): number {
+  const def = EQUIPMENT[inst.defId]
+  return Math.round((def?.value ?? 50) * 0.6 * (inst.plus + 1))
+}
+
+export function refineChance(inst: EquipInst): number {
+  return Math.max(0.3, 1 - inst.plus * 0.07)
+}
+
+// returns the new plus on success, the reduced plus on fail, null if not possible
+export function refineEquip(hero: Character, instId: string): { ok: boolean; plus: number; msg: string } {
+  const inst =
+    hero.equipBag.find((e) => e.instId === instId) ??
+    Object.values(hero.equipment).find((e) => e?.instId === instId)
+  if (!inst) return { ok: false, plus: 0, msg: 'Not found' }
+  if (inst.plus >= 10) return { ok: false, plus: inst.plus, msg: 'Already +10' }
+  const cost = refineCost(inst)
+  if (hero.silver < cost) return { ok: false, plus: inst.plus, msg: `Needs ${cost} silver` }
+  hero.silver -= cost
+  const success = Math.random() < refineChance(inst)
+  if (success) {
+    inst.plus++
+    return { ok: true, plus: inst.plus, msg: `Success! +${inst.plus}` }
+  }
+  inst.plus = Math.max(0, inst.plus - 1)
+  return { ok: false, plus: inst.plus, msg: `Failed — dropped to +${inst.plus}` }
+}
+
+export function socketRune(hero: Character, instId: string, runeItemId: string): { ok: boolean; msg: string } {
+  const inst =
+    hero.equipBag.find((e) => e.instId === instId) ??
+    Object.values(hero.equipment).find((e) => e?.instId === instId)
+  if (!inst) return { ok: false, msg: 'Not found' }
+  if (inst.rune) return { ok: false, msg: 'Already has a rune' }
+  const rune = ITEMS[runeItemId]
+  if (!rune?.bonus) return { ok: false, msg: 'Not a socketable rune' }
+  if ((hero.inventory[runeItemId] ?? 0) < 1) return { ok: false, msg: 'You do not have that rune' }
+  hero.inventory[runeItemId]--
+  if (hero.inventory[runeItemId] <= 0) delete hero.inventory[runeItemId]
+  inst.rune = runeItemId
+  return { ok: true, msg: `${rune.name} socketed` }
+}
+
+export function buyItem(hero: Character, itemId: string, price: number, count = 1): boolean {
+  if (hero.silver < price * count) return false
+  hero.silver -= price * count
+  hero.inventory[itemId] = (hero.inventory[itemId] ?? 0) + count
+  return true
+}
+
+export function buyEquip(hero: Character, defId: string, price: number): boolean {
+  if (hero.silver < price) return false
+  hero.silver -= price
+  hero.equipBag.push(newItemInst(defId, hero))
+  return true
+}
+
+export function sellStackable(hero: Character, itemId: string, count = 1): boolean {
+  const have = hero.inventory[itemId] ?? 0
+  if (have < count) return false
+  const item = ITEMS[itemId]
+  hero.inventory[itemId] = have - count
+  if (hero.inventory[itemId] <= 0) delete hero.inventory[itemId]
+  hero.silver += Math.max(1, Math.round((item?.value ?? 1) * 0.5)) * count
+  return true
+}
+
+export function sellEquip(hero: Character, instId: string): boolean {
+  const i = hero.equipBag.findIndex((e) => e.instId === instId)
+  if (i < 0) return false
+  const inst = hero.equipBag[i]
+  const def = EQUIPMENT[inst.defId]
+  hero.equipBag.splice(i, 1)
+  hero.silver += Math.round((def?.value ?? 20) * 0.5 * (1 + inst.plus * 0.25))
+  return true
+}
+
+// consume a food/potion item from the inventory; returns its buff for the
+// engine (WorldScreen pushes it into g.buffs) — null = nothing happened
+export function useInventoryItem(
+  hero: Character,
+  itemId: string,
+): { buff?: { stat: BuffStat; pct: number; dur: number }; heal?: number } | null {
+  const item = ITEMS[itemId]
+  if (!item || (hero.inventory[itemId] ?? 0) < 1) return null
+  const d = derived(hero)
+  if (item.heal) {
+    if (hero.hp >= d.maxHp) return null
+    hero.inventory[itemId]--
+    if (hero.inventory[itemId] <= 0) delete hero.inventory[itemId]
+    hero.hp = Math.min(d.maxHp, hero.hp + Math.round(d.maxHp * item.heal))
+    return { heal: item.heal }
+  }
+  if (item.buff) {
+    hero.inventory[itemId]--
+    if (hero.inventory[itemId] <= 0) delete hero.inventory[itemId]
+    return { buff: item.buff }
+  }
+  return null
 }

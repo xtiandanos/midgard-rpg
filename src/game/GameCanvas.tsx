@@ -14,12 +14,14 @@ export default function GameCanvas({
   char,
   onTravel,
   onTravelDone,
+  onNpc,
 }: {
   gameRef: React.MutableRefObject<GameState | null>
   classColor: string
   char: import('./character').Character
   onTravel: (mapName: string) => void
   onTravelDone: () => void
+  onNpc: (kind: 'shop' | 'smith' | 'healer') => void
 }) {
   const mountRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -51,8 +53,15 @@ export default function GameCanvas({
     let camY = 0
     let announcedPortal = false
 
-    // tap: select a monster if one is under the finger, else walk
+    // tap: NPC -> open panel; monster -> target; else walk
     const handlePoint = (p: { x: number; y: number }) => {
+      for (const npc of currentMap(g).npcs) {
+        const s = worldToScreen(npc.x, npc.y)
+        if (Math.hypot(p.x - (s.x - camX), p.y - (s.y - camY - 14)) < 26) {
+          onNpc(npc.kind)
+          return
+        }
+      }
       let hit: number | null = null
       for (const m of g.monsters) {
         if (m.dead) continue
@@ -193,6 +202,13 @@ function render(
     entities.push({
       depth: portal.x + portal.y + 0.01,
       draw: () => drawPortal(ctx, portal.x, portal.y, portal.label, camX, camY, time),
+    })
+  }
+
+  for (const npc of map.npcs) {
+    entities.push({
+      depth: npc.x + npc.y,
+      draw: () => drawNpc(ctx, npc, camX, camY, time),
     })
   }
 
@@ -578,4 +594,44 @@ function drawPlayer(
     ctx.lineTo(x + 16 + swing * 4, y - 24 + bob - swing * 8)
     ctx.stroke()
   }
+}
+
+
+function drawNpc(
+  ctx: CanvasRenderingContext2D,
+  npc: { x: number; y: number; name: string; kind: string; color: string },
+  camX: number,
+  camY: number,
+  time: number,
+) {
+  const s = worldToScreen(npc.x, npc.y)
+  const x = s.x - camX
+  const y = s.y - camY
+  const bob = Math.sin(time * 2 + npc.x) * 1.5
+
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'
+  ctx.beginPath()
+  ctx.ellipse(x, y, 11, 5, 0, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.fillStyle = npc.color
+  ctx.beginPath()
+  ctx.roundRect(x - 7, y - 24 + bob, 14, 20, 6)
+  ctx.fill()
+  ctx.fillStyle = '#e8cba0'
+  ctx.beginPath()
+  ctx.arc(x, y - 28 + bob, 6, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.font = 'bold 10px system-ui'
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#e8ecf4'
+  ctx.strokeStyle = 'rgba(10,14,22,0.8)'
+  ctx.lineWidth = 3
+  ctx.strokeText(npc.name, x, y - 40)
+  ctx.fillText(npc.name, x, y - 40)
+
+  const icon = npc.kind === 'shop' ? '🛒' : npc.kind === 'smith' ? '🔨' : '⛲'
+  ctx.font = '12px system-ui'
+  ctx.fillText(icon, x + 14, y - 36 + Math.sin(time * 3) * 2)
 }

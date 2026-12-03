@@ -1,13 +1,45 @@
-// items.ts — item registry + monster drop tables. Full equipment/shops
-// arrive in Phase 6; these materials are collectible loot now.
+// items.ts — item registry: materials, runes, consumables, equipment with
+// rarity tiers; per-species drop tables; shop stock. Pure data.
+
+import type { BuffStat } from './skills'
+import type { StatKey } from './character'
+
+export type Rarity = 'common' | 'fine' | 'rare' | 'epic' | 'legendary'
+
+export const RARITY_COLORS: Record<Rarity, string> = {
+  common: '#c9d8f4',
+  fine: '#8fdc6a',
+  rare: '#6ab8f0',
+  epic: '#c07adf',
+  legendary: '#ffd76b',
+}
+
+export interface EquipBonus {
+  str?: number
+  agi?: number
+  vit?: number
+  int?: number
+  dex?: number
+  luk?: number
+  atk?: number
+  matk?: number
+  def?: number
+  hp?: number
+  aspdPct?: number
+}
 
 export interface ItemDef {
   id: string
   name: string
   icon: string
-  kind: 'mat' | 'rune'
-  value: number // silver sell value
+  kind: 'mat' | 'rune' | 'consumable'
+  value: number
   desc: string
+  // socketable rune: flat bonuses when socketed into gear
+  bonus?: EquipBonus
+  // consumable: one-time buff when used
+  buff?: { stat: BuffStat; pct: number; dur: number }
+  heal?: number // fraction of maxHp restored
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -19,12 +51,70 @@ export const ITEMS: Record<string, ItemDef> = {
   'grave-petal': { id: 'grave-petal', name: 'Grave Petal', icon: '🥀', kind: 'mat', value: 11, desc: 'Smells of old promises.' },
   'draugr-relic': { id: 'draugr-relic', name: 'Draugr Relic', icon: '⚱️', kind: 'mat', value: 15, desc: 'A trinket from a life long ended.' },
   'troll-hide': { id: 'troll-hide', name: 'Troll Hide', icon: '🧗', kind: 'mat', value: 18, desc: 'Thick. Damp. Surprisingly supple.' },
-  'rune-frag': { id: 'rune-frag', name: 'Rune Fragment', icon: 'ᚱ', kind: 'rune', value: 40, desc: 'A shard of the old script. Enchanters covet these.' },
-  'elder-fang': { id: 'elder-fang', name: "Elder's Fang", icon: '🐾', kind: 'rune', value: 90, desc: 'Dropped by the pack father himself.' },
-  'mossheart-seed': { id: 'mossheart-seed', name: 'Mossheart Seed', icon: '🌱', kind: 'rune', value: 120, desc: 'Plant it? Bury it? The sagas disagree.' },
+  'rune-frag': { id: 'rune-frag', name: 'Rune Fragment', icon: 'ᚱ', kind: 'mat', value: 40, desc: 'A shard of the old script. Enchanters covet these.' },
+  'elder-fang': { id: 'elder-fang', name: "Elder's Fang", icon: '🐾', kind: 'mat', value: 90, desc: 'Dropped by the pack father himself.' },
+  'mossheart-seed': { id: 'mossheart-seed', name: 'Mossheart Seed', icon: '🌱', kind: 'mat', value: 120, desc: 'Plant it? Bury it? The sagas disagree.' },
+  // socketable runes (consumed on socket)
+  'rune-wrath': { id: 'rune-wrath', name: 'Rune of Wrath', icon: 'ᚦ', kind: 'rune', value: 60, desc: 'Socket: +6 ATK', bonus: { atk: 6 } },
+  'rune-ward': { id: 'rune-ward', name: 'Rune of Ward', icon: 'ᛉ', kind: 'rune', value: 55, desc: 'Socket: +5 DEF, +15 HP', bonus: { def: 5, hp: 15 } },
+  'rune-luck': { id: 'rune-luck', name: 'Rune of Luck', icon: 'ᛚ', kind: 'rune', value: 65, desc: 'Socket: +3 LUK', bonus: { luk: 3 } },
+  // consumables
+  potion: { id: 'potion', name: 'Healing Potion', icon: '🧪', kind: 'consumable', value: 30, desc: 'Restores 45% max HP.', heal: 0.45 },
+  bread: {
+    id: 'bread', name: 'Vigrid Bread', icon: '🍖', kind: 'consumable', value: 15,
+    desc: '+10% ASPD for 60s.', buff: { stat: 'aspd', pct: 10, dur: 60 },
+  },
 }
 
-// per-species drop tables: [itemId, chance] — rolled independently
+// ---------------------------------------------------------------- equipment
+
+export type EquipSlot = 'weapon' | 'armor' | 'headgear' | 'accessory'
+
+export interface EquipDef {
+  id: string
+  name: string
+  icon: string
+  slot: EquipSlot
+  rarity: Rarity
+  classId?: string // class-locked when set
+  value: number
+  desc: string
+  bonus: EquipBonus
+}
+
+export const EQUIPMENT: Record<string, EquipDef> = {
+  'iron-blade': { id: 'iron-blade', name: 'Iron Blade', icon: '⚔️', slot: 'weapon', rarity: 'fine', classId: 'vanguard', value: 90, desc: 'Honest steel.', bonus: { atk: 8 } },
+  'jarl-cleaver': { id: 'jarl-cleaver', name: 'Jarl Cleaver', icon: '🪓', slot: 'weapon', rarity: 'rare', classId: 'vanguard', value: 320, desc: 'Cleaves like a Jarl taxes.', bonus: { atk: 16, str: 2 } },
+  'yew-bow': { id: 'yew-bow', name: 'Yew Bow', icon: '🏹', slot: 'weapon', rarity: 'fine', classId: 'warden', value: 85, desc: 'Flexible and forgiving.', bonus: { atk: 7, dex: 2 } },
+  'gale-bow': { id: 'gale-bow', name: 'Gale Bow', icon: '🌪', slot: 'weapon', rarity: 'rare', classId: 'warden', value: 310, desc: 'The wind nocks the arrow for you.', bonus: { atk: 14, dex: 4 } },
+  'oak-staff': { id: 'oak-staff', name: 'Oak Staff', icon: '🪄', slot: 'weapon', rarity: 'fine', classId: 'seidr', value: 95, desc: 'Dense oak channels dense magic.', bonus: { matk: 9 } },
+  'storm-scepter': { id: 'storm-scepter', name: 'Storm Scepter', icon: '⚡', slot: 'weapon', rarity: 'rare', classId: 'seidr', value: 340, desc: 'Hums before thunder.', bonus: { matk: 18, int: 2 } },
+  'ward-staff': { id: 'ward-staff', name: 'Ward Staff', icon: '🌟', slot: 'weapon', rarity: 'fine', classId: 'volva', value: 90, desc: 'Warm to the pious.', bonus: { matk: 7, vit: 2 } },
+  'seidr-staff': { id: 'seidr-staff', name: 'Völva Staff', icon: '🕯', slot: 'weapon', rarity: 'rare', classId: 'volva', value: 330, desc: 'Older than the town it stands in.', bonus: { matk: 15, int: 3 } },
+  'forge-hammer': { id: 'forge-hammer', name: 'Forge Hammer', icon: '🔨', slot: 'weapon', rarity: 'fine', classId: 'smith', value: 88, desc: 'Doubles as a persuasive tool.', bonus: { atk: 8, str: 1 } },
+  'master-maul': { id: 'master-maul', name: 'Master Maul', icon: '🛠', slot: 'weapon', rarity: 'rare', classId: 'smith', value: 315, desc: 'Smashes coin out of anything.', bonus: { atk: 15, str: 3 } },
+  'twin-fang': { id: 'twin-fang', name: 'Twin Fang', icon: '🗡️', slot: 'weapon', rarity: 'fine', classId: 'shadewalker', value: 86, desc: 'Two edges, one intent.', bonus: { atk: 7, agi: 2 } },
+  'night-fang': { id: 'night-fang', name: 'Night Fang', icon: '🌙', slot: 'weapon', rarity: 'rare', classId: 'shadewalker', value: 320, desc: 'You never see the second cut.', bonus: { atk: 14, agi: 4, luk: 2 } },
+  'padded-jerkin': { id: 'padded-jerkin', name: 'Padded Jerkin', icon: '🧥', slot: 'armor', rarity: 'common', value: 45, desc: 'Better than nothing. Barely.', bonus: { def: 3, hp: 20 } },
+  'hide-armor': { id: 'hide-armor', name: 'Hide Armor', icon: '🦺', slot: 'armor', rarity: 'fine', value: 110, desc: 'Troll-tanned. It objected.', bonus: { def: 6, hp: 40 } },
+  'carapace-cuirass': { id: 'carapace-cuirass', name: 'Carapace Cuirass', icon: '🛡', slot: 'armor', rarity: 'rare', value: 360, desc: 'Beetle-engineered by nature herself.', bonus: { def: 12, hp: 80, vit: 2 } },
+  'wool-cap': { id: 'wool-cap', name: 'Wool Cap', icon: '🧢', slot: 'headgear', rarity: 'common', value: 25, desc: 'Itchy, warm, fashionable in Vigrid.', bonus: { def: 1 } },
+  'raven-hood': { id: 'raven-hood', name: 'Raven Hood', icon: '🐦‍⬛', slot: 'headgear', rarity: 'fine', value: 70, desc: 'Feathers of Ravenscars who lost the argument.', bonus: { def: 2, dex: 1 } },
+  'silver-ring': { id: 'silver-ring', name: 'Silver Ring', icon: '💍', slot: 'accessory', rarity: 'fine', value: 80, desc: 'Lucky, according to the lucky.', bonus: { luk: 2 } },
+  'bone-charm': { id: 'bone-charm', name: 'Bone Charm', icon: '🦴', slot: 'accessory', rarity: 'rare', value: 290, desc: 'Rattles ominously before crits.', bonus: { luk: 4, agi: 1 } },
+}
+
+export type EquipInst = {
+  instId: string
+  defId: string
+  plus: number // refinement +0..+10
+  rune?: string // socketed rune item id
+}
+
+export type EquipSlots = Partial<Record<EquipSlot, EquipInst>>
+
+// ---------------------------------------------------------------- drops
+
 export const DROP_TABLES: Record<string, [string, number][]> = {
   mossling: [['moss-clump', 0.55], ['rune-frag', 0.02]],
   gloomcap: [['gloom-spore', 0.55], ['rune-frag', 0.02]],
@@ -34,18 +124,47 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   icewisp: [['wisp-core', 0.55], ['rune-frag', 0.03]],
   gravebloom: [['grave-petal', 0.55], ['rune-frag', 0.03]],
   draugr: [['draugr-relic', 0.45], ['rune-frag', 0.04]],
-  rimefang: [['wolf-fang', 0.45], ['wisp-core', 0.3], ['rune-frag', 0.04]],
-  acolyte: [['draugr-relic', 0.5], ['rune-frag', 0.05]],
-  bogtroll: [['troll-hide', 0.6], ['rune-frag', 0.04]],
-  'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5]],
-  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5]],
+  rimefang: [['wolf-fang', 0.45], ['wisp-core', 0.3], ['rune-wrath', 0.04]],
+  acolyte: [['draugr-relic', 0.5], ['rune-ward', 0.04]],
+  bogtroll: [['troll-hide', 0.6], ['rune-luck', 0.04]],
+  'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5], ['gale-bow', 0.15], ['night-fang', 0.15]],
+  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2]],
 }
 
 export function rollDrops(kind: string): string[] {
-  const table = DROP_TABLES[kind] ?? []
   const out: string[] = []
-  for (const [id, chance] of table) {
+  for (const [id, chance] of DROP_TABLES[kind] ?? []) {
     if (Math.random() < chance) out.push(id)
   }
   return out
+}
+
+// ---------------------------------------------------------------- shop stock
+
+export interface ShopEntry {
+  id: string
+  kind: 'item' | 'equip'
+  price: number
+}
+
+export const SHOP_STOCK: ShopEntry[] = [
+  { id: 'potion', kind: 'item', price: 30 },
+  { id: 'bread', kind: 'item', price: 15 },
+  { id: 'wool-cap', kind: 'equip', price: 25 },
+  { id: 'padded-jerkin', kind: 'equip', price: 45 },
+  { id: 'iron-blade', kind: 'equip', price: 90 },
+  { id: 'yew-bow', kind: 'equip', price: 85 },
+  { id: 'oak-staff', kind: 'equip', price: 95 },
+  { id: 'ward-staff', kind: 'equip', price: 90 },
+  { id: 'forge-hammer', kind: 'equip', price: 88 },
+  { id: 'twin-fang', kind: 'equip', price: 86 },
+  { id: 'hide-armor', kind: 'equip', price: 110 },
+  { id: 'raven-hood', kind: 'equip', price: 70 },
+  { id: 'silver-ring', kind: 'equip', price: 80 },
+]
+
+export function statKeyOf(k: string): StatKey | null {
+  return (['str', 'agi', 'vit', 'int', 'dex', 'luk'] as StatKey[]).includes(k as StatKey)
+    ? (k as StatKey)
+    : null
 }
