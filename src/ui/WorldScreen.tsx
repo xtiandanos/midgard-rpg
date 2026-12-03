@@ -113,7 +113,10 @@ export default function WorldScreen({
           gameRef={gameRef}
           char={hero}
           classColor={cls.color}
-          onTravel={(mapName) => setTravel(mapName)}
+          onTravel={(mapName) => {
+            setTravel(mapName)
+            setTimeout(() => setTravel(null), 1500) // safety: never block the canvas
+          }}
           onTravelDone={() => setTravel(null)}
           onNpc={(kind) => {
             if (kind === 'board') {

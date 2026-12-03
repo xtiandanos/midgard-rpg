@@ -23,6 +23,7 @@ const JOYSTICK_RADIUS = 48 // px, at CSS scale
 export class InputController {
   joystick = { active: false, dx: 0, dy: 0, baseX: 0, baseY: 0, x: 0, y: 0 }
   logical: Vec2 = { x: 800, y: 520 } // kept current by GameCanvas resize
+  lastClick: { x: number; y: number; t: number } | null = null
   onTap: ((p: Vec2) => void) | null = null
   onDrag: ((p: Vec2) => void) | null = null
   onDragEnd: ((p: Vec2) => void) | null = null
@@ -66,6 +67,7 @@ export class InputController {
         this.dragId = e.pointerId
         this.dragMoved = 0
         this.last = p
+        this.lastClick = { x: p.x, y: p.y, t: performance.now() }
         canvas.setPointerCapture(e.pointerId)
       }
     }

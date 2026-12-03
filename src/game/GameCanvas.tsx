@@ -73,6 +73,7 @@ export default function GameCanvas({
     let camY = 0
     let announcedPortal = false
 
+
     // tap: NPC -> open panel; monster -> target; else walk
     const handlePoint = (p: { x: number; y: number }) => {
       for (const npc of currentMap(g).npcs) {
@@ -313,11 +314,29 @@ export function render(
   ctx.font = '11px monospace'
   ctx.textAlign = 'left'
   ctx.fillStyle = 'rgba(200,230,255,0.85)'
+  let over = '?'
+  try {
+    const r = canvas.getBoundingClientRect()
+    const el = document.elementFromPoint(r.left + canvas.clientWidth / 2, r.top + canvas.clientHeight / 2)
+    over = el ? el.tagName + (el.className ? '.' + String(el.className).split(' ')[0] : '') : 'none'
+  } catch {
+    over = 'n/a'
+  }
+  const clickAge = input.lastClick ? ((performance.now() - input.lastClick.t) / 1000).toFixed(1) : '-'
   ctx.fillText(
-    `t=${g.t.toFixed(1)} tick=${g.tick} x=${g.player.x.toFixed(1)} y=${g.player.y.toFixed(1)} moving=${g.player.moving} target=${g.targetMonster ?? '-'}`,
+    `t=${g.t.toFixed(1)} tick=${g.tick} x=${g.player.x.toFixed(1)} y=${g.player.y.toFixed(1)} moving=${g.player.moving} target=${g.targetMonster ?? '-'} click=${clickAge}s over=${over}`,
     10,
     canvas.clientHeight - 12,
   )
+  // click ping marker: ring where the last click landed (fades over 1s)
+  if (input.lastClick && performance.now() - input.lastClick.t < 1000) {
+    const age = (performance.now() - input.lastClick.t) / 1000
+    ctx.strokeStyle = `rgba(255,215,107,${1 - age})`
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(input.lastClick.x, input.lastClick.y, 6 + age * 18, 0, Math.PI * 2)
+    ctx.stroke()
+  }
 
   // 5) level-up / info toast
   if (g.toast) {
