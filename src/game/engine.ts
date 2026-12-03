@@ -95,6 +95,9 @@ export function createGame(char: Character): GameState {
     sfx: [],
     bossFlags: {},
   }
+  // a hero saved while dead comes back to life on load — a frozen corpse
+  // save was indistinguishable from a broken game
+  if (char.dead) respawn(char)
   g.monsters = spawnMonstersForMap(g.mapId, g.nextId, g.t)
   return g
 }

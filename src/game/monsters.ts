@@ -133,13 +133,16 @@ export interface SpawnZone {
 
 export const ZONES: Record<string, SpawnZone[]> = {
   meadow: [
-    { kind: 'mossling', lv: 2, count: 8, cx: 12, cy: 14, r: 5 },
+    // safe starter zone RIGHT next to the village — visible from the plaza
+    { kind: 'mossling', lv: 2, count: 6, cx: 20, cy: 27, r: 3 },
+    { kind: 'mossling', lv: 2, count: 6, cx: 12, cy: 20, r: 4 },
     { kind: 'mossling', lv: 3, count: 6, cx: 28, cy: 26, r: 5 },
     { kind: 'gloomcap', lv: 4, count: 6, cx: 8, cy: 26, r: 4 },
-    { kind: 'glimmermoth', lv: 6, count: 6, cx: 16, cy: 8, r: 5 },
-    { kind: 'ravenscar', lv: 5, count: 5, cx: 30, cy: 10, r: 5 },
-    { kind: 'fenrir', lv: 7, count: 5, cx: 30, cy: 31, r: 5 },
-    { kind: 'fenrir-elder', lv: 12, count: 1, cx: 34, cy: 35, r: 2 },
+    { kind: 'glimmermoth', lv: 6, count: 6, cx: 14, cy: 10, r: 5 },
+    // aggressive packs now far from the village and off the main paths
+    { kind: 'ravenscar', lv: 5, count: 5, cx: 34, cy: 6, r: 4 },
+    { kind: 'fenrir', lv: 7, count: 5, cx: 35, cy: 22, r: 4 },
+    { kind: 'fenrir-elder', lv: 12, count: 1, cx: 36, cy: 35, r: 2 },
   ],
   grove: [
     { kind: 'icewisp', lv: 14, count: 8, cx: 8, cy: 8, r: 6 },
