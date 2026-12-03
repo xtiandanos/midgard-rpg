@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { audio } from '../game/audio'
-import { clearHero, loadHero, type Character } from '../game/character'
+import { clearHero, migrateCharacter, type Character } from '../game/character'
 
 const KEY = 'midgard-settings'
 
@@ -39,6 +39,7 @@ export default function SettingsPanel({
 }) {
   const [settings, setSettings] = useState<Settings>(load)
   const [io, setIo] = useState('')
+  const [msg, setMsg] = useState('')
 
   useEffect(() => {
     audio.setMusicVolume(settings.music)
@@ -57,16 +58,17 @@ export default function SettingsPanel({
 
   const importSave = () => {
     try {
-      const c = JSON.parse(io) as Character
-      if (!c.name || !c.classId) return
+      const c = migrateCharacter(JSON.parse(io) as Partial<Character>)
+      if (!c) {
+        setMsg('Not a valid Midgard save (missing name or class).')
+        return
+      }
       onUpdate(c)
-      setMsg('Save imported!')
+      setMsg(`Save imported — welcome back, ${c.name}!`)
     } catch {
-      setMsg('Invalid save data.')
+      setMsg('Invalid save data — expected raw JSON.')
     }
   }
-
-  const [msg, setMsg] = useState('')
 
   return (
     <div className="mc-sheet">

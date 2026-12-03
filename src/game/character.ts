@@ -245,23 +245,39 @@ export function saveHero(c: Character): void {
   }
 }
 
+// fills in defaults for saves created by older versions of the game
+export function migrateCharacter(c: Partial<Character>): Character | null {
+  if (!c.name || !c.classId || !CLASSES.some((x) => x.id === c.classId)) return null
+  const m = c as Character
+  if (!m.inventory) m.inventory = {}
+  if (!m.bestiary) m.bestiary = {}
+  if (typeof m.potions !== 'number') m.potions = 10
+  if (!m.equipBag) m.equipBag = []
+  if (!m.equipment) m.equipment = {}
+  if (typeof m.nextInst !== 'number') m.nextInst = 1
+  if (!m.jobId) m.jobId = m.classId
+  if (m.jobTier == null) m.jobTier = 0
+  if (!m.quests || typeof m.quests.chapter !== 'number') m.quests = emptyQuests()
+  if (typeof m.silver !== 'number') m.silver = 100
+  if (typeof m.baseLv !== 'number') m.baseLv = 1
+  if (typeof m.jobLv !== 'number') m.jobLv = 1
+  if (typeof m.hp !== 'number' || typeof m.sp !== 'number') {
+    const d = derived(m)
+    m.hp = d.maxHp
+    m.sp = d.maxSp
+  }
+  if (!m.stats) {
+    const base = createCharacter(m.name, m.classId)
+    m.stats = base.stats
+  }
+  return m
+}
+
 export function loadHero(): Character | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY)
     if (!raw) return null
-    const c = JSON.parse(raw) as Character
-    if (!c.name || !CLASSES.some((x) => x.id === c.classId)) return null
-    // migrations for saves from earlier phases
-    if (!c.inventory) c.inventory = {}
-    if (!c.bestiary) c.bestiary = {}
-    if (typeof c.potions !== 'number') c.potions = 10
-    if (!c.equipBag) c.equipBag = []
-    if (!c.equipment) c.equipment = {}
-    if (typeof c.nextInst !== 'number') c.nextInst = 1
-    if (!c.jobId) c.jobId = c.classId
-    if (c.jobTier == null) c.jobTier = 0
-    if (!c.quests || typeof c.quests.chapter !== 'number') c.quests = emptyQuests()
-    return c
+    return migrateCharacter(JSON.parse(raw) as Partial<Character>)
   } catch {
     return null
   }
