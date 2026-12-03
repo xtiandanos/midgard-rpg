@@ -2,19 +2,22 @@ import { useEffect, useRef } from 'react'
 import { advance, createGame, currentMap, setTarget, type GameState } from './engine'
 import { InputController } from './input'
 import { getMap } from './maps'
+import { MONSTER_TYPES } from './monsters'
 import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from './iso'
 
 // GameCanvas — mounts the board canvas, runs the fixed-timestep engine on
 // rAF, and renders the isometric world: depth-sorted tiles, decorations,
-// portals and the player, with a camera that follows and clamps to the map.
+// portals, monsters, the player, combat floats and the cast bar.
 export default function GameCanvas({
   gameRef,
   classColor,
+  char,
   onTravel,
   onTravelDone,
 }: {
   gameRef: React.MutableRefObject<GameState | null>
   classColor: string
+  char: import('./character').Character
   onTravel: (mapName: string) => void
   onTravelDone: () => void
 }) {
@@ -25,7 +28,7 @@ export default function GameCanvas({
     const canvas = canvasRef.current!
     const mount = mountRef.current!
     const ctx = canvas.getContext('2d')!
-    const g = createGame()
+    const g = createGame(char)
     gameRef.current = g
     const textures = getTileTextures()
 
@@ -44,19 +47,35 @@ export default function GameCanvas({
     resize()
     window.addEventListener('resize', resize)
 
-    // taps walk; the joystick steers continuously (handled in frame)
-    input.onTap = (p) => {
-      const world = screenToWorld(p.x + camX, p.y + camY)
-      setTarget(g, world.x + 0.5, world.y + 0.5)
-    }
-    input.onDrag = (p) => {
-      const world = screenToWorld(p.x + camX, p.y + camY)
-      setTarget(g, world.x + 0.5, world.y + 0.5)
-    }
-
     let camX = 0
     let camY = 0
     let announcedPortal = false
+
+    // tap: select a monster if one is under the finger, else walk
+    const handlePoint = (p: { x: number; y: number }) => {
+      let hit: number | null = null
+      for (const m of g.monsters) {
+        if (m.dead) continue
+        const s = worldToScreen(m.x + 0.5, m.y + 0.5)
+        const sx = s.x - camX
+        const sy = s.y - camY - 10
+        if (Math.hypot(p.x - sx, p.y - sy) < 30) {
+          hit = m.id
+          break
+        }
+      }
+      if (hit != null) {
+        g.targetMonster = hit
+        g.target = null
+        g.player.moving = false
+      } else {
+        g.targetMonster = null
+        const world = screenToWorld(p.x + camX, p.y + camY)
+        setTarget(g, world.x + 0.5, world.y + 0.5)
+      }
+    }
+    input.onTap = handlePoint
+    input.onDrag = handlePoint
 
     let raf: number
     let last = performance.now()
@@ -70,6 +89,7 @@ export default function GameCanvas({
         const wx = input.joystick.dx / TILE_W + input.joystick.dy / TILE_H
         const wy = input.joystick.dy / TILE_H - input.joystick.dx / TILE_W
         const len = Math.hypot(wx, wy) || 1
+        g.targetMonster = null
         setTarget(g, g.player.x + (wx / len) * 1.8, g.player.y + (wy / len) * 1.8)
       }
 
@@ -161,16 +181,12 @@ function render(
     }
   }
 
-  // 2) depth-sorted entities: decorations, portals, player
-  const p = g.player
+  // 2) depth-sorted entities
   const entities: { depth: number; draw: () => void }[] = []
 
   for (const d of map.decor) {
     if (d.x < t0x - 1 || d.x > t1x + 1 || d.y < t0y - 1 || d.y > t1y + 1) continue
-    entities.push({
-      depth: d.x + d.y,
-      draw: () => drawDecor(ctx, d, camX, camY, time),
-    })
+    entities.push({ depth: d.x + d.y, draw: () => drawDecor(ctx, d, camX, camY, time) })
   }
 
   for (const portal of map.portals) {
@@ -180,15 +196,65 @@ function render(
     })
   }
 
+  for (const m of g.monsters) {
+    if (m.dead) continue
+    entities.push({
+      depth: m.x + m.y,
+      draw: () => drawMonster(ctx, g, m, camX, camY, time),
+    })
+  }
+
   entities.push({
-    depth: p.x + p.y + 0.02,
-    draw: () => drawPlayer(ctx, p.x, p.y, classColor, camX, camY, p.moving ? time : 0),
+    depth: g.player.x + g.player.y + 0.02,
+    draw: () => drawPlayer(ctx, g, classColor, camX, camY),
   })
 
   entities.sort((a, b) => a.depth - b.depth)
   for (const e of entities) e.draw()
 
-  // 3) joystick indicator in CSS pixel space
+  // 3) floating combat text
+  for (const f of g.floats) {
+    const age = (g.t - f.t0) / 1.1
+    const s = worldToScreen(f.x + 0.5, f.y + 0.5)
+    ctx.globalAlpha = Math.max(0, 1 - age)
+    ctx.font = 'bold 13px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = f.color
+    ctx.strokeStyle = 'rgba(10,14,22,0.8)'
+    ctx.lineWidth = 3
+    const fx = s.x - camX
+    const fy = s.y - camY - 28 - age * 26
+    ctx.strokeText(f.text, fx, fy)
+    ctx.fillText(f.text, fx, fy)
+    ctx.globalAlpha = 1
+  }
+
+  // 4) cast bar
+  if (g.casting) {
+    const prog = Math.max(0, Math.min(1, 1 - (g.casting.endAt - g.t) / g.casting.dur))
+    const s = worldToScreen(g.player.x, g.player.y)
+    const x = s.x - camX
+    const y = s.y - camY - 44
+    ctx.fillStyle = 'rgba(10,14,22,0.8)'
+    ctx.fillRect(x - 30, y, 60, 8)
+    ctx.fillStyle = '#a8c8ff'
+    ctx.fillRect(x - 28, y + 2, 56 * prog, 4)
+    ctx.strokeStyle = '#2a3550'
+    ctx.strokeRect(x - 30, y, 60, 8)
+  }
+
+  // 5) level-up / info toast
+  if (g.toast) {
+    ctx.font = 'bold 16px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ffd76b'
+    ctx.strokeStyle = 'rgba(10,14,22,0.9)'
+    ctx.lineWidth = 4
+    ctx.strokeText(g.toast.text, canvas.clientWidth / 2, 34)
+    ctx.fillText(g.toast.text, canvas.clientWidth / 2, 34)
+  }
+
+  // 6) joystick indicator in CSS pixel space
   if (input.joystick.active) {
     const j = input.joystick
     ctx.strokeStyle = 'rgba(255,255,255,0.4)'
@@ -218,7 +284,6 @@ function drawDecor(
     return v - Math.floor(v)
   }
 
-  // shadow
   ctx.fillStyle = 'rgba(0,0,0,0.25)'
   ctx.beginPath()
   ctx.ellipse(x, y + 2, 14, 6, 0, 0, Math.PI * 2)
@@ -226,10 +291,8 @@ function drawDecor(
 
   if (d.kind === 'tree') {
     const h = 26 + r(1) * 14
-    // trunk
     ctx.fillStyle = '#6e4a2a'
     ctx.fillRect(x - 3, y - h * 0.5, 6, h * 0.5)
-    // layered foliage with a gentle sway
     const sway = Math.sin(time * 1.2 + d.seed) * 2
     ctx.fillStyle = '#3e7a34'
     ctx.beginPath()
@@ -240,7 +303,6 @@ function drawDecor(
     ctx.arc(x + sway * 1.2, y - h * 0.85, 11 + r(3) * 3, 0, Math.PI * 2)
     ctx.fill()
   } else {
-    // rock: faceted polygon
     const size = 7 + r(1) * 7
     ctx.fillStyle = '#8a8f98'
     ctx.beginPath()
@@ -260,6 +322,158 @@ function drawDecor(
     ctx.closePath()
     ctx.fill()
   }
+}
+
+function drawMonster(
+  ctx: CanvasRenderingContext2D,
+  g: GameState,
+  m: import('./monsters').Monster,
+  camX: number,
+  camY: number,
+  time: number,
+) {
+  const t = MONSTER_TYPES[m.kind]
+  const s = worldToScreen(m.x + 0.5, m.y + 0.5)
+  const x = s.x - camX
+  const y = s.y - camY
+  const bob = Math.sin(time * 5 + m.id) * 2
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'
+  ctx.beginPath()
+  ctx.ellipse(x, y, 14, 6, 0, 0, Math.PI * 2)
+  ctx.fill()
+
+  const flash = time - m.hitAt < 0.15
+  const body = flash ? '#ffffff' : t.color
+
+  if (m.aggro) {
+    ctx.font = 'bold 13px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ff7a6b'
+    ctx.fillText('!', x, y - 46)
+  }
+
+  switch (t.shape) {
+    case 'slug': {
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.ellipse(x, y - 6 + bob * 0.4, 13, 8, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#22331f'
+      ctx.beginPath()
+      ctx.arc(x + 8, y - 10 + bob * 0.4, 1.8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = body
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(x + 5, y - 12)
+      ctx.lineTo(x + 7, y - 18 + bob * 0.4)
+      ctx.moveTo(x + 10, y - 11)
+      ctx.lineTo(x + 12, y - 16 + bob * 0.4)
+      ctx.stroke()
+      break
+    }
+    case 'wolf': {
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.ellipse(x, y - 9 + bob * 0.3, 14, 8, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(x + 11, y - 15 + bob * 0.3, 6, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(x + 8, y - 20)
+      ctx.lineTo(x + 10, y - 25)
+      ctx.lineTo(x + 12, y - 19)
+      ctx.moveTo(x + 13, y - 20)
+      ctx.lineTo(x + 15, y - 25)
+      ctx.lineTo(x + 17, y - 19)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = body
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(x - 13, y - 10)
+      ctx.quadraticCurveTo(x - 20, y - 14 + bob, x - 22, y - 8 + bob)
+      ctx.stroke()
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(x + 14, y - 16, 1.5, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'orb': {
+      const hover = Math.sin(time * 3 + m.id) * 3
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'
+      ctx.beginPath()
+      ctx.ellipse(x, y, 8, 3.5, 0, 0, Math.PI * 2)
+      ctx.fill()
+      const glow = ctx.createRadialGradient(x, y - 22 + hover, 2, x, y - 22 + hover, 16)
+      glow.addColorStop(0, '#ffffff')
+      glow.addColorStop(0.4, body)
+      glow.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = glow
+      ctx.beginPath()
+      ctx.arc(x, y - 22 + hover, 16, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'wraith': {
+      const hover = Math.sin(time * 2.4 + m.id) * 3
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.moveTo(x - 10, y - 4 + hover)
+      ctx.quadraticCurveTo(x - 12, y - 26 + hover, x, y - 30 + hover)
+      ctx.quadraticCurveTo(x + 12, y - 26 + hover, x + 10, y - 4 + hover)
+      for (let i = 0; i < 4; i++) {
+        const hx = x + 10 - i * 5
+        ctx.quadraticCurveTo(hx - 2.5, y - 1 + hover + Math.sin(time * 4 + i) * 2, hx - 5, y - 4 + hover)
+      }
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#c07adf'
+      ctx.beginPath()
+      ctx.arc(x - 3.5, y - 22 + hover, 1.8, 0, Math.PI * 2)
+      ctx.arc(x + 3.5, y - 22 + hover, 1.8, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'troll': {
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.ellipse(x, y - 14 + bob * 0.3, 16, 15, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(x, y - 30 + bob * 0.3, 8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = body
+      ctx.lineWidth = 6
+      ctx.beginPath()
+      ctx.moveTo(x - 13, y - 18)
+      ctx.lineTo(x - 20, y - 4)
+      ctx.moveTo(x + 13, y - 18)
+      ctx.lineTo(x + 20, y - 4)
+      ctx.stroke()
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(x - 3, y - 32, 1.8, 0, Math.PI * 2)
+      ctx.arc(x + 3, y - 32, 1.8, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+  }
+
+  // hp bar + name
+  const frac = Math.max(0, m.hp / m.maxHp)
+  ctx.fillStyle = 'rgba(8,12,20,0.75)'
+  ctx.fillRect(x - 16, y - 40, 32, 4.5)
+  ctx.fillStyle = frac > 0.5 ? '#8fdc6a' : '#ff7a6b'
+  ctx.fillRect(x - 16, y - 40, 32 * frac, 4.5)
+  ctx.font = '9px system-ui'
+  ctx.textAlign = 'center'
+  ctx.fillStyle = m.aggro ? '#ff9e94' : '#c9d8f4'
+  ctx.fillText(`${t.name} Lv${m.lv}`, x, y - 43)
 }
 
 function drawPortal(
@@ -285,14 +499,12 @@ function drawPortal(
   ctx.beginPath()
   ctx.ellipse(x, y - 14, 22 * pulse, 30 * pulse, 0, 0, Math.PI * 2)
   ctx.fill()
-  // ring on the ground
   ctx.globalAlpha = 0.8
   ctx.strokeStyle = '#a8c8ff'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.ellipse(x, y, 24, 12, 0, 0, Math.PI * 2)
   ctx.stroke()
-  // label
   ctx.globalAlpha = 0.9
   ctx.fillStyle = '#e8ecf4'
   ctx.font = 'bold 12px system-ui'
@@ -303,32 +515,28 @@ function drawPortal(
 
 function drawPlayer(
   ctx: CanvasRenderingContext2D,
-  wx: number,
-  wy: number,
+  g: GameState,
   classColor: string,
   camX: number,
   camY: number,
-  walkT: number,
 ) {
-  const s = worldToScreen(wx, wy)
+  const p = g.player
+  const s = worldToScreen(p.x, p.y)
   const x = s.x - camX
   const y = s.y - camY
-  const step = walkT > 0 ? Math.sin(walkT * 12) : 0
+  const step = p.moving ? Math.sin(g.t * 12) : 0
 
-  // shadow
   ctx.fillStyle = 'rgba(0,0,0,0.3)'
   ctx.beginPath()
   ctx.ellipse(x, y, 12, 5, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  // gold standing ring
   ctx.strokeStyle = 'rgba(232,200,119,0.7)'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.ellipse(x, y, 13, 6, 0, 0, Math.PI * 2)
   ctx.stroke()
 
-  // body capsule + bobbing head
   const bob = step * 2
   ctx.fillStyle = classColor
   ctx.beginPath()
@@ -338,9 +546,19 @@ function drawPlayer(
   ctx.beginPath()
   ctx.arc(x, y - 30 + bob, 6.5, 0, Math.PI * 2)
   ctx.fill()
-  // hair cap
   ctx.fillStyle = 'rgba(20,26,38,0.85)'
   ctx.beginPath()
   ctx.arc(x, y - 32 + bob, 6.5, Math.PI, Math.PI * 2)
   ctx.fill()
+
+  // weapon swing on auto-attack
+  if (g.attackCd > 0) {
+    const swing = Math.max(0, g.attackCd * 3)
+    ctx.strokeStyle = '#dfe9ee'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(x + 10, y - 18 + bob)
+    ctx.lineTo(x + 16 + swing * 4, y - 24 + bob - swing * 8)
+    ctx.stroke()
+  }
 }

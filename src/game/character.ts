@@ -27,6 +27,7 @@ export interface Character {
   hp: number
   sp: number
   silver: number
+  potions: number
   dead: boolean
 }
 
@@ -64,6 +65,7 @@ export function createCharacter(name: string, classId: string): Character {
     hp: 0,
     sp: 0,
     silver: 100,
+    potions: 10,
     dead: false,
   }
   const d = derived(c)
@@ -79,6 +81,22 @@ export function expToNext(baseLv: number): number {
 
 export function jobExpToNext(jobLv: number): number {
   return Math.round(25 * Math.pow(jobLv, 1.5))
+}
+
+// active buff multipliers (1 = no change; crit is a % multiplier)
+export interface Buffs {
+  atk: number
+  matk: number
+  def: number
+  aspd: number
+  crit: number
+  flee: number
+  hit: number
+  silver: number
+}
+
+export function emptyBuffs(): Buffs {
+  return { atk: 1, matk: 1, def: 1, aspd: 1, crit: 1, flee: 1, hit: 1, silver: 1 }
 }
 
 export interface Derived {

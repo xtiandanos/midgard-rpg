@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
-import { derived, respawn, type Character } from '../game/character'
+import { castSkill, usePotion, respawnPlayer } from '../game/engine'
+import { derived, type Character } from '../game/character'
+import { getSkills } from '../game/skills'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
 
-// WorldScreen — responsive HUD shell (status bar + hotbar) over the canvas,
-// driven by the real character: HP/SP/EXP from stats, character sheet.
+// WorldScreen — HUD over the canvas, now with a working skill hotbar,
+// potions, cooldown sweeps and the death overlay.
 export default function WorldScreen({
   hero,
   onUpdate,
@@ -19,10 +21,44 @@ export default function WorldScreen({
   const gameRef = useRef<GameState | null>(null)
   const [travel, setTravel] = useState<string | null>(null)
   const [showSheet, setShowSheet] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React
+  const [, setHudTick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setHudTick((n) => n + 1), 140)
+    return () => clearInterval(t)
+  }, [])
+
   const cls = CLASSES.find((c) => c.id === hero.classId) ?? CLASSES[0]
   const d = derived(hero)
   const hpPct = Math.max(0, Math.min(100, (hero.hp / d.maxHp) * 100))
   const spPct = Math.max(0, Math.min(100, (hero.sp / d.maxSp) * 100))
+  const skills = getSkills(hero.classId, hero.jobLv)
+  const g = gameRef.current
+
+  const onSkill = (i: number) => {
+    const err = castSkill(gameRef.current!, i)
+    if (err) {
+      setNotice(err)
+      setTimeout(() => setNotice(null), 1600)
+    }
+    // skill costs mutate the character object in place — sync React's copy
+    if (gameRef.current) onUpdate({ ...gameRef.current.char })
+  }
+
+  const onPotion = () => {
+    const err = usePotion(gameRef.current!)
+    if (err) {
+      setNotice(err)
+      setTimeout(() => setNotice(null), 1600)
+    }
+    if (gameRef.current) onUpdate({ ...gameRef.current.char })
+  }
+
+  const onRespawn = () => {
+    respawnPlayer(gameRef.current!)
+    onUpdate({ ...gameRef.current!.char })
+  }
 
   return (
     <div className="mc-world">
@@ -30,17 +66,14 @@ export default function WorldScreen({
         <button className="mc-btn mc-menu-btn" onClick={onExit} title="Back to title">
           ☰
         </button>
-        <button
-          className="mc-hud-name"
-          onClick={() => setShowSheet(true)}
-          title="Open character sheet"
-        >
+        <button className="mc-hud-name" onClick={() => setShowSheet(true)} title="Open character sheet">
           <span className="mc-hud-glyph">{cls.glyph}</span> {hero.name}
           <span className="mc-lv">Lv {hero.baseLv}</span>
         </button>
         <span className="mc-hud-class" style={{ color: cls.color }}>
           {cls.name} · J{hero.jobLv}
         </span>
+        <span className="mc-hud-silver">🪙 {hero.silver}</span>
         <div className="mc-bars">
           <div className="mc-bar hp">
             <div className="mc-bar-fill" style={{ width: `${hpPct}%` }} />
@@ -65,6 +98,7 @@ export default function WorldScreen({
       <div className="mc-canvas-wrap">
         <GameCanvas
           gameRef={gameRef}
+          char={hero}
           classColor={cls.color}
           onTravel={(mapName) => setTravel(mapName)}
           onTravelDone={() => setTravel(null)}
@@ -72,14 +106,8 @@ export default function WorldScreen({
         {hero.dead && (
           <div className="mc-death">
             <h2>You have fallen…</h2>
-            <p>The Norns cut your thread — but the fountain brings you back.</p>
-            <button
-              className="mc-btn mc-start"
-              onClick={() => {
-                respawn(hero)
-                onUpdate({ ...hero })
-              }}
-            >
+            <p>The Norns cut your thread — the fountain brings you back (small EXP loss).</p>
+            <button className="mc-btn mc-start" onClick={onRespawn}>
               Return to the Fountain
             </button>
           </div>
@@ -95,28 +123,52 @@ export default function WorldScreen({
         {showSheet && (
           <StatsPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowSheet(false)} />
         )}
+        {notice && <div className="mc-notice">{notice}</div>}
       </div>
 
       <div className="mc-hud-bottom">
         <div className="mc-skills">
-          {['⚔', '✦', '🛡', '➹', '🌙', '⚡'].map((s, i) => (
-            <button key={i} className="mc-skill" title={`Skill ${i + 1} (Phase 4)`}>
-              {s}
-              <span className="mc-key">{i + 1}</span>
-              {i < hero.skillPoints && <span className="mc-skill-point" />}
-            </button>
-          ))}
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const s = skills[i]
+            const cd = s && g ? Math.max(0, (g.cooldowns[s.id] ?? 0) - (g.t ?? 0)) : 0
+            const cdMax = s?.cd ?? 1
+            const noSp = s && hero.sp < s.sp
+            const noSilver = s ? s.silverCost != null && hero.silver < s.silverCost : false
+            return s ? (
+              <button
+                key={i}
+                className="mc-skill"
+                disabled={!!noSp || !!noSilver}
+                onClick={() => onSkill(i)}
+                title={`${s.name} — ${s.desc} · ${s.sp} SP${s.silverCost ? ` · ${s.silverCost}s silver` : ''} · ${s.cd}s CD`}
+              >
+                {s.glyph}
+                <span className="mc-key">{i + 1}</span>
+                {cd > 0 && (
+                  <>
+                    <span className="mc-cd-overlay" style={{ height: `${(cd / cdMax) * 100}%` }} />
+                    <span className="mc-cd-text">{cd > 1 ? Math.ceil(cd) : ''}</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button key={i} className="mc-skill locked" title={`Unlocks at higher job level (Phase 7)`}>
+                🔒
+                <span className="mc-key">{i + 1}</span>
+              </button>
+            )
+          })}
         </div>
         <div className="mc-potions">
-          {['🧪', '🧪', '🍖', '📜'].map((p, i) => (
-            <button key={i} className="mc-potion" title={`Consumable ${i + 1} (Phase 6)`}>
-              {p}
-            </button>
-          ))}
+          <button className="mc-potion" onClick={onPotion} title={`Healing potion (45% HP) — ${hero.potions} left`}>
+            🧪
+            <span className="mc-key mc-potion-count">{hero.potions}</span>
+          </button>
         </div>
       </div>
       <p className="mc-world-hint">
-        Tap to move · left-side touch is a joystick · open your name to spend stat points
+        Tap a monster to attack (auto-attack continues) · tap skill then target · skills cast instantly on the current target ·
+        left-side touch is a joystick
       </p>
     </div>
   )

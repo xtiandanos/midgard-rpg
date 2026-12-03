@@ -1,11 +1,17 @@
 // engine.ts — pure, framework-free game state and fixed-timestep update.
-// Phase 2: isometric world — walkability, camera follow, map portals.
+// Phase 4: combat — targeting, auto-attack, casting, skills, monster AI,
+// damage pipeline, EXP/silver rewards, death/respawn.
 
 import { MAX_DELTA, TICK_RATE } from './config'
 import { getMap, isWalkable, type GameMap } from './maps'
+import { MONSTER_TYPES, spawnMonstersForMap, type Monster } from './monsters'
+import { hitMonster, hitPlayer, monsterElement } from './combat'
+import { getSkills, type Skill, type BuffStat } from './skills'
+import { derived, gainExp, emptyBuffs, respawn, type Character, type Buffs } from './character'
 
 export const PLAYER_SPEED = 3.6 // tiles per second
-export const PORTAL_HOLD = 0.4 // seconds standing in a portal before travel
+export const PORTAL_HOLD = 0.4
+const MAX_FLOATS = 40
 
 export interface Player {
   x: number
@@ -15,29 +21,75 @@ export interface Player {
   moving: boolean
 }
 
+export interface CastState {
+  skillId: string
+  endAt: number
+  dur: number
+  targetId: number | null
+}
+
+export interface FloatText {
+  id: number
+  x: number
+  y: number
+  text: string
+  color: string
+  t0: number
+}
+
+export interface BuffInst {
+  stat: BuffStat
+  mult: number
+  until: number
+}
+
 export interface GameState {
   t: number
   tick: number
   mapId: string
+  char: Character
   player: Player
   target: { x: number; y: number } | null
+  targetMonster: number | null
+  attackCd: number
+  chaseAt: number
+  casting: CastState | null
+  cooldowns: Record<string, number>
+  buffs: BuffInst[]
+  monsters: Monster[]
+  floats: FloatText[]
+  nextId: { n: number }
   portalTo: { to: string; spawn: { x: number; y: number } } | null
-  portalAt: number // g.t when the portal was touched
-  portalCooldown: number // ignore portals until g.t
+  portalAt: number
+  portalCooldown: number
+  kills: number
+  toast: { text: string; t0: number } | null
 }
 
-export function createGame(): GameState {
+export function createGame(char: Character): GameState {
   const g: GameState = {
     t: 0,
     tick: 0,
     mapId: 'meadow',
+    char,
     player: { x: 20.5, y: 34, tx: 20.5, ty: 34, moving: false },
     target: null,
+    targetMonster: null,
+    attackCd: 0,
+    chaseAt: 0,
+    casting: null,
+    cooldowns: {},
+    buffs: [],
+    monsters: [],
+    floats: [],
+    nextId: { n: 1 },
     portalTo: null,
     portalAt: 0,
     portalCooldown: 1,
+    kills: 0,
+    toast: null,
   }
-  clampToMap(g)
+  g.monsters = spawnMonstersForMap(g.mapId, g.nextId, g.t)
   return g
 }
 
@@ -45,8 +97,6 @@ export function currentMap(g: GameState): GameMap {
   return getMap(g.mapId)
 }
 
-// Travel: switch map, drop the player at the arrival point, brief immunity
-// to portals so you don't instantly bounce back.
 export function loadMap(g: GameState, id: string, spawn: { x: number; y: number }): void {
   g.mapId = id
   g.player.x = spawn.x
@@ -55,8 +105,11 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
   g.player.ty = spawn.y
   g.player.moving = false
   g.target = null
+  g.targetMonster = null
+  g.casting = null
   g.portalTo = null
   g.portalCooldown = g.t + 1.2
+  g.monsters = spawnMonstersForMap(id, g.nextId, g.t)
 }
 
 export function setTarget(g: GameState, wx: number, wy: number): void {
@@ -65,20 +118,223 @@ export function setTarget(g: GameState, wx: number, wy: number): void {
   g.player.ty = Math.max(0.2, Math.min(map.h - 0.2, wy))
   g.target = { x: g.player.tx, y: g.player.ty }
   g.player.moving = true
+  g.casting = null // movement interrupts casting
 }
 
-function clampToMap(g: GameState): void {
-  const map = currentMap(g)
-  g.player.x = Math.max(0.2, Math.min(map.w - 0.2, g.player.x))
-  g.player.y = Math.max(0.2, Math.min(map.h - 0.2, g.player.y))
+export function addFloat(g: GameState, x: number, y: number, text: string, color: string): void {
+  if (g.floats.length >= MAX_FLOATS) g.floats.shift()
+  g.floats.push({ id: g.nextId.n++, x, y, text, color, t0: g.t })
 }
+
+// ---------------------------------------------------------------- buffs
+
+function buffMult(g: GameState, stat: BuffStat): number {
+  let mult = 1
+  for (const b of g.buffs) {
+    if (b.stat === stat && b.until > g.t) mult *= b.mult
+  }
+  return mult
+}
+
+function activeBuffs(g: GameState): Buffs {
+  const b = emptyBuffs()
+  for (const inst of g.buffs) {
+    if (inst.until > g.t) b[inst.stat] *= inst.mult
+  }
+  return b
+}
+
+function attackRange(char: Character): number {
+  return char.classId === 'warden' || char.classId === 'seidr' || char.classId === 'volva'
+    ? 4.2
+    : 1.7
+}
+
+function castSpeed(char: Character, cast: number): number {
+  return cast * (1 - Math.min(0.5, char.stats.dex * 0.008))
+}
+
+// ---------------------------------------------------------------- player actions
+
+export function castSkill(g: GameState, slotIndex: number): string | null {
+  const skills = getSkills(g.char.classId, g.char.jobLv)
+  const skill: Skill | undefined = skills[slotIndex]
+  if (!skill || g.char.dead) return 'You cannot act.'
+  if ((g.cooldowns[skill.id] ?? 0) > g.t) return `${skill.name} is on cooldown`
+  if (g.casting) return 'Already casting'
+  if (g.char.sp < skill.sp) return 'Not enough SP'
+  if (skill.silverCost && g.char.silver < skill.silverCost) return 'Not enough silver'
+
+  // self-executed skills (heals/buffs) need no target
+  if (skill.kind === 'heal' || skill.kind === 'buff' || skill.kind === 'aoe-heal') {
+    payCost(g, skill)
+    executeSkill(g, skill, null)
+    return null
+  }
+
+  const m = g.targetMonster != null ? g.monsters.find((x) => x.id === g.targetMonster) : null
+  if (!m || m.dead) return 'No target'
+  const dist = Math.hypot(m.x - g.player.x, m.y - g.player.y)
+  if (dist > skill.range) return 'Target too far'
+
+  payCost(g, skill)
+  const dur = castSpeed(g.char, skill.cast)
+  if (dur <= 0.05) {
+    executeSkill(g, skill, m)
+  } else {
+    g.casting = { skillId: skill.id, endAt: g.t + dur, dur, targetId: m.id }
+  }
+  return null
+}
+
+function payCost(g: GameState, skill: Skill): void {
+  g.char.sp -= skill.sp
+  if (skill.silverCost) g.char.silver -= skill.silverCost
+  g.cooldowns[skill.id] = g.t + skill.cd
+}
+
+function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void {
+  const buffs = activeBuffs(g)
+
+  if (skill.kind === 'heal') {
+    const d = derived(g.char)
+    const amount = Math.round((d.maxHp * skill.power) / 100)
+    g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
+    addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
+    return
+  }
+  if (skill.kind === 'buff' && skill.buff) {
+    // blessing special-case: boosts both ATK and MATK
+    const entries: [BuffStat, number][] =
+      skill.id === 'blessing'
+        ? [['atk', 1.15], ['matk', 1.15]]
+        : [[skill.buff.stat, 1 + skill.buff.pct / 100]]
+    for (const [stat, mult] of entries) {
+      g.buffs.push({ stat, mult, until: g.t + skill.buff.dur })
+    }
+    addFloat(g, g.player.x, g.player.y, skill.name, '#ffe08a')
+    return
+  }
+  if (skill.kind === 'aoe-heal') {
+    const d = derived(g.char)
+    const amount = Math.round((d.maxHp * skill.power) / 100)
+    g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
+    addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
+    return
+  }
+
+  // attack / aoe
+  const magic = g.char.classId === 'seidr' || g.char.classId === 'volva'
+  let targets: Monster[] = []
+  if (skill.kind === 'aoe') {
+    const center = primary ?? { x: g.player.x, y: g.player.y }
+    const r = skill.radius ?? 2
+    targets = g.monsters.filter(
+      (m) => !m.dead && Math.hypot(m.x - center.x, m.y - center.y) <= r,
+    )
+  } else {
+    if (!primary) return
+    targets = [primary]
+    // chain (e.g. chain lightning): arc to nearest additional monsters
+    if (skill.targets && skill.targets > 1) {
+      const near = g.monsters
+        .filter((m) => !m.dead && m !== primary && Math.hypot(m.x - primary.x, m.y - primary.y) < 2.5)
+        .sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y))
+        .slice(0, skill.targets - 1)
+      targets = targets.concat(near)
+    }
+  }
+
+  for (const m of targets) {
+    const res = hitMonster(g.char, buffs, m, {
+      power: skill.power,
+      element: skill.element,
+      magic,
+      pierceDef: skill.id === 'piercing' ? 0.5 : 0,
+      critBonus: skill.id === 'backstab' ? 0.2 : 0,
+    })
+    if (res.missed) {
+      addFloat(g, m.x, m.y, 'Miss', '#9aa7b8')
+      continue
+    }
+    applyDamage(g, m, res.dmg, res.crit, skill.id === 'steal')
+  }
+}
+
+// basic weapon attack (auto-attack)
+function basicAttack(g: GameState, m: Monster): void {
+  const buffs = activeBuffs(g)
+  const res = hitMonster(g.char, buffs, m, { power: 100, element: 'neutral' })
+  if (res.missed) {
+    addFloat(g, m.x, m.y, 'Miss', '#9aa7b8')
+    return
+  }
+  applyDamage(g, m, res.dmg, res.crit, false)
+}
+
+function applyDamage(g: GameState, m: Monster, dmg: number, crit: boolean, steal: boolean): void {
+  m.hp -= dmg
+  m.hitAt = g.t
+  m.aggro = true
+  addFloat(g, m.x, m.y, `${dmg}${crit ? '!' : ''}`, crit ? '#ffd76b' : '#ffffff')
+  if (steal) {
+    const bonus = Math.round(m.silver * 0.5)
+    g.char.silver += bonus
+    addFloat(g, m.x, m.y, `+${bonus} 🪙`, '#ffd76b')
+  }
+  if (m.hp <= 0) killMonster(g, m)
+}
+
+function killMonster(g: GameState, m: Monster): void {
+  m.dead = true
+  m.aggro = false
+  m.respawnAt = g.t + 12
+  g.kills++
+  const buffs = activeBuffs(g)
+  const silver = Math.max(1, Math.round(m.silver * buffs.silver))
+  g.char.silver += silver
+  const r = gainExp(g.char, m.exp, m.jobExp)
+  addFloat(g, m.x, m.y, `+${m.exp} EXP`, '#8fdc6a')
+  addFloat(g, m.x, m.y + 0.4, `+${silver} 🪙`, '#ffd76b')
+  if (r.baseLevels > 0 || r.jobLevels > 0) {
+    g.toast = { text: `LEVEL UP! Base Lv ${g.char.baseLv} · Job Lv ${g.char.jobLv}`, t0: g.t }
+  }
+}
+
+export function usePotion(g: GameState): string | null {
+  if (g.char.dead) return 'You cannot act.'
+  if (g.char.potions <= 0) return 'No potions left'
+  const d = derived(g.char)
+  if (g.char.hp >= d.maxHp) return 'Already at full HP'
+  g.char.potions--
+  const amount = Math.round(d.maxHp * 0.45)
+  g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
+  addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
+  return null
+}
+
+// death → back to the village fountain with the EXP penalty
+export function respawnPlayer(g: GameState): void {
+  if (!g.char.dead) return
+  respawn(g.char)
+  loadMap(g, 'meadow', getMap('meadow').spawn)
+  g.toast = { text: 'The fountain restores you.', t0: g.t }
+}
+
+// ---------------------------------------------------------------- update
 
 export function update(g: GameState, dt: number): void {
   g.t += dt
   g.tick++
 
-  const p = g.player
+  // prune expired buffs/floats
+  g.buffs = g.buffs.filter((b) => b.until > g.t)
+  g.floats = g.floats.filter((f) => g.t - f.t0 < 1.1)
+  if (g.toast && g.t - g.toast.t0 > 3) g.toast = null
+
   const map = currentMap(g)
+  const p = g.player
+  const alive = !g.char.dead
 
   // travel once the portal hold elapsed
   if (g.portalTo && g.t - g.portalAt >= PORTAL_HOLD) {
@@ -86,17 +342,20 @@ export function update(g: GameState, dt: number): void {
     return
   }
 
-  if (p.moving) {
+  const d = derived(g.char)
+
+  // ---- movement
+  if (alive && p.moving) {
     const dx = p.tx - p.x
     const dy = p.ty - p.y
     const dist = Math.hypot(dx, dy)
     if (dist < 0.05) {
       p.moving = false
     } else {
-      const step = Math.min(dist, PLAYER_SPEED * dt)
+      const speed = PLAYER_SPEED * buffMult(g, 'aspd') * 0.85 // tanks move slower, buffs help
+      const step = Math.min(dist, speed * dt)
       const nx = p.x + (dx / dist) * step
       const ny = p.y + (dy / dist) * step
-      // walk with slide: try full, then axis-only, then stop
       if (isWalkable(map, Math.floor(nx), Math.floor(ny))) {
         p.x = nx
         p.y = ny
@@ -109,9 +368,49 @@ export function update(g: GameState, dt: number): void {
       }
     }
   }
+
+  // ---- casting
+  if (alive && g.casting) {
+    // movement already cancelled casting
+    if (g.t >= g.casting.endAt) {
+      const skills = getSkills(g.char.classId, g.char.jobLv)
+      const skill = skills.find((s) => s.id === g.casting!.skillId)
+      const m = g.casting.targetId != null ? g.monsters.find((x) => x.id === g.casting!.targetId) ?? null : null
+      g.casting = null
+      if (skill) executeSkill(g, skill, m)
+    }
+  }
+
+  // ---- auto-attack & chase
+  g.attackCd -= dt * buffMult(g, 'aspd')
+  if (alive && !g.casting && g.targetMonster != null) {
+    const m = g.monsters.find((x) => x.id === g.targetMonster)
+    if (!m || m.dead) {
+      g.targetMonster = null
+    } else {
+      const dist = Math.hypot(m.x - p.x, m.y - p.y)
+      const range = attackRange(g.char)
+      if (dist <= range) {
+        p.moving = false
+        if (g.attackCd <= 0) {
+          g.attackCd = 1 / d.aspd
+          basicAttack(g, m)
+        }
+      } else if (g.t - g.chaseAt > 0.3) {
+        g.chaseAt = g.t
+        // walk toward the monster, stopping inside attack range
+        const stop = range * 0.85
+        const f = Math.max(0, (dist - stop) / dist)
+        setTarget(g, p.x + (m.x - p.x) * f, p.y + (m.y - p.y) * f)
+        g.target = null // chase marker isn't drawn
+        p.moving = true
+      }
+    }
+  }
+
   clampToMap(g)
 
-  // portal detection
+  // ---- portals
   if (!g.portalTo && g.t > g.portalCooldown) {
     for (const portal of map.portals) {
       if (Math.hypot(portal.x - p.x, portal.y - p.y) < portal.r) {
@@ -121,6 +420,93 @@ export function update(g: GameState, dt: number): void {
       }
     }
   }
+
+  // ---- monsters
+  updateMonsters(g, dt, alive)
+}
+
+function clampToMap(g: GameState): void {
+  const map = currentMap(g)
+  g.player.x = Math.max(0.2, Math.min(map.w - 0.2, g.player.x))
+  g.player.y = Math.max(0.2, Math.min(map.h - 0.2, g.player.y))
+}
+
+function moveEntity(e: { x: number; y: number; tx: number; ty: number }, speed: number, dt: number): void {
+  const dx = e.tx - e.x
+  const dy = e.ty - e.y
+  const dist = Math.hypot(dx, dy)
+  if (dist < 0.05) return
+  const step = Math.min(dist, speed * dt)
+  e.x += (dx / dist) * step
+  e.y += (dy / dist) * step
+}
+
+function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
+  const map = currentMap(g)
+  for (const m of g.monsters) {
+    const t = MONSTER_TYPES[m.kind]
+    if (m.dead) {
+      if (g.t >= m.respawnAt) {
+        m.dead = false
+        m.hp = m.maxHp
+        m.aggro = false
+        m.x = m.homeX + (Math.random() - 0.5) * 2
+        m.y = m.homeY + (Math.random() - 0.5) * 2
+      }
+      continue
+    }
+
+    const distP = Math.hypot(g.player.x - m.x, g.player.y - m.y)
+
+    if (!playerAlive) m.aggro = false
+
+    // leash: too far from home → give up and heal
+    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 9) {
+      m.aggro = false
+      m.hp = m.maxHp
+    }
+
+    if (m.aggro && playerAlive) {
+      if (distP <= 1.1) {
+        m.atkCd -= dt
+        if (m.atkCd <= 0) {
+          m.atkCd = 1.4
+          const buffs = activeBuffs(g)
+          const res = hitPlayer(g.char, m, buffs)
+          if (res.missed) {
+            addFloat(g, g.player.x, g.player.y, 'Dodge', '#c9d8f4')
+          } else {
+            g.char.hp -= res.dmg
+            addFloat(g, g.player.x, g.player.y, `-${res.dmg}`, '#ff7a6b')
+            if (g.char.hp <= 0) {
+              g.char.hp = 0
+              g.char.dead = true
+              g.targetMonster = null
+              g.casting = null
+              for (const other of g.monsters) other.aggro = false
+            }
+          }
+        }
+      } else if (distP < 8) {
+        moveEntity(m, t.speed, dt)
+        m.tx = g.player.x
+        m.ty = g.player.y
+      } else {
+        m.aggro = false
+      }
+    } else if (t.aggressive && distP < 4 && playerAlive) {
+      m.aggro = true
+    } else {
+      // roam around home
+      if (g.t > m.roamAt) {
+        m.roamAt = g.t + 2 + Math.random() * 3
+        m.tx = m.homeX + (Math.random() - 0.5) * 4
+        m.ty = m.homeY + (Math.random() - 0.5) * 4
+      }
+      moveEntity(m, t.speed * 0.55, dt)
+    }
+  }
+  void map
 }
 
 // Fixed-timestep accumulator: engine ticks at TICK_RATE regardless of

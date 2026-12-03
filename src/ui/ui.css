@@ -699,3 +699,60 @@ body {
   color: var(--mc-dim);
   font-size: 0.78rem;
 }
+
+/* combat HUD (Phase 4) */
+
+.mc-hud-silver {
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-skill.locked {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mc-cd-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(10, 14, 22, 0.75);
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
+}
+
+.mc-cd-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  pointer-events: none;
+}
+
+.mc-potion-count {
+  color: var(--mc-text);
+}
+
+.mc-notice {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(30, 8, 12, 0.9);
+  border: 1px solid var(--mc-danger);
+  color: var(--mc-text);
+  border-radius: 999px;
+  padding: 6px 18px;
+  font-size: 0.85rem;
+  z-index: 80;
+}
