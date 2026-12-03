@@ -133,6 +133,17 @@ export default function WorldScreen({
         >
           🧪 Walk test
         </button>
+        <button
+          className="mc-btn mc-auto-btn"
+          data-on={(g?.autoAttack ?? true) || undefined}
+          onClick={() => {
+            if (g) g.autoAttack = !g.autoAttack
+            setHudTick((n) => n + 1)
+          }}
+          title="Aggression: hero automatically attacks the nearest enemy"
+        >
+          {g?.autoAttack ?? true ? '🗡 Auto ON' : '🗡 Auto OFF'}
+        </button>
         <button className="mc-btn mc-menu-btn" onClick={() => setNpc('settings')} title="Settings">
           ⚙️
         </button>

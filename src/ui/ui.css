@@ -1021,3 +1021,10 @@ body {
   font-size: 0.7rem;
   resize: vertical;
 }
+
+
+.mc-auto-btn[data-on] {
+  border-color: var(--mc-danger);
+  color: var(--mc-danger);
+  font-weight: 700;
+}

@@ -1,6 +1,21 @@
 import { useEffect, useRef } from 'react'
 import { advance, castSkill, createGame, currentMap, respawnPlayer, setTarget, addFloat, type GameState } from './engine'
 import { InputController } from './input'
+import { getSkillsFor } from './skills'
+
+const ELEM_COLORS_LOCAL: Record<string, string> = {
+  neutral: '#dfe9ee',
+  fire: '#ff8a5c',
+  ice: '#9fd8ff',
+  wind: '#c9f0d8',
+  holy: '#ffe08a',
+  shadow: '#b08cff',
+}
+
+function rnd(seed: number): number {
+  const x = Math.sin(seed * 91.7 + 47.3) * 43758.5453
+  return x - Math.floor(x)
+}
 import { audio } from './audio'
 import { getMap } from './maps'
 import { EQUIPMENT, RARITY_COLORS } from './items'
@@ -388,6 +403,191 @@ export function render(
     }
   }
 
+  // 2.6) elemental blasts — each style has its own particle behavior
+  for (const bl of g.blasts) {
+    const age = (g.t - bl.t0) / bl.life
+    if (age < 0 || age > 1) continue
+    const s = worldToScreen(bl.x, bl.y)
+    const bx = s.x - camX
+    const by = s.y - camY
+    const col = `#${bl.color.toString(16).padStart(6, '0')}`
+    const style = bl.style ?? 'spark'
+
+    if (style === 'fire') {
+      // rising flames
+      for (let i = 0; i < 7; i++) {
+        const a = rnd(i * 3 + bl.id) * Math.PI * 2
+        const fx = bx + Math.cos(a) * bl.r * 8 * (0.4 + age)
+        const fy = by - age * 26 - i * 3
+        ctx.globalAlpha = (1 - age) * (1 - i * 0.1)
+        ctx.fillStyle = i % 2 === 0 ? '#ff8a5c' : '#ffd28a'
+        ctx.beginPath()
+        ctx.arc(fx, fy, (4 - i * 0.4) * (1 - age * 0.5), 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 0.5 * (1 - age)
+      ctx.fillStyle = '#ff6b4a'
+      ctx.beginPath()
+      ctx.arc(bx, by, bl.r * 14 * (0.5 + age * 0.6), 0, Math.PI * 2)
+      ctx.fill()
+    } else if (style === 'ice') {
+      // shattering crystals
+      ctx.save()
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + bl.id
+        const d = bl.r * 16 * age
+        const sx = bx + Math.cos(a) * d
+        const sy = by + Math.sin(a) * d * 0.6 - 8
+        ctx.globalAlpha = 1 - age
+        ctx.fillStyle = '#c9ecff'
+        ctx.save()
+        ctx.translate(sx, sy)
+        ctx.rotate(a + age * 3)
+        ctx.beginPath()
+        ctx.moveTo(0, -6 * (1 - age))
+        ctx.lineTo(3 * (1 - age), 0)
+        ctx.lineTo(0, 6 * (1 - age))
+        ctx.lineTo(-3 * (1 - age), 0)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.globalAlpha = 0.4 * (1 - age)
+      ctx.fillStyle = '#e6f7ff'
+      ctx.beginPath()
+      ctx.arc(bx, by, bl.r * 14 * (0.4 + age * 0.7), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+      ctx.globalAlpha = 1
+    } else if (style === 'wind') {
+      // swirling gusts
+      for (let i = 0; i < 4; i++) {
+        const a0 = (i / 4) * Math.PI * 2 + age * 6 + bl.id
+        ctx.globalAlpha = (1 - age) * 0.7
+        ctx.strokeStyle = '#c9f0d8'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(bx, by - 8, bl.r * 16 * (0.3 + age), a0, a0 + 1.4)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+    } else if (style === 'holy') {
+      // radiant rays + warm flash
+      ctx.save()
+      ctx.globalAlpha = (1 - age) * 0.85
+      ctx.strokeStyle = '#ffe08a'
+      ctx.lineWidth = 2.5
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + age * 1.5
+        const r1 = bl.r * 6 * age
+        const r2 = bl.r * (14 + age * 10)
+        ctx.beginPath()
+        ctx.moveTo(bx + Math.cos(a) * r1, by - 10 + Math.sin(a) * r1 * 0.6)
+        ctx.lineTo(bx + Math.cos(a) * r2, by - 10 + Math.sin(a) * r2 * 0.6)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = (1 - age) * 0.5
+      ctx.fillStyle = '#fff7d6'
+      ctx.beginPath()
+      ctx.arc(bx, by - 10, bl.r * 12 * (0.4 + age), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+      ctx.globalAlpha = 1
+    } else if (style === 'shadow') {
+      // purple smoke rising
+      for (let i = 0; i < 6; i++) {
+        const a = rnd(i * 5 + bl.id) * Math.PI * 2
+        const fx = bx + Math.sin(a + age * 4) * bl.r * 12 * (0.3 + age)
+        const fy = by - age * 30 - i * 4
+        ctx.globalAlpha = (1 - age) * 0.6
+        ctx.fillStyle = i % 2 === 0 ? '#b08cff' : '#5c3e8c'
+        ctx.beginPath()
+        ctx.arc(fx, fy, (5 - i * 0.5) * (0.6 + age), 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    } else if (style === 'heal') {
+      // green sparkles rising in a column
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + age * 5
+        const fx = bx + Math.cos(a) * bl.r * 10 * (0.4 + age * 0.4)
+        const fy = by - age * 40 - i * 2 + Math.sin(age * 8 + i) * 3
+        ctx.globalAlpha = (1 - age) * 0.9
+        ctx.fillStyle = i % 2 === 0 ? '#8fdc6a' : '#e6ffd9'
+        ctx.beginPath()
+        ctx.arc(fx, fy, 2.2 * (1 - age * 0.6), 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    } else if (style === 'buff') {
+      // golden swirl + motes
+      ctx.globalAlpha = (1 - age) * 0.9
+      ctx.strokeStyle = '#ffd76b'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.ellipse(bx, by - 10, bl.r * 16 * (0.5 + age), bl.r * 8 * (0.5 + age), 0, age * 8, age * 8 + 4.5)
+      ctx.stroke()
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 - age * 6
+        ctx.fillStyle = '#fff2c2'
+        ctx.beginPath()
+        ctx.arc(bx + Math.cos(a) * 14 * (0.5 + age), by - 14 + Math.sin(a) * 7 * (0.5 + age), 2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    } else if (style === 'cleave') {
+      // quick horizontal slash arc
+      ctx.globalAlpha = (1 - age) * 0.85
+      ctx.strokeStyle = '#eef6fa'
+      ctx.lineWidth = 3.5 * (1 - age) + 1
+      ctx.beginPath()
+      ctx.arc(bx, by - 12, 18, -0.9 + age, 0.9 + age)
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    } else {
+      // spark: bright core + radial sparks
+      ctx.globalAlpha = (1 - age) * 0.9
+      ctx.fillStyle = col
+      ctx.beginPath()
+      ctx.arc(bx, by, bl.r * 8 * (0.4 + age * 0.7), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = col
+      ctx.lineWidth = 1.5
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + bl.id
+        const d1 = bl.r * 8
+        const d2 = d1 + bl.r * 10 * age
+        ctx.beginPath()
+        ctx.moveTo(bx + Math.cos(a) * d1, by + Math.sin(a) * d1 * 0.6)
+        ctx.lineTo(bx + Math.cos(a) * d2, by + Math.sin(a) * d2 * 0.6)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+    }
+  }
+
+  // 2.7) cast-gather: energy swirling into the hero while casting
+  if (g.casting) {
+    const skills = getSkillsFor(g.char)
+    const skill = skills.find((sk) => sk.id === g.casting!.skillId)
+    const col = skill ? ELEM_COLORS_LOCAL[skill.element] ?? '#b08cff' : '#b08cff'
+    const s = worldToScreen(g.player.x, g.player.y)
+    const px = s.x - camX
+    const py = s.y - camY
+    for (let i = 0; i < 6; i++) {
+      const a = -time * 5 + (i / 6) * Math.PI * 2
+      const d = 20 * (1 - (g.casting.endAt - g.t) / Math.max(0.01, g.casting.dur))
+      const fx = px + Math.cos(a) * d
+      const fy = py - 14 + Math.sin(a) * d * 0.5
+      ctx.globalAlpha = 0.9
+      ctx.fillStyle = col
+      ctx.beginPath()
+      ctx.arc(fx, fy, 2.4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
+
   // 3) floating combat text
   for (const f of g.floats) {
     const age = (g.t - f.t0) / 1.1
@@ -558,173 +758,447 @@ function drawMonster(
   const s = worldToScreen(m.x + 0.5, m.y + 0.5)
   const x = s.x - camX
   const y = s.y - camY
-  const bob = Math.sin(time * 5 + m.id) * 2
-
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.28)'
-  ctx.beginPath()
-  ctx.ellipse(x, y, 14, 6, 0, 0, Math.PI * 2)
-  ctx.fill()
+  const walkT = time * 7 + m.id * 1.7
+  const legA = Math.sin(walkT) * 0.5 // walking swing
+  const bob = Math.sin(time * 4 + m.id) * 1.5
+  const mvp = t.mvp
+  const scale = (mvp ? 1.55 : 1) * (m.radius / 0.55)
 
   const flash = time - m.hitAt < 0.15
   const body = flash ? '#ffffff' : t.color
+  const dark = shadeHex(body, -0.3)
+  const light = shadeHex(body, 0.25)
 
-  // MVP scale + crown
-  const mvp = MONSTER_TYPES[m.kind].mvp
-  const scale = mvp ? 1.6 + Math.sin(time * 2 + m.id) * 0.04 : 1
+  // ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'
+  ctx.beginPath()
+  ctx.ellipse(x, y, 15 * scale, 6 * scale, 0, 0, Math.PI * 2)
+  ctx.fill()
+
   if (mvp) {
     ctx.font = 'bold 14px system-ui'
     ctx.textAlign = 'center'
     ctx.fillStyle = '#ffd76b'
-    ctx.fillText('👑 ' + t.name, x, y - 52)
-  }
-
-  if (m.aggro) {
-    ctx.font = 'bold 13px system-ui'
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#ff7a6b'
-    ctx.fillText('!', x, y - 46)
+    ctx.fillText('👑 ' + t.name, x, y - 60 * scale)
   }
 
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(scale, scale)
-  ctx.translate(-x, -y)
+
+  const leg = (lx: number, lz: number, w: number, h: number) => {
+    ctx.save()
+    ctx.translate(lx, lz)
+    ctx.rotate(Math.sin(walkT + lx) * 0.4)
+    ctx.fillStyle = dark
+    ctx.beginPath()
+    ctx.roundRect(-w / 2, 0, w, h, w / 2)
+    ctx.fill()
+    ctx.restore()
+  }
 
   switch (t.shape) {
     case 'slug': {
+      // body + underside foot
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.ellipse(0, -6, 15, 9.5, 0, 0, Math.PI * 2)
+      ctx.fill()
       ctx.fillStyle = body
       ctx.beginPath()
-      ctx.ellipse(x, y - 6 + bob * 0.4, 13, 8, 0, 0, Math.PI * 2)
+      ctx.ellipse(0, -8, 13.5, 8, 0, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = '#22331f'
-      ctx.beginPath()
-      ctx.arc(x + 8, y - 10 + bob * 0.4, 1.8, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.strokeStyle = body
+      // back bumps
+      ctx.fillStyle = light
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.arc(-6 + i * 6, -14 + i, 3.4 - i * 0.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // antennae with glowing tips
+      ctx.strokeStyle = dark
       ctx.lineWidth = 2
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(side * 5, -14)
+        ctx.quadraticCurveTo(side * 8, -20, side * 10, -24 + Math.sin(time * 4 + side) * 2)
+        ctx.stroke()
+        ctx.fillStyle = '#ffe08a'
+        ctx.beginPath()
+        ctx.arc(side * 10, -24 + Math.sin(time * 4 + side) * 2, 1.8, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // eyes + mouth
+      ctx.fillStyle = '#1d2126'
       ctx.beginPath()
-      ctx.moveTo(x + 5, y - 12)
-      ctx.lineTo(x + 7, y - 18 + bob * 0.4)
-      ctx.moveTo(x + 10, y - 11)
-      ctx.lineTo(x + 12, y - 16 + bob * 0.4)
-      ctx.stroke()
+      ctx.arc(6, -10, 1.6, 0, Math.PI * 2)
+      ctx.arc(11, -9.4, 1.4, 0, Math.PI * 2)
+      ctx.fill()
+      // species flourishes
+      if (m.kind === 'gloomcap') {
+        // mushroom cap
+        ctx.fillStyle = '#5c4a8c'
+        ctx.beginPath()
+        ctx.ellipse(0, -20, 13, 7, 0, Math.PI, 0)
+        ctx.fill()
+        ctx.fillStyle = 'rgba(255,255,255,0.5)'
+        ctx.beginPath()
+        ctx.arc(-4, -23, 1.6, 0, Math.PI * 2)
+        ctx.arc(5, -22, 1.2, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (m.kind === 'gravebloom') {
+        // petal crown
+        ctx.fillStyle = '#8c3e5c'
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + time * 0.5
+          ctx.beginPath()
+          ctx.ellipse(Math.cos(a) * 6, -16 + Math.sin(a) * 3, 4, 2, a, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      } else {
+        // mossling: leaf sprout on the back
+        ctx.fillStyle = '#5a9e3e'
+        ctx.beginPath()
+        ctx.ellipse(-3, -19, 4.5, 2.2, -0.6, 0, Math.PI * 2)
+        ctx.fill()
+      }
       break
     }
     case 'wolf': {
+      const ice = m.kind === 'rimefang'
+      const elder = m.kind === 'fenrir-elder'
+      // tail
+      ctx.strokeStyle = dark
+      ctx.lineWidth = 4
+      ctx.beginPath()
+      ctx.moveTo(-14, -12)
+      ctx.quadraticCurveTo(-22, -16 + bob, -26, -9 + bob)
+      ctx.stroke()
+      // four legs
+      leg(-9, -4, 4, 10)
+      leg(9, -4, 4, 10)
+      leg(-6, 4, 4, 10)
+      leg(6, 4, 4, 10)
+      // body
       ctx.fillStyle = body
       ctx.beginPath()
-      ctx.ellipse(x, y - 9 + bob * 0.3, 14, 8, 0, 0, Math.PI * 2)
+      ctx.ellipse(0, -13, 15, 9, 0, 0, Math.PI * 2)
       ctx.fill()
+      // chest ruff
+      ctx.fillStyle = light
       ctx.beginPath()
-      ctx.arc(x + 11, y - 15 + bob * 0.3, 6, 0, Math.PI * 2)
+      ctx.ellipse(10, -11, 6, 6.5, 0, 0, Math.PI * 2)
       ctx.fill()
+      // head + snout
+      ctx.fillStyle = body
       ctx.beginPath()
-      ctx.moveTo(x + 8, y - 20)
-      ctx.lineTo(x + 10, y - 25)
-      ctx.lineTo(x + 12, y - 19)
-      ctx.moveTo(x + 13, y - 20)
-      ctx.lineTo(x + 15, y - 25)
-      ctx.lineTo(x + 17, y - 19)
+      ctx.arc(14, -20, 7.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.roundRect(17, -19, 8, 4.5, 2)
+      ctx.fill()
+      ctx.fillStyle = '#1d2126'
+      ctx.beginPath()
+      ctx.arc(24, -17.5, 1.5, 0, Math.PI * 2)
+      ctx.fill()
+      // ears
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.moveTo(10, -26)
+      ctx.lineTo(12, -32)
+      ctx.lineTo(15, -26)
       ctx.closePath()
       ctx.fill()
-      ctx.strokeStyle = body
-      ctx.lineWidth = 3
       ctx.beginPath()
-      ctx.moveTo(x - 13, y - 10)
-      ctx.quadraticCurveTo(x - 20, y - 14 + bob, x - 22, y - 8 + bob)
-      ctx.stroke()
-      ctx.fillStyle = '#ffd76b'
-      ctx.beginPath()
-      ctx.arc(x + 14, y - 16, 1.5, 0, Math.PI * 2)
+      ctx.moveTo(16, -26)
+      ctx.lineTo(18, -32)
+      ctx.lineTo(21, -26)
+      ctx.closePath()
       ctx.fill()
+      // glowing eyes
+      ctx.fillStyle = ice ? '#9fd8ff' : '#ffb84d'
+      ctx.beginPath()
+      ctx.arc(15, -21.5, 1.6, 0, Math.PI * 2)
+      ctx.fill()
+      // back spikes for rimefang / elder mane
+      if (ice || elder) {
+        ctx.fillStyle = ice ? '#c9ecff' : dark
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.moveTo(-10 + i * 6, -20)
+          ctx.lineTo(-7 + i * 6, -26)
+          ctx.lineTo(-4 + i * 6, -20)
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
       break
     }
     case 'orb': {
-      const hover = Math.sin(time * 3 + m.id) * 3
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'
-      ctx.beginPath()
-      ctx.ellipse(x, y, 8, 3.5, 0, 0, Math.PI * 2)
-      ctx.fill()
-      const glow = ctx.createRadialGradient(x, y - 22 + hover, 2, x, y - 22 + hover, 16)
-      glow.addColorStop(0, '#ffffff')
-      glow.addColorStop(0.4, body)
-      glow.addColorStop(1, 'rgba(0,0,0,0)')
-      ctx.fillStyle = glow
-      ctx.beginPath()
-      ctx.arc(x, y - 22 + hover, 16, 0, Math.PI * 2)
-      ctx.fill()
+      if (m.kind === 'glimmermoth') {
+        // moth: flapping patterned wings + slim body
+        const flap = Math.sin(time * 9 + m.id) * 0.5
+        const hover = Math.sin(time * 2.4 + m.id) * 3
+        for (const side of [-1, 1]) {
+          ctx.save()
+          ctx.translate(side * 4, -16 + hover)
+          ctx.rotate(side * (0.35 + flap * side * 0.3))
+          ctx.fillStyle = '#ffe8a8'
+          ctx.beginPath()
+          ctx.ellipse(side * 9, 0, 10, 5.5, 0, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.fillStyle = '#d9b86a'
+          ctx.beginPath()
+          ctx.ellipse(side * 13, 2, 5, 3, 0.3, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.ellipse(0, -16 + hover, 3.4, 9, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#ffe8a8'
+        ctx.beginPath()
+        ctx.arc(0, -24 + hover, 2.6, 0, Math.PI * 2)
+        ctx.fill()
+        // antennae
+        ctx.strokeStyle = dark
+        ctx.lineWidth = 1
+        for (const side of [-1, 1]) {
+          ctx.beginPath()
+          ctx.moveTo(side, -26 + hover)
+          ctx.lineTo(side * 4, -32 + hover)
+          ctx.stroke()
+        }
+      } else {
+        // wisp core + orbiting shards
+        const hover = Math.sin(time * 2.6 + m.id) * 3
+        const core = m.kind === 'ravenscar' ? '#4a3a6e' : '#e6f7ff'
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'
+        ctx.beginPath()
+        ctx.ellipse(x0(x), y0(y), 8, 3.5, 0, 0, Math.PI * 2)
+        ctx.fill()
+        const glow = ctx.createRadialGradient(0, -22 + hover, 2, 0, -22 + hover, 18)
+        glow.addColorStop(0, '#ffffff')
+        glow.addColorStop(0.4, body)
+        glow.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = glow
+        ctx.beginPath()
+        ctx.arc(0, -22 + hover, 18, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = core
+        ctx.beginPath()
+        ctx.arc(0, -22 + hover, 5.5, 0, Math.PI * 2)
+        ctx.fill()
+        // orbiting shards / feathers
+        ctx.fillStyle = dark
+        for (let i = 0; i < 3; i++) {
+          const a = time * 2.4 + (i / 3) * Math.PI * 2
+          ctx.beginPath()
+          ctx.ellipse(Math.cos(a) * 13, -22 + hover + Math.sin(a) * 9, 3, 1.4, a, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        // angry brow for ravenscar
+        if (m.kind === 'ravenscar') {
+          ctx.strokeStyle = '#ff7a6b'
+          ctx.lineWidth = 1.6
+          ctx.beginPath()
+          ctx.moveTo(-4, -26 + hover)
+          ctx.lineTo(-1, -24 + hover)
+          ctx.moveTo(4, -26 + hover)
+          ctx.lineTo(1, -24 + hover)
+          ctx.stroke()
+        }
+      }
       break
     }
     case 'wraith': {
-      const hover = Math.sin(time * 2.4 + m.id) * 3
+      const hover = Math.sin(time * 2.2 + m.id) * 3
+      // robe with tattered hem
       ctx.fillStyle = body
       ctx.beginPath()
-      ctx.moveTo(x - 10, y - 4 + hover)
-      ctx.quadraticCurveTo(x - 12, y - 26 + hover, x, y - 30 + hover)
-      ctx.quadraticCurveTo(x + 12, y - 26 + hover, x + 10, y - 4 + hover)
+      ctx.moveTo(-11, -2 + hover)
+      ctx.quadraticCurveTo(-13, -26 + hover, 0, -32 + hover)
+      ctx.quadraticCurveTo(13, -26 + hover, 11, -2 + hover)
       for (let i = 0; i < 4; i++) {
-        const hx = x + 10 - i * 5
-        ctx.quadraticCurveTo(hx - 2.5, y - 1 + hover + Math.sin(time * 4 + i) * 2, hx - 5, y - 4 + hover)
+        const hx = 11 - i * 5.5
+        ctx.quadraticCurveTo(hx - 2.7, y * 0 + 2 + hover + Math.sin(time * 4 + i) * 2.5, hx - 5.5, -2 + hover)
       }
       ctx.closePath()
       ctx.fill()
+      // hood shading + inner dark
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.arc(0, -26 + hover, 7.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#0a0a14'
+      ctx.beginPath()
+      ctx.arc(0, -25 + hover, 5.2, 0, Math.PI * 2)
+      ctx.fill()
+      // glowing eyes
       ctx.fillStyle = '#c07adf'
       ctx.beginPath()
-      ctx.arc(x - 3.5, y - 22 + hover, 1.8, 0, Math.PI * 2)
-      ctx.arc(x + 3.5, y - 22 + hover, 1.8, 0, Math.PI * 2)
+      ctx.arc(-2.4, -26 + hover, 1.6, 0, Math.PI * 2)
+      ctx.arc(2.4, -26 + hover, 1.6, 0, Math.PI * 2)
+      ctx.fill()
+      // arms
+      ctx.strokeStyle = body
+      ctx.lineWidth = 3.4
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(side * 8, -18 + hover)
+        ctx.quadraticCurveTo(side * 13, -12 + hover, side * 11, -5 + hover + Math.sin(time * 3 + side) * 1.5)
+        ctx.stroke()
+      }
+      // acolyte staff orb / hauntking crown
+      if (m.kind === 'acolyte') {
+        ctx.strokeStyle = dark
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.moveTo(13, -4 + hover)
+        ctx.lineTo(15, -30 + hover)
+        ctx.stroke()
+        ctx.fillStyle = '#c07adf'
+        ctx.beginPath()
+        ctx.arc(15, -32 + hover, 3, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (m.kind === 'hauntking') {
+        ctx.fillStyle = '#ffd76b'
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath()
+          ctx.moveTo(-6 + i * 4, -36 + hover)
+          ctx.lineTo(-4 + i * 4, -44 + hover)
+          ctx.lineTo(-2 + i * 4, -36 + hover)
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
+      break
+    }
+    case 'troll': {
+      const isMoss = m.kind === 'mossheart'
+      // legs
+      leg(-10, -2, 8, 8)
+      leg(6, -2, 8, 8)
+      // belly + body
+      ctx.fillStyle = light
+      ctx.beginPath()
+      ctx.ellipse(0, -14, 12, 10, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.ellipse(0, -18, 16, 13, 0, 0, Math.PI * 2)
+      ctx.fill()
+      // arms + club
+      ctx.strokeStyle = body
+      ctx.lineWidth = 7
+      ctx.beginPath()
+      ctx.moveTo(-14, -24)
+      ctx.quadraticCurveTo(-24, -16, -22, -4)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(14, -24)
+      ctx.quadraticCurveTo(24, -16, 26, -8 + Math.sin(time * 3) * 2)
+      ctx.stroke()
+      if (m.kind === 'bogtroll') {
+        ctx.fillStyle = '#6e4a2a'
+        ctx.save()
+        ctx.translate(26, -6)
+        ctx.rotate(Math.sin(time * 2) * 0.15)
+        ctx.beginPath()
+        ctx.roundRect(-3, -16, 6, 16, 2)
+        ctx.fill()
+        ctx.restore()
+      } else if (isMoss) {
+        // flowers on the shoulders
+        ctx.fillStyle = '#c98fd0'
+        for (const sx of [-12, 12]) {
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2
+            ctx.beginPath()
+            ctx.ellipse(sx + Math.cos(a) * 2.4, -30 + Math.sin(a) * 2.4, 1.8, 1.2, a, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
+      }
+      // head + face
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.arc(0, -34, 9, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(-3.4, -36, 2, 0, Math.PI * 2)
+      ctx.arc(3.4, -36, 2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#1d2126'
+      ctx.beginPath()
+      ctx.arc(-3.4, -36, 0.9, 0, Math.PI * 2)
+      ctx.arc(3.4, -36, 0.9, 0, Math.PI * 2)
+      ctx.fill()
+      // tusks
+      ctx.fillStyle = '#f4ecdc'
+      ctx.beginPath()
+      ctx.moveTo(-6, -30)
+      ctx.lineTo(-7.4, -24)
+      ctx.lineTo(-4.6, -30)
+      ctx.closePath()
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(6, -30)
+      ctx.lineTo(7.4, -24)
+      ctx.lineTo(4.6, -30)
+      ctx.closePath()
       ctx.fill()
       break
     }
     case 'giant': {
+      // legs
+      leg(-12, -2, 10, 12)
+      leg(8, -2, 10, 12)
+      // body + armor plates
       ctx.fillStyle = body
       ctx.beginPath()
-      ctx.ellipse(x, y - 20 + bob * 0.3, 18, 20, 0, 0, Math.PI * 2)
+      ctx.roundRect(-17, -46, 34, 40, 8)
       ctx.fill()
-      ctx.beginPath()
-      ctx.arc(x, y - 44 + bob * 0.3, 9, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.fillStyle = shadeHex(body, -0.2)
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.roundRect(-15, -42 + i * 12, 30, 8, 3)
+        ctx.fill()
+      }
       // ice shoulders
       ctx.fillStyle = '#c9e8ff'
       ctx.beginPath()
-      ctx.arc(x - 16, y - 34, 5, 0, Math.PI * 2)
-      ctx.arc(x + 16, y - 34, 5, 0, Math.PI * 2)
+      ctx.arc(-16, -42, 6, 0, Math.PI * 2)
+      ctx.arc(16, -42, 6, 0, Math.PI * 2)
       ctx.fill()
-      ctx.strokeStyle = body
-      ctx.lineWidth = 8
-      ctx.beginPath()
-      ctx.moveTo(x - 15, y - 26)
-      ctx.lineTo(x - 24, y - 6)
-      ctx.moveTo(x + 15, y - 26)
-      ctx.lineTo(x + 24, y - 6)
-      ctx.stroke()
-      ctx.fillStyle = '#ffd76b'
-      ctx.beginPath()
-      ctx.arc(x - 4, y - 46, 2, 0, Math.PI * 2)
-      ctx.arc(x + 4, y - 46, 2, 0, Math.PI * 2)
-      ctx.fill()
-      break
-    }
-    case 'troll': {
+      // head + beard
       ctx.fillStyle = body
       ctx.beginPath()
-      ctx.ellipse(x, y - 14 + bob * 0.3, 16, 15, 0, 0, Math.PI * 2)
+      ctx.arc(0, -54, 10, 0, Math.PI * 2)
       ctx.fill()
+      ctx.fillStyle = '#d9ecf4'
       ctx.beginPath()
-      ctx.arc(x, y - 30 + bob * 0.3, 8, 0, Math.PI * 2)
+      ctx.roundRect(-6, -52, 12, 12, 4)
       ctx.fill()
-      ctx.strokeStyle = body
-      ctx.lineWidth = 6
+      ctx.fillStyle = '#1d2126'
       ctx.beginPath()
-      ctx.moveTo(x - 13, y - 18)
-      ctx.lineTo(x - 20, y - 4)
-      ctx.moveTo(x + 13, y - 18)
-      ctx.lineTo(x + 20, y - 4)
+      ctx.arc(-4, -56, 1.6, 0, Math.PI * 2)
+      ctx.arc(4, -56, 1.6, 0, Math.PI * 2)
+      ctx.fill()
+      // ice axe
+      ctx.strokeStyle = '#4a3a2c'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(20, -10)
+      ctx.lineTo(26, -44)
       ctx.stroke()
-      ctx.fillStyle = '#ffd76b'
+      ctx.fillStyle = '#c9ecff'
       ctx.beginPath()
-      ctx.arc(x - 3, y - 32, 1.8, 0, Math.PI * 2)
-      ctx.arc(x + 3, y - 32, 1.8, 0, Math.PI * 2)
+      ctx.arc(26, -46, 7, Math.PI * 1.2, Math.PI * 1.9)
+      ctx.closePath()
       ctx.fill()
       break
     }
@@ -734,14 +1208,50 @@ function drawMonster(
 
   // hp bar + name
   const frac = Math.max(0, m.hp / m.maxHp)
+  const barW = mvp ? 46 : 32
+  const barY = y - (t.shape === 'giant' ? 74 : 52) * scale
   ctx.fillStyle = 'rgba(8,12,20,0.75)'
-  ctx.fillRect(x - 16, y - 40, 32, 4.5)
-  ctx.fillStyle = frac > 0.5 ? '#8fdc6a' : '#ff7a6b'
-  ctx.fillRect(x - 16, y - 40, 32 * frac, 4.5)
-  ctx.font = '9px system-ui'
+  ctx.beginPath()
+  ctx.roundRect(x - barW / 2, barY, barW, 4.5, 2)
+  ctx.fill()
+  ctx.fillStyle = mvp ? '#c07adf' : frac > 0.5 ? '#8fdc6a' : '#ff7a6b'
+  ctx.beginPath()
+  ctx.roundRect(x - barW / 2, barY, barW * frac, 4.5, 2)
+  ctx.fill()
+  ctx.font = mvp ? 'bold 11px system-ui' : '9px system-ui'
   ctx.textAlign = 'center'
   ctx.fillStyle = m.aggro ? '#ff9e94' : '#c9d8f4'
-  ctx.fillText(`${t.name} Lv${m.lv}`, x, y - 43)
+  ctx.fillText(`${t.name} Lv${m.lv}`, x, barY - 4)
+
+  if (flashAfter(m, time)) {
+    ctx.globalAlpha = 0.35
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(x, y - 12 * scale, 16 * scale, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 1
+  }
+}
+
+function flashAfter(m: import('./monsters').Monster, time: number): boolean {
+  return time - m.hitAt < 0.15
+}
+
+function shadeHex(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const ch = (v: number) => {
+    const out = f >= 0 ? v + (255 - v) * f : v * (1 + f)
+    return Math.max(0, Math.min(255, Math.round(out)))
+  }
+  return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`
+}
+
+// local helpers for the orb branch
+function x0(x: number): number {
+  return 0
+}
+function y0(y: number): number {
+  return 0
 }
 
 function drawPortal(

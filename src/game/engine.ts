@@ -47,6 +47,17 @@ export interface Projectile {
   dead: boolean
 }
 
+export interface Blast {
+  id: number
+  x: number
+  y: number
+  r: number
+  t0: number
+  life: number
+  color: number
+  style?: 'spark' | 'fire' | 'ice' | 'wind' | 'holy' | 'shadow' | 'heal' | 'buff' | 'cleave'
+}
+
 export interface FloatText {
   id: number
   x: number
@@ -73,10 +84,12 @@ export interface GameState {
   attackCd: number
   chaseAt: number
   casting: CastState | null
+  autoAttack: boolean // aggression: hero targets the nearest enemy on its own
   cooldowns: Record<string, number>
   buffs: BuffInst[]
   monsters: Monster[]
   projectiles: Projectile[]
+  blasts: Blast[]
   floats: FloatText[]
   nextId: { n: number }
   portalTo: { to: string; spawn: { x: number; y: number } } | null
@@ -100,10 +113,12 @@ export function createGame(char: Character): GameState {
     attackCd: 0,
     chaseAt: 0,
     casting: null,
+    autoAttack: true,
     cooldowns: {},
     buffs: [],
     monsters: [],
     projectiles: [],
+    blasts: [],
     floats: [],
     nextId: { n: 1 },
     portalTo: null,
@@ -152,6 +167,18 @@ export function setTarget(g: GameState, wx: number, wy: number): void {
   g.target = { x: g.player.tx, y: g.player.ty }
   g.player.moving = true
   g.casting = null // movement interrupts casting
+}
+
+export function addBlast(
+  g: GameState,
+  fx: { x: number; y: number; r: number; life: number; color: number; style?: Blast['style'] },
+): void {
+  if (g.blasts.length >= 60) g.blasts.shift()
+  g.blasts.push({ ...fx, t0: g.t, id: g.nextId.n++ })
+}
+
+function hexToNum(hex: string): number {
+  return parseInt(hex.slice(1), 16)
 }
 
 export function addFloat(g: GameState, x: number, y: number, text: string, color: string): void {
@@ -234,6 +261,7 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     const d = derived(g.char)
     const amount = Math.round((d.maxHp * skill.power) / 100)
     g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
+    addBlast(g, { x: g.player.x, y: g.player.y, r: 1.6, life: 0.7, color: 0x8fdc6a, style: 'heal' })
     addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
     return
   }
@@ -246,6 +274,8 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     for (const [stat, mult] of entries) {
       g.buffs.push({ stat, mult, until: g.t + skill.buff.dur })
     }
+    g.sfx.push('cast')
+    addBlast(g, { x: g.player.x, y: g.player.y, r: 1.4, life: 0.8, color: 0xffe08a, style: 'buff' })
     addFloat(g, g.player.x, g.player.y, skill.name, '#ffe08a')
     return
   }
@@ -253,6 +283,8 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     const d = derived(g.char)
     const amount = Math.round((d.maxHp * skill.power) / 100)
     g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
+    g.sfx.push('cast')
+    addBlast(g, { x: g.player.x, y: g.player.y, r: 2.2, life: 0.8, color: 0x8fdc6a, style: 'heal' })
     addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
     return
   }
@@ -312,6 +344,19 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
       continue
     }
     applyDamage(g, m, res.dmg, res.crit, skill.id === 'steal')
+    const style = (skill.element === 'neutral'
+      ? skill.id === 'cleave' || skill.id === 'hammer-fall'
+        ? 'cleave'
+        : 'spark'
+      : skill.element) as Blast['style']
+    addBlast(g, {
+      x: m.x,
+      y: m.y,
+      r: skill.kind === 'aoe' ? (skill.radius ?? 2) * 0.8 : 1.1,
+      life: 0.5,
+      color: hexToNum(ELEM_COLORS[skill.element]),
+      style,
+    })
   }
 }
 
@@ -328,6 +373,14 @@ function basicAttack(g: GameState, m: Monster): void {
     return
   }
   applyDamage(g, m, res.dmg, res.crit, false)
+  addBlast(g, {
+    x: (g.player.x + m.x) / 2,
+    y: (g.player.y + m.y) / 2,
+    r: 0.9,
+    life: 0.25,
+    color: 0xdfe9ee,
+    style: 'cleave',
+  })
 }
 
 const ELEM_COLORS: Record<Element, string> = {
@@ -384,7 +437,18 @@ function updateProjectiles(g: GameState, dt: number): void {
           critBonus: p.critBonus,
         })
         if (res.missed) addFloat(g, target.x, target.y, 'Miss', '#9aa7b8')
-        else applyDamage(g, target, res.dmg, res.crit, p.steal)
+        else {
+          applyDamage(g, target, res.dmg, res.crit, p.steal)
+          const style = (p.element === 'neutral' ? 'spark' : p.element) as Blast['style']
+          addBlast(g, {
+            x: target.x,
+            y: target.y,
+            r: 1.1,
+            life: 0.45,
+            color: hexToNum(ELEM_COLORS[p.element]),
+            style,
+          })
+        }
         g.projectiles.splice(i, 1)
         continue
       }
@@ -486,9 +550,10 @@ export function update(g: GameState, dt: number): void {
   g.t += dt
   g.tick++
 
-  // prune expired buffs/floats
+  // prune expired buffs/floats/blasts
   g.buffs = g.buffs.filter((b) => b.until > g.t)
   g.floats = g.floats.filter((f) => g.t - f.t0 < 1.1)
+  g.blasts = g.blasts.filter((b) => g.t - b.t0 < b.life)
   if (g.toast && g.t - g.toast.t0 > 3) g.toast = null
 
   const map = currentMap(g)
@@ -542,6 +607,20 @@ export function update(g: GameState, dt: number): void {
 
   // ---- auto-attack & chase
   g.attackCd -= dt * buffMult(g, 'aspd')
+  // aggression mode: lock onto the nearest enemy within a short leash
+  if (alive && g.autoAttack && g.targetMonster == null && !g.casting) {
+    let near: Monster | null = null
+    let nearD = 6 // leash: don't drag the hero across the map
+    for (const m of g.monsters) {
+      if (m.dead) continue
+      const dist = Math.hypot(m.x - g.player.x, m.y - g.player.y)
+      if (dist < nearD) {
+        nearD = dist
+        near = m
+      }
+    }
+    if (near) g.targetMonster = near.id
+  }
   if (alive && !g.casting && g.targetMonster != null) {
     const m = g.monsters.find((x) => x.id === g.targetMonster)
     if (!m || m.dead) {
