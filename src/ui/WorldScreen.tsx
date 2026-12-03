@@ -29,10 +29,24 @@ export default function WorldScreen({
   const [showBestiary, setShowBestiary] = useState(false)
   const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | 'board' | 'settings' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React
+  // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React.
+  // Also syncs React's hero when the ENGINE changes it (death, skill costs).
   const [, setHudTick] = useState(0)
+  const lastSnap = useRef('')
+  const onUpdateRef = useRef(onUpdate)
+  onUpdateRef.current = onUpdate
   useEffect(() => {
-    const t = setInterval(() => setHudTick((n) => n + 1), 140)
+    const t = setInterval(() => {
+      setHudTick((n) => n + 1)
+      const g = gameRef.current
+      if (g) {
+        const snap = JSON.stringify(g.char)
+        if (snap !== lastSnap.current) {
+          if (lastSnap.current !== '') onUpdateRef.current({ ...g.char })
+          lastSnap.current = snap
+        }
+      }
+    }, 140)
     return () => clearInterval(t)
   }, [])
 
