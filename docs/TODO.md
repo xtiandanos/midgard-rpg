@@ -18,12 +18,14 @@ games), local-first saves, Supabase later.
 - [x] Input abstraction: mouse + touch (tap, drag, virtual joystick) behind one API
 - [x] Title/character-select screens; PWA install prompt
 
-## Phase 2 — World rendering & movement
-- [ ] Isometric tile engine: chunked map format (Tiled-style JSON), depth-sorted
-  sprites, camera follow + bounds
-- [ ] Procedural tile/sprite art (no assets — match our other games)
-- [ ] Movement: pathfind/walk to tap point; virtual joystick option
-- [ ] Portals between maps; map loading screen
+## Phase 2 — World rendering & movement ✅
+- [x] Isometric tile engine (row-major tile format, viewport-culled,
+  depth-sorted sprites, camera follow + bounds)
+- [x] Procedural tile/sprite art (pre-rendered diamond prisms, trees, rocks —
+  no assets)
+- [x] Movement: walk-to-tap with axis-slide on obstacles; virtual joystick
+  steering
+- [x] Portals between two maps + travel overlay
 
 ## Phase 3 — Character & progression
 - [ ] Character creation (name + class pick + appearance tint)
