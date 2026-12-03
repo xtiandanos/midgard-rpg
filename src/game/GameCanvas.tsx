@@ -88,6 +88,22 @@ export default function GameCanvas({
     resize()
     window.addEventListener('resize', resize)
 
+    // failsafe: if the browser stops firing rAF (throttling, hidden
+    // preview panes, timer quirks), this interval keeps the engine alive
+    const failsafe = setInterval(() => {
+      const gg = gameRef.current
+      if (!gg) return
+      if (gg.tick === lastTickSeen) {
+        advance(gg, 0.2)
+        if (gg.sfx.length) {
+          for (const name of gg.sfx) audio.play(name)
+          gg.sfx.length = 0
+        }
+        render(ctx, gg, canvas, textures, camX, camY, classColor, input)
+      }
+      lastTickSeen = gg.tick
+    }, 250)
+
     let camX = 0
     let camY = 0
     let announcedPortal = false
@@ -128,6 +144,7 @@ export default function GameCanvas({
 
     let raf: number
     let last = performance.now()
+    let lastTickSeen = 0
 
     let loopError: string | null = null
 
@@ -213,6 +230,7 @@ export default function GameCanvas({
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
+      clearInterval(failsafe)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)

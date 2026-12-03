@@ -255,8 +255,8 @@ export default function WorldScreen({
         </div>
       </div>
       <p className="mc-world-hint">
-        v1.0.2 · Tap a monster to attack (auto-attack continues) · tap skill then target ·
-        left-side touch is a joystick
+        v1.0.4 · WASD/arrows walk · click ground to move · click monster to attack ·
+        left-side touch is a joystick · press R if you have fallen
       </p>
     </div>
   )
