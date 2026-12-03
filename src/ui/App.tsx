@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react'
+import CharacterSelect from './CharacterSelect'
+import WorldScreen from './WorldScreen'
 
-type Phase = 'title' | 'loading' | 'world'
-type UpdateStatus = 'installing' | 'ready' | 'offline-ready'
+type Phase = 'title' | 'select' | 'world'
 
-// App shell — Phase 0: title screen, PWA update/offline toasts, world stub.
-// The HUD, character screens and canvas world arrive in Phases 1–2.
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+}
+
+// App shell — Phase 1: title → character select → world (canvas + HUD),
+// PWA install prompt and update/offline toasts.
 export default function App() {
   const [phase, setPhase] = useState<Phase>('title')
-  const [update, setUpdate] = useState<UpdateStatus | null>(null)
+  const [hero, setHero] = useState<{ name: string; classId: string } | null>(null)
+  const [update, setUpdate] = useState<'installing' | 'ready' | 'offline-ready' | null>(null)
+  const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null)
 
   useEffect(() => {
-    // vite-plugin-pwa injects a listener for service-worker lifecycle events
     void import('virtual:pwa-register').then(({ registerSW }) => {
       registerSW({
         immediate: true,
@@ -27,6 +33,12 @@ export default function App() {
     })
     window.addEventListener('online', () => setUpdate('offline-ready'))
     window.addEventListener('offline', () => setUpdate('offline-ready'))
+    const onInstall = (e: Event) => {
+      e.preventDefault()
+      setInstallEvt(e as InstallPromptEvent)
+    }
+    window.addEventListener('beforeinstallprompt', onInstall)
+    return () => window.removeEventListener('beforeinstallprompt', onInstall)
   }, [])
 
   return (
@@ -38,43 +50,35 @@ export default function App() {
             Midgard <span>Chronicles</span>
           </h1>
           <p className="mc-tagline">The World Tree is unraveling. Someone must climb it.</p>
-          <button className="mc-btn mc-start" onClick={() => setPhase('loading')}>
-            Enter Midgard
+          <button className="mc-btn mc-start" onClick={() => setPhase('select')}>
+            New Journey
           </button>
-          <p className="mc-install-hint">📱 Tip: "Add to Home Screen" to install and play offline</p>
+          {installEvt && (
+            <button
+              className="mc-btn"
+              onClick={async () => {
+                await installEvt.prompt()
+                setInstallEvt(null)
+              }}
+            >
+              📲 Install App
+            </button>
+          )}
+          <p className="mc-install-hint">📱 Or "Add to Home Screen" — plays offline once installed</p>
         </div>
       )}
 
-      {phase === 'loading' && (
-        <div className="mc-loading">
-          <div className="mc-title-glyph">ᛉ</div>
-          <p>Forging the world…</p>
-          <div className="mc-progress">
-            <div className="mc-progress-fill" />
-          </div>
-          <button
-            className="mc-btn"
-            onClick={() => {
-              setPhase('world')
-              // auto-advance once the stub "load" finishes
-            }}
-          >
-            Skip
-          </button>
-        </div>
+      {phase === 'select' && (
+        <CharacterSelect
+          onEnter={(name, classId) => {
+            setHero({ name, classId })
+            setPhase('world')
+          }}
+        />
       )}
 
-      {phase === 'world' && (
-        <div className="mc-world-stub">
-          <h2>World placeholder</h2>
-          <p>
-            The isometric tile world, character creation and combat arrive in
-            Phases 1–4 — see <code>docs/TODO.md</code>.
-          </p>
-          <button className="mc-btn" onClick={() => setPhase('title')}>
-            Back to Title
-          </button>
-        </div>
+      {phase === 'world' && hero && (
+        <WorldScreen name={hero.name} classId={hero.classId} onExit={() => setPhase('title')} />
       )}
 
       {update && (

@@ -200,3 +200,246 @@ body {
   padding: 4px 14px;
   font-size: 0.82rem;
 }
+
+/* character select */
+
+.mc-select {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.mc-select h2 {
+  margin: 0;
+}
+
+.mc-name {
+  background: var(--mc-panel);
+  color: var(--mc-text);
+  border: 1px solid var(--mc-line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 1rem;
+  text-align: center;
+  min-height: 44px;
+  width: min(320px, 80vw);
+}
+
+.mc-name:focus {
+  outline: none;
+  border-color: var(--mc-accent);
+}
+
+.mc-class-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+.mc-class {
+  background: var(--mc-panel);
+  color: var(--mc-text);
+  border: 1px solid var(--mc-line);
+  border-radius: 12px;
+  padding: 12px 10px;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  min-height: 44px;
+}
+
+.mc-class:hover {
+  border-color: var(--class-color, var(--mc-accent));
+}
+
+.mc-class.active {
+  border-color: var(--class-color, var(--mc-accent));
+  box-shadow: 0 0 0 1px var(--class-color, var(--mc-accent));
+}
+
+.mc-class-glyph {
+  font-size: 1.6rem;
+}
+
+.mc-class strong {
+  font-size: 0.92rem;
+}
+
+.mc-class em {
+  font-style: normal;
+  color: var(--class-color, var(--mc-accent));
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mc-class small {
+  color: var(--mc-dim);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+/* world screen + HUD shell */
+
+.mc-world {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.mc-canvas {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--mc-line);
+}
+
+.mc-canvas canvas {
+  cursor: crosshair;
+}
+
+.mc-hud-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mc-menu-btn {
+  min-width: 44px;
+  font-size: 1rem;
+  padding: 8px 12px;
+}
+
+.mc-hud-name {
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 700;
+}
+
+.mc-hud-glyph {
+  margin-right: 4px;
+}
+
+.mc-hud-class {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.mc-bars {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.mc-bar {
+  position: relative;
+  width: 92px;
+  height: 18px;
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mc-bar-fill {
+  height: 100%;
+}
+
+.mc-bar.hp .mc-bar-fill {
+  background: linear-gradient(90deg, #d34a5e, #ff8b9e);
+}
+
+.mc-bar.sp .mc-bar-fill {
+  background: linear-gradient(90deg, #3e6ec4, #8ab8ff);
+}
+
+.mc-bar span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.mc-hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mc-skills,
+.mc-potions {
+  display: flex;
+  gap: 8px;
+}
+
+.mc-skill,
+.mc-potion {
+  width: 52px;
+  height: 52px;
+  background: var(--mc-panel);
+  color: var(--mc-text);
+  border: 1px solid var(--mc-line);
+  border-radius: 12px;
+  font-size: 1.3rem;
+  cursor: pointer;
+  position: relative;
+}
+
+.mc-skill:hover,
+.mc-potion:hover {
+  border-color: var(--mc-accent);
+}
+
+.mc-key {
+  position: absolute;
+  bottom: 2px;
+  right: 5px;
+  font-size: 0.55rem;
+  color: var(--mc-dim);
+}
+
+.mc-world-hint {
+  color: var(--mc-dim);
+  font-size: 0.75rem;
+  margin: 0;
+  text-align: center;
+}
+
+/* portrait: skill buttons wrap under, bars shrink */
+@media (orientation: portrait) {
+  .mc-bars {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .mc-bar {
+    flex: 1;
+  }
+
+  .mc-hud-bottom {
+    flex-direction: column;
+  }
+
+  .mc-class-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
