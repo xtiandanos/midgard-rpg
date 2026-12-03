@@ -1567,128 +1567,301 @@ function drawMonster(
     }
     case 'troll': {
       const isMoss = m.kind === 'mossheart'
-      // legs
-      leg(-10, -2, 8, 8)
-      leg(6, -2, 8, 8)
-      // belly + body
-      ctx.fillStyle = light
-      ctx.beginPath()
-      ctx.ellipse(0, -14, 12, 10, 0, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = body
-      ctx.beginPath()
-      ctx.ellipse(0, -18, 16, 13, 0, 0, Math.PI * 2)
-      ctx.fill()
-      // arms + club
-      ctx.strokeStyle = body
-      ctx.lineWidth = 7
-      ctx.beginPath()
-      ctx.moveTo(-14, -24)
-      ctx.quadraticCurveTo(-24, -16, -22, -4)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.moveTo(14, -24)
-      ctx.quadraticCurveTo(24, -16, 26, -8 + Math.sin(time * 3) * 2)
-      ctx.stroke()
-      if (m.kind === 'bogtroll') {
-        ctx.fillStyle = '#6e4a2a'
+      const strike = Math.max(0, Math.min(1, (m.atkCd - 1.05) / 0.35))
+
+      // two-segment legs with big feet
+      const drawTrollLeg = (hipX: number, phase: number) => {
+        const swing = Math.sin(walkT + phase) * 0.4
         ctx.save()
-        ctx.translate(26, -6)
-        ctx.rotate(Math.sin(time * 2) * 0.15)
+        ctx.translate(hipX, -10)
+        ctx.rotate(swing)
+        ctx.fillStyle = dark
         ctx.beginPath()
-        ctx.roundRect(-3, -16, 6, 16, 2)
+        ctx.roundRect(-5, 0, 10, 7, 3)
+        ctx.fill()
+        ctx.fillStyle = body
+        ctx.beginPath()
+        ctx.roundRect(-4, 5, 8, 4, 2)
+        ctx.fill()
+        // foot
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.ellipse(1, 10, 6, 2.8, 0, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
-      } else if (isMoss) {
-        // flowers on the shoulders
-        ctx.fillStyle = '#c98fd0'
-        for (const sx of [-12, 12]) {
-          for (let i = 0; i < 5; i++) {
-            const a = (i / 5) * Math.PI * 2
-            ctx.beginPath()
-            ctx.ellipse(sx + Math.cos(a) * 2.4, -30 + Math.sin(a) * 2.4, 1.8, 1.2, a, 0, Math.PI * 2)
-            ctx.fill()
-          }
+      }
+      drawTrollLeg(-10, 0)
+      drawTrollLeg(10, Math.PI)
+
+      // belly: lighter with a navel + bog moss patches
+      paintBody(ctx, 0, -14, 12, 10, light)
+      ctx.fillStyle = 'rgba(70,110,60,0.6)'
+      ctx.beginPath()
+      ctx.ellipse(-5, -12, 4, 3, 0.4, 0, Math.PI * 2)
+      ctx.ellipse(6, -10, 3, 2.4, -0.3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.arc(0, -10, 1.2, 0, Math.PI * 2)
+      ctx.fill()
+
+      // body: painterly hulk
+      paintBody(ctx, 0, -19, 17, 14, body)
+
+      // hanging moss strands from the arms (bog drapery)
+      ctx.strokeStyle = 'rgba(90,140,70,0.7)'
+      ctx.lineWidth = 1.4
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const hx = side * (14 + i * 3)
+          const sway = Math.sin(time * 2 + i * 2 + side) * 1.5
+          ctx.beginPath()
+          ctx.moveTo(hx, -18)
+          ctx.quadraticCurveTo(hx + sway, -12, hx + sway * 1.5, -7)
+          ctx.stroke()
         }
       }
-      // head + face
-      ctx.fillStyle = body
+
+      // long arms with knuckle fists; club slam on strike (bogtroll)
+      ctx.strokeStyle = body
+      ctx.lineWidth = 8
+      ctx.lineCap = 'round'
+      const slamRot = strike * 1.1
+      // off arm
       ctx.beginPath()
-      ctx.arc(0, -34, 9, 0, Math.PI * 2)
+      ctx.moveTo(-14, -26)
+      ctx.quadraticCurveTo(-24, -18, -25, -4)
+      ctx.stroke()
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.arc(-25, -3, 5, 0, Math.PI * 2)
       ctx.fill()
+      // club arm
+      ctx.beginPath()
+      ctx.moveTo(14, -26)
+      ctx.quadraticCurveTo(26, -20, 30, -12 + strike * 14)
+      ctx.stroke()
+      if (!isMoss) {
+        // spiked club, slams on strike
+        ctx.save()
+        ctx.translate(30, -10 + strike * 14)
+        ctx.rotate(-0.5 + slamRot)
+        ctx.fillStyle = '#6e4a2a'
+        ctx.beginPath()
+        ctx.roundRect(-3, -22, 6, 24, 2)
+        ctx.fill()
+        ctx.fillStyle = '#5c6e42'
+        ctx.beginPath()
+        ctx.arc(0, -20, 7, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#d9d2c2'
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2
+          ctx.beginPath()
+          ctx.moveTo(Math.cos(a) * 6, -20 + Math.sin(a) * 6)
+          ctx.lineTo(Math.cos(a) * 10, -20 + Math.sin(a) * 10)
+          ctx.lineTo(Math.cos(a + 0.4) * 6, -20 + Math.sin(a + 0.4) * 6)
+          ctx.closePath()
+          ctx.fill()
+        }
+        ctx.restore()
+      } else {
+        // Mossheart: big gentle fist + glowing pink heart in the chest
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.arc(29, -3 + strike * 4, 6, 0, Math.PI * 2)
+        ctx.fill()
+        const heartGlow = 0.35 + Math.sin(time * 3) * 0.15
+        paintAura(ctx, 2, -20, 12, '#ff8b9e', heartGlow)
+        ctx.fillStyle = '#ff8b9e'
+        ctx.beginPath()
+        ctx.moveTo(2, -16)
+        ctx.bezierCurveTo(-6, -23, -3, -28, 2, -24)
+        ctx.bezierCurveTo(7, -28, 10, -23, 2, -16)
+        ctx.fill()
+      }
+
+      // head: underbite jaw with upward tusks, ears, angry brows
+      const headY = -36
+      paintBody(ctx, 0, headY, 9.5, 8.5, body)
+      // pointed ears
+      ctx.fillStyle = dark
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(side * 7, headY - 3)
+        ctx.lineTo(side * 13, headY - 7)
+        ctx.lineTo(side * 8, headY - 8)
+        ctx.closePath()
+        ctx.fill()
+      }
+      // brows
+      ctx.strokeStyle = dark
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(-6, headY - 6)
+      ctx.lineTo(-1, headY - 4.5)
+      ctx.moveTo(6, headY - 6)
+      ctx.lineTo(1, headY - 4.5)
+      ctx.stroke()
+      // glowing eyes
       ctx.fillStyle = '#ffd76b'
       ctx.beginPath()
-      ctx.arc(-3.4, -36, 2, 0, Math.PI * 2)
-      ctx.arc(3.4, -36, 2, 0, Math.PI * 2)
+      ctx.arc(-3, headY - 2, 1.9, 0, Math.PI * 2)
+      ctx.arc(3, headY - 2, 1.9, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = '#1d2126'
+      // underbite jaw with upward tusks
+      ctx.fillStyle = light
       ctx.beginPath()
-      ctx.arc(-3.4, -36, 0.9, 0, Math.PI * 2)
-      ctx.arc(3.4, -36, 0.9, 0, Math.PI * 2)
+      ctx.roundRect(-6, headY + 3, 12, 5, 2.5)
       ctx.fill()
-      // tusks
       ctx.fillStyle = '#f4ecdc'
-      ctx.beginPath()
-      ctx.moveTo(-6, -30)
-      ctx.lineTo(-7.4, -24)
-      ctx.lineTo(-4.6, -30)
-      ctx.closePath()
-      ctx.fill()
-      ctx.beginPath()
-      ctx.moveTo(6, -30)
-      ctx.lineTo(7.4, -24)
-      ctx.lineTo(4.6, -30)
-      ctx.closePath()
-      ctx.fill()
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(side * 4, headY + 3)
+        ctx.lineTo(side * 5.4, headY - 3)
+        ctx.lineTo(side * 6.4, headY + 3)
+        ctx.closePath()
+        ctx.fill()
+      }
+
+      // Mossheart flower crown
+      if (isMoss) {
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + time * 0.4
+          ctx.fillStyle = i % 2 ? '#c98fd0' : '#ffb6c1'
+          ctx.beginPath()
+          ctx.ellipse(Math.cos(a) * 8, headY - 9 + Math.sin(a) * 3, 2.2, 1.4, a, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
       break
     }
     case 'giant': {
-      // legs
-      leg(-12, -2, 10, 12)
-      leg(8, -2, 10, 12)
-      // body + armor plates
-      ctx.fillStyle = body
-      ctx.beginPath()
-      ctx.roundRect(-17, -46, 34, 40, 8)
-      ctx.fill()
-      ctx.fillStyle = shadeHex(body, -0.2)
-      for (let i = 0; i < 3; i++) {
+      const strike = Math.max(0, Math.min(1, (m.atkCd - 1.05) / 0.35))
+      const breath = Math.sin(time * 1.4 + m.id)
+
+      // frost aura breathing
+      paintAura(ctx, 0, -26, 34, '#9fd8ff', 0.16 + breath * 0.06)
+
+      // two-segment legs with fur boots
+      const drawGLeg = (hipX: number, phase: number) => {
+        const swing = Math.sin(walkT + phase) * 0.35
+        ctx.save()
+        ctx.translate(hipX, -18)
+        ctx.rotate(swing)
+        ctx.fillStyle = shadeHex(body, -0.2)
         ctx.beginPath()
-        ctx.roundRect(-15, -42 + i * 12, 30, 8, 3)
+        ctx.roundRect(-7, 0, 14, 12, 5)
         ctx.fill()
+        // fur boot
+        ctx.fillStyle = '#d9ecf4'
+        ctx.beginPath()
+        ctx.roundRect(-8, 9, 16, 8, 4)
+        ctx.fill()
+        ctx.restore()
       }
-      // ice shoulders
-      ctx.fillStyle = '#c9e8ff'
-      ctx.beginPath()
-      ctx.arc(-16, -42, 6, 0, Math.PI * 2)
-      ctx.arc(16, -42, 6, 0, Math.PI * 2)
-      ctx.fill()
-      // head + beard
-      ctx.fillStyle = body
-      ctx.beginPath()
-      ctx.arc(0, -54, 10, 0, Math.PI * 2)
-      ctx.fill()
+      drawGLeg(-13, 0)
+      drawGLeg(13, Math.PI)
+
+      // torso: frost pelt with armor plates + glowing runes
+      paintBody(ctx, 0, -34, 19, 22, body)
       ctx.fillStyle = '#d9ecf4'
       ctx.beginPath()
-      ctx.roundRect(-6, -52, 12, 12, 4)
+      ctx.roundRect(-14, -30, 28, 16, 8) // fur pelt across the chest
       ctx.fill()
-      ctx.fillStyle = '#1d2126'
+      ctx.fillStyle = 'rgba(120,160,200,0.6)'
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath()
+        ctx.roundRect(-12 + i * 7, -28, 5, 12, 2)
+        ctx.fill()
+      }
+      // glowing runes on the plates
+      const runeGlow = 0.5 + Math.sin(time * 2.6) * 0.4
+      ctx.globalAlpha = runeGlow
+      ctx.strokeStyle = '#37e6ff'
+      ctx.lineWidth = 1.4
+      for (let i = 0; i < 3; i++) {
+        const rx = -9 + i * 8
+        ctx.beginPath()
+        ctx.moveTo(rx, -25)
+        ctx.lineTo(rx, -17)
+        ctx.moveTo(rx - 2, -22)
+        ctx.lineTo(rx + 2, -21)
+        ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+
+      // muscular arms + giant ice axe (slams on strike)
+      ctx.strokeStyle = body
+      ctx.lineWidth = 10
+      ctx.lineCap = 'round'
+      const armA = -0.3 - strike * 1.2
       ctx.beginPath()
-      ctx.arc(-4, -56, 1.6, 0, Math.PI * 2)
-      ctx.arc(4, -56, 1.6, 0, Math.PI * 2)
-      ctx.fill()
-      // ice axe
-      ctx.strokeStyle = '#4a3a2c'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.moveTo(20, -10)
-      ctx.lineTo(26, -44)
+      ctx.moveTo(-17, -40)
+      ctx.quadraticCurveTo(-27, -32, -26, -16)
       ctx.stroke()
-      ctx.fillStyle = '#c9ecff'
       ctx.beginPath()
-      ctx.arc(26, -46, 7, Math.PI * 1.2, Math.PI * 1.9)
+      ctx.moveTo(17, -40)
+      ctx.quadraticCurveTo(27, -34 + strike * 8, 28, -18 + strike * 16)
+      ctx.stroke()
+      // axe head on the striking arm
+      ctx.save()
+      ctx.translate(28, -16 + strike * 16)
+      ctx.rotate(-0.4 + strike * 1.4)
+      ctx.strokeStyle = '#4a3a2c'
+      ctx.lineWidth = 3.4
+      ctx.beginPath()
+      ctx.moveTo(-6, 6)
+      ctx.lineTo(4, -8)
+      ctx.stroke()
+      const axeG = ctx.createLinearGradient(-8, -16, 10, -2)
+      axeG.addColorStop(0, '#e6f7ff')
+      axeG.addColorStop(1, '#7aa8cc')
+      ctx.fillStyle = axeG
+      ctx.beginPath()
+      ctx.moveTo(2, -14)
+      ctx.quadraticCurveTo(12, -12, 12, -2)
+      ctx.quadraticCurveTo(6, -6, 2, -6)
       ctx.closePath()
       ctx.fill()
+      ctx.restore()
+
+      // head: deep-set glowing eyes, frost beard, horned helm
+      const headY = -62
+      paintBody(ctx, 0, headY, 10.5, 9.5, body)
+      ctx.fillStyle = '#d9ecf4'
+      ctx.beginPath()
+      ctx.roundRect(-8, headY - 2, 16, 14, 6) // beard
+      ctx.fill()
+      ctx.fillStyle = '#37e6ff'
+      ctx.beginPath()
+      ctx.arc(-4.4, headY - 3, 2, 0, Math.PI * 2)
+      ctx.arc(4.4, headY - 3, 2, 0, Math.PI * 2)
+      ctx.fill()
+      // horned helm
+      ctx.fillStyle = '#4a5460'
+      ctx.beginPath()
+      ctx.arc(0, headY - 3, 9.5, Math.PI * 1.05, Math.PI * 1.95)
+      ctx.fill()
+      ctx.fillStyle = '#c9ecff'
+      for (const side of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(side * 8, headY - 8)
+        ctx.quadraticCurveTo(side * 15, headY - 14, side * 17, headY - 6)
+        ctx.quadraticCurveTo(side * 12, headY - 10, side * 8, headY - 6)
+        ctx.closePath()
+        ctx.fill()
+      }
+      // frost breath
+      for (let i = 0; i < 3; i++) {
+        const bx = 6 + i * 5 + Math.sin(time * 3 + i) * 2
+        ctx.globalAlpha = 0.35 - i * 0.1
+        ctx.fillStyle = '#e6f7ff'
+        ctx.beginPath()
+        ctx.arc(bx + 2, headY + 8, 2.6 + i, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
       break
     }
   }
