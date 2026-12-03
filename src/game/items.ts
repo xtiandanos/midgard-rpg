@@ -102,6 +102,18 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'raven-hood': { id: 'raven-hood', name: 'Raven Hood', icon: '🐦‍⬛', slot: 'headgear', rarity: 'fine', value: 70, desc: 'Feathers of Ravenscars who lost the argument.', bonus: { def: 2, dex: 1 } },
   'silver-ring': { id: 'silver-ring', name: 'Silver Ring', icon: '💍', slot: 'accessory', rarity: 'fine', value: 80, desc: 'Lucky, according to the lucky.', bonus: { luk: 2 } },
   'bone-charm': { id: 'bone-charm', name: 'Bone Charm', icon: '🦴', slot: 'accessory', rarity: 'rare', value: 290, desc: 'Rattles ominously before crits.', bonus: { luk: 4, agi: 1 } },
+  'hunters-hood': { id: 'hunters-hood', name: "Hunter's Hood", icon: '🎯', slot: 'headgear', rarity: 'fine', value: 75, desc: 'Scoped-in comfort.', bonus: { def: 2, dex: 2 } },
+  'vitality-amulet': { id: 'vitality-amulet', name: 'Vitality Amulet', icon: '💞', slot: 'accessory', rarity: 'fine', value: 85, desc: 'Beats a little faster than yours.', bonus: { vit: 3, hp: 25 } },
+  // epic tier — silver sinks for wealthy heroes
+  'dragons-bane': { id: 'dragons-bane', name: "Dragon's Bane", icon: '🐲', slot: 'weapon', rarity: 'epic', classId: 'vanguard', value: 680, desc: 'Forged in a wyrm last breath.', bonus: { atk: 26, str: 4 } },
+  'storm-longbow': { id: 'storm-longbow', name: 'Storm Longbow', icon: '🌩', slot: 'weapon', rarity: 'epic', classId: 'warden', value: 660, desc: 'Thunder strings every draw.', bonus: { atk: 24, dex: 6 } },
+  'inferno-scepter': { id: 'inferno-scepter', name: 'Inferno Scepter', icon: '🌋', slot: 'weapon', rarity: 'epic', classId: 'seidr', value: 700, desc: 'Always slightly too hot.', bonus: { matk: 28, int: 4 } },
+  'dawn-staff': { id: 'dawn-staff', name: 'Dawn Staff', icon: '☀️', slot: 'weapon', rarity: 'epic', classId: 'volva', value: 650, desc: 'Carries the first light of day.', bonus: { matk: 22, int: 3, vit: 3 } },
+  'titan-maul': { id: 'titan-maul', name: 'Titan Maul', icon: '🪨', slot: 'weapon', rarity: 'epic', classId: 'smith', value: 670, desc: 'Weighs a titan opinion.', bonus: { atk: 24, str: 5 } },
+  'void-edge': { id: 'void-edge', name: 'Void Edge', icon: '🌌', slot: 'weapon', rarity: 'epic', classId: 'shadewalker', value: 690, desc: 'Cuts what does not exist.', bonus: { atk: 22, agi: 6, luk: 3 } },
+  'dragonscale-mail': { id: 'dragonscale-mail', name: 'Dragonscale Mail', icon: '🐉', slot: 'armor', rarity: 'epic', value: 720, desc: 'A wyrm tribute, worn proudly.', bonus: { def: 18, hp: 120, vit: 3 } },
+  'storm-crown': { id: 'storm-crown', name: 'Storm Crown', icon: '👑', slot: 'headgear', rarity: 'epic', value: 550, desc: 'Sparks at the temples.', bonus: { def: 4, int: 5 } },
+  'ring-of-might': { id: 'ring-of-might', name: 'Ring of Might', icon: '💪', slot: 'accessory', rarity: 'epic', value: 520, desc: 'Grip strength: legendary.', bonus: { str: 5, atk: 4 } },
 }
 
 export type EquipInst = {
@@ -150,8 +162,11 @@ export interface ShopEntry {
 export const SHOP_STOCK: ShopEntry[] = [
   { id: 'potion', kind: 'item', price: 30 },
   { id: 'bread', kind: 'item', price: 15 },
+  // starter / fine tier
   { id: 'wool-cap', kind: 'equip', price: 25 },
   { id: 'padded-jerkin', kind: 'equip', price: 45 },
+  { id: 'hunters-hood', kind: 'equip', price: 75 },
+  { id: 'vitality-amulet', kind: 'equip', price: 85 },
   { id: 'iron-blade', kind: 'equip', price: 90 },
   { id: 'yew-bow', kind: 'equip', price: 85 },
   { id: 'oak-staff', kind: 'equip', price: 95 },
@@ -161,6 +176,25 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'hide-armor', kind: 'equip', price: 110 },
   { id: 'raven-hood', kind: 'equip', price: 70 },
   { id: 'silver-ring', kind: 'equip', price: 80 },
+  // rare tier
+  { id: 'jarl-cleaver', kind: 'equip', price: 320 },
+  { id: 'gale-bow', kind: 'equip', price: 310 },
+  { id: 'storm-scepter', kind: 'equip', price: 340 },
+  { id: 'seidr-staff', kind: 'equip', price: 330 },
+  { id: 'master-maul', kind: 'equip', price: 315 },
+  { id: 'night-fang', kind: 'equip', price: 320 },
+  { id: 'carapace-cuirass', kind: 'equip', price: 360 },
+  { id: 'bone-charm', kind: 'equip', price: 290 },
+  // epic tier
+  { id: 'dragons-bane', kind: 'equip', price: 680 },
+  { id: 'storm-longbow', kind: 'equip', price: 660 },
+  { id: 'inferno-scepter', kind: 'equip', price: 700 },
+  { id: 'dawn-staff', kind: 'equip', price: 650 },
+  { id: 'titan-maul', kind: 'equip', price: 670 },
+  { id: 'void-edge', kind: 'equip', price: 690 },
+  { id: 'dragonscale-mail', kind: 'equip', price: 720 },
+  { id: 'storm-crown', kind: 'equip', price: 550 },
+  { id: 'ring-of-might', kind: 'equip', price: 520 },
 ]
 
 export function statKeyOf(k: string): StatKey | null {
