@@ -6,6 +6,7 @@ import { derived, type Character } from '../game/character'
 import { getSkills } from '../game/skills'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
+import Bestiary from './Bestiary'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -21,6 +22,7 @@ export default function WorldScreen({
   const gameRef = useRef<GameState | null>(null)
   const [travel, setTravel] = useState<string | null>(null)
   const [showSheet, setShowSheet] = useState(false)
+  const [showBestiary, setShowBestiary] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React
   const [, setHudTick] = useState(0)
@@ -88,6 +90,9 @@ export default function WorldScreen({
             </span>
           </div>
         </div>
+        <button className="mc-btn" onClick={() => setShowBestiary(true)} title="Bestiary">
+          📖
+        </button>
         {hero.statPoints > 0 && (
           <button className="mc-btn mc-points" onClick={() => setShowSheet(true)}>
             +{hero.statPoints} points
@@ -123,6 +128,7 @@ export default function WorldScreen({
         {showSheet && (
           <StatsPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowSheet(false)} />
         )}
+        {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
         {notice && <div className="mc-notice">{notice}</div>}
       </div>
 

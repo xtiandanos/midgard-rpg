@@ -347,12 +347,27 @@ function drawMonster(
   const flash = time - m.hitAt < 0.15
   const body = flash ? '#ffffff' : t.color
 
+  // MVP scale + crown
+  const mvp = MONSTER_TYPES[m.kind].mvp
+  const scale = mvp ? 1.6 + Math.sin(time * 2 + m.id) * 0.04 : 1
+  if (mvp) {
+    ctx.font = 'bold 14px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ffd76b'
+    ctx.fillText('👑 ' + t.name, x, y - 52)
+  }
+
   if (m.aggro) {
     ctx.font = 'bold 13px system-ui'
     ctx.textAlign = 'center'
     ctx.fillStyle = '#ff7a6b'
     ctx.fillText('!', x, y - 46)
   }
+
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(scale, scale)
+  ctx.translate(-x, -y)
 
   switch (t.shape) {
     case 'slug': {
@@ -463,6 +478,8 @@ function drawMonster(
       break
     }
   }
+
+  ctx.restore()
 
   // hp bar + name
   const frac = Math.max(0, m.hp / m.maxHp)

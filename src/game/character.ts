@@ -29,6 +29,8 @@ export interface Character {
   silver: number
   potions: number
   dead: boolean
+  inventory: Record<string, number>
+  bestiary: Record<string, { seen: number; kills: number }>
 }
 
 export const MAX_BASE_LV = 50
@@ -67,6 +69,8 @@ export function createCharacter(name: string, classId: string): Character {
     silver: 100,
     potions: 10,
     dead: false,
+    inventory: {},
+    bestiary: {},
   }
   const d = derived(c)
   c.hp = d.maxHp
@@ -200,6 +204,10 @@ export function loadHero(): Character | null {
     if (!raw) return null
     const c = JSON.parse(raw) as Character
     if (!c.name || !CLASSES.some((x) => x.id === c.classId)) return null
+    // migrations for saves from earlier phases
+    if (!c.inventory) c.inventory = {}
+    if (!c.bestiary) c.bestiary = {}
+    if (typeof c.potions !== 'number') c.potions = 10
     return c
   } catch {
     return null

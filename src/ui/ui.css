@@ -756,3 +756,106 @@ body {
   font-size: 0.85rem;
   z-index: 80;
 }
+
+
+/* bestiary + loot (Phase 5) */
+
+.mc-bestiary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+}
+
+.mc-bestiary-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.mc-bestiary-row.unseen {
+  opacity: 0.5;
+}
+
+.mc-bestiary-icon {
+  font-size: 1.4rem;
+  width: 30px;
+  text-align: center;
+}
+
+.mc-bestiary-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-bestiary-info strong {
+  font-size: 0.9rem;
+}
+
+.mc-bestiary-info small {
+  color: var(--mc-dim);
+  font-size: 0.7rem;
+}
+
+.mc-bestiary-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.mc-bestiary-elem {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--mc-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.mc-bestiary-pers {
+  font-size: 0.65rem;
+  color: var(--mc-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.mc-bestiary-kills {
+  font-size: 0.65rem;
+  color: var(--mc-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-inv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mc-inv h3 {
+  width: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--mc-dim);
+}
+
+.mc-inv-empty {
+  color: var(--mc-dim);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.mc-inv-item {
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+}

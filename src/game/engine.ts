@@ -8,6 +8,7 @@ import { MONSTER_TYPES, spawnMonstersForMap, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkills, type Skill, type BuffStat } from './skills'
 import { derived, gainExp, emptyBuffs, respawn, type Character, type Buffs } from './character'
+import { rollDrops, ITEMS } from './items'
 
 export const PLAYER_SPEED = 3.6 // tiles per second
 export const PORTAL_HOLD = 0.4
@@ -110,6 +111,10 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
   g.portalTo = null
   g.portalCooldown = g.t + 1.2
   g.monsters = spawnMonstersForMap(id, g.nextId, g.t)
+  for (const m of g.monsters) {
+    const e = (g.char.bestiary[m.kind] ??= { seen: 0, kills: 0 })
+    e.seen++
+  }
 }
 
 export function setTarget(g: GameState, wx: number, wy: number): void {
@@ -276,6 +281,15 @@ function applyDamage(g: GameState, m: Monster, dmg: number, crit: boolean, steal
   m.hp -= dmg
   m.hitAt = g.t
   m.aggro = true
+  // assist AI: nearby kin pile on (pack/social species)
+  const t = MONSTER_TYPES[m.kind]
+  if (t.personality === 'assist') {
+    for (const kin of g.monsters) {
+      if (kin !== m && !kin.dead && kin.kind === m.kind) {
+        if (Math.hypot(kin.x - m.x, kin.y - m.y) < 4) kin.aggro = true
+      }
+    }
+  }
   addFloat(g, m.x, m.y, `${dmg}${crit ? '!' : ''}`, crit ? '#ffd76b' : '#ffffff')
   if (steal) {
     const bonus = Math.round(m.silver * 0.5)
@@ -296,6 +310,17 @@ function killMonster(g: GameState, m: Monster): void {
   const r = gainExp(g.char, m.exp, m.jobExp)
   addFloat(g, m.x, m.y, `+${m.exp} EXP`, '#8fdc6a')
   addFloat(g, m.x, m.y + 0.4, `+${silver} 🪙`, '#ffd76b')
+
+  // bestiary kill tracking
+  const entry = (g.char.bestiary[m.kind] ??= { seen: 0, kills: 0 })
+  entry.kills++
+
+  // drop table rolls
+  for (const itemId of rollDrops(m.kind)) {
+    g.char.inventory[itemId] = (g.char.inventory[itemId] ?? 0) + 1
+    addFloat(g, m.x, m.y - 0.4, `${ITEMS[itemId]?.icon ?? '?'} ${ITEMS[itemId]?.name ?? itemId}`, '#c9d8f4')
+  }
+
   if (r.baseLevels > 0 || r.jobLevels > 0) {
     g.toast = { text: `LEVEL UP! Base Lv ${g.char.baseLv} · Job Lv ${g.char.jobLv}`, t0: g.t }
   }

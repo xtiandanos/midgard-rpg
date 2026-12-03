@@ -1,4 +1,5 @@
 import { derived, allocateStat, expToNext, jobExpToNext, STAT_LABELS, type Character, type StatKey } from '../game/character'
+import { ITEMS } from '../game/items'
 import { CLASSES } from '../game/classes'
 
 // StatsPanel — the character sheet: dual EXP bars, stat allocation with
@@ -103,6 +104,20 @@ export default function StatsPanel({
             <span>Silver</span> 🪙 {hero.silver}
           </div>
         </div>
+      </div>
+
+      <div className="mc-inv">
+        <h3>Loot bag</h3>
+        {Object.keys(hero.inventory).length === 0 && <p className="mc-inv-empty">Nothing yet — go hunting.</p>}
+        {Object.entries(hero.inventory).map(([id, n]) => {
+          const item = ITEMS[id]
+          if (!item) return null
+          return (
+            <span key={id} className="mc-inv-item" title={`${item.name} — ${item.desc} (sell ${item.value}g)`}>
+              {item.icon} {item.name} ×{n}
+            </span>
+          )
+        })}
       </div>
     </div>
   )
