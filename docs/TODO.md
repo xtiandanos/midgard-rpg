@@ -4,13 +4,13 @@ Feature spec: [`FEATURES.md`](./FEATURES.md). Stack: React + Vite + TS, PWA,
 canvas world + HTML UI, pure-engine architecture (same pattern as our other
 games), local-first saves, Supabase later.
 
-## Phase 0 — Scaffold
-- [ ] Vite + React + TS project (port 5184), `vite-plugin-pwa` wired (manifest,
+## Phase 0 — Scaffold ✅
+- [x] Vite + React + TS project (port 5184), `vite-plugin-pwa` wired (manifest,
   icons, offline cache)
-- [ ] Architecture: `src/game/` pure engine modules + `src/ui/` React HUD
+- [x] Architecture: `src/game/` pure engine modules + `src/ui/` React HUD
   (mirror wild-stampede's proven split)
-- [ ] Docs reviewed; placeholder title screen
-- [ ] Build + `tsc` pass; git commit
+- [x] Placeholder title screen (+ PWA update/offline toasts)
+- [x] Build + `tsc` pass; git commit
 
 ## Phase 1 — Client shell
 - [ ] Responsive layout: portrait + landscape HUD shells, safe-area insets
