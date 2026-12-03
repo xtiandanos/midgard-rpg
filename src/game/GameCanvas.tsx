@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { advance, createGame, currentMap, setTarget, type GameState } from './engine'
 import { InputController } from './input'
+import { audio } from './audio'
 import { getMap } from './maps'
 import { MONSTER_TYPES } from './monsters'
 import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from './iso'
@@ -21,7 +22,7 @@ export default function GameCanvas({
   char: import('./character').Character
   onTravel: (mapName: string) => void
   onTravelDone: () => void
-  onNpc: (kind: 'shop' | 'smith' | 'healer' | 'trainer') => void
+  onNpc: (kind: 'shop' | 'smith' | 'healer' | 'trainer' | 'board') => void
 }) {
   const mountRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -103,6 +104,10 @@ export default function GameCanvas({
       }
 
       advance(g, raw)
+      if (g.sfx.length) {
+        for (const name of g.sfx) audio.play(name)
+        g.sfx.length = 0
+      }
 
       // portal lifecycle → travel overlay in React
       if (g.portalTo && !announcedPortal) {
@@ -467,6 +472,35 @@ function drawMonster(
       ctx.beginPath()
       ctx.arc(x - 3.5, y - 22 + hover, 1.8, 0, Math.PI * 2)
       ctx.arc(x + 3.5, y - 22 + hover, 1.8, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'giant': {
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.ellipse(x, y - 20 + bob * 0.3, 18, 20, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(x, y - 44 + bob * 0.3, 9, 0, Math.PI * 2)
+      ctx.fill()
+      // ice shoulders
+      ctx.fillStyle = '#c9e8ff'
+      ctx.beginPath()
+      ctx.arc(x - 16, y - 34, 5, 0, Math.PI * 2)
+      ctx.arc(x + 16, y - 34, 5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = body
+      ctx.lineWidth = 8
+      ctx.beginPath()
+      ctx.moveTo(x - 15, y - 26)
+      ctx.lineTo(x - 24, y - 6)
+      ctx.moveTo(x + 15, y - 26)
+      ctx.lineTo(x + 24, y - 6)
+      ctx.stroke()
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(x - 4, y - 46, 2, 0, Math.PI * 2)
+      ctx.arc(x + 4, y - 46, 2, 0, Math.PI * 2)
       ctx.fill()
       break
     }

@@ -3,7 +3,7 @@
 
 import type { Element } from './skills'
 
-export type MonsterShape = 'slug' | 'wolf' | 'orb' | 'wraith' | 'troll'
+export type MonsterShape = 'slug' | 'wolf' | 'orb' | 'wraith' | 'troll' | 'giant'
 
 export type Personality = 'passive' | 'aggressive' | 'assist'
 
@@ -117,6 +117,9 @@ export interface Monster {
   atk: number
   def: number
   radius: number
+  speed: number
+  enraged?: boolean
+  summoned?: boolean
 }
 
 export interface SpawnZone {
@@ -146,6 +149,18 @@ export const ZONES: Record<string, SpawnZone[]> = {
     { kind: 'acolyte', lv: 19, count: 4, cx: 25, cy: 25, r: 4 },
     { kind: 'bogtroll', lv: 18, count: 3, cx: 14, cy: 6, r: 4 },
     { kind: 'mossheart', lv: 22, count: 1, cx: 26, cy: 12, r: 2 },
+  ],
+  catacombs: [
+    { kind: 'draugr', lv: 22, count: 10, cx: 17, cy: 17, r: 8 },
+    { kind: 'acolyte', lv: 24, count: 8, cx: 6, cy: 28, r: 5 },
+    { kind: 'gravebloom', lv: 23, count: 6, cx: 28, cy: 6, r: 5 },
+    { kind: 'hauntking', lv: 26, count: 1, cx: 28, cy: 28, r: 2 },
+  ],
+  jotunhold: [
+    { kind: 'rimefang', lv: 28, count: 10, cx: 12, cy: 12, r: 8 },
+    { kind: 'jotun', lv: 30, count: 4, cx: 30, cy: 26, r: 6 },
+    { kind: 'bogtroll', lv: 28, count: 4, cx: 6, cy: 28, r: 4 },
+    { kind: 'fenrisbreaker', lv: 35, count: 1, cx: 20, cy: 6, r: 2 },
   ],
 }
 
@@ -181,6 +196,7 @@ export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: n
         kind: zone.kind,
         lv: zone.lv,
         radius: MONSTER_TYPES[zone.kind].radius,
+        speed: MONSTER_TYPES[zone.kind].speed,
         hp: st.maxHp,
         maxHp: st.maxHp,
         x,
@@ -200,6 +216,8 @@ export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: n
         silver: st.silver,
         atk: st.atk,
         def: st.def,
+        enraged: false,
+        summoned: false,
       })
     }
   }

@@ -966,3 +966,58 @@ body {
 .mc-trial-no {
   color: var(--mc-dim);
 }
+
+
+/* quests + settings (Phase 8/9) */
+
+.mc-quest {
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-accent);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mc-quest-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-quest-desc {
+  color: var(--mc-dim);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.mc-quest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mc-contracts-title {
+  margin: 4px 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--mc-dim);
+}
+
+.mc-io {
+  width: 100%;
+  min-height: 70px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--mc-text);
+  border: 1px solid var(--mc-line);
+  border-radius: 8px;
+  padding: 8px;
+  font-family: monospace;
+  font-size: 0.7rem;
+  resize: vertical;
+}

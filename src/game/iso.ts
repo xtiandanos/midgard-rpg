@@ -95,6 +95,24 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
       ctx.strokeRect(w * 0.3, h * 0.3, w * 0.4, h * 0.3)
       break
     }
+    case 'ice': {
+      diamond(ctx, w, h, '#9cc8e8', '#7aa8cc', '#8ab8da')
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(12, h / 2 - 2)
+      ctx.lineTo(w - 16, h / 2 - 4)
+      ctx.stroke()
+      break
+    }
+    case 'wall': {
+      diamond(ctx, w, h, '#2a3038', '#1a2028', '#20262e')
+      ctx.strokeStyle = 'rgba(10,14,18,0.8)'
+      ctx.lineWidth = 1
+      ctx.strokeRect(w * 0.22, h * 0.2, w * 0.26, h * 0.26)
+      ctx.strokeRect(w * 0.52, h * 0.48, w * 0.26, h * 0.26)
+      break
+    }
     case 'tree-base':
     case 'rock-base': {
       // ground under decorations is grass
@@ -107,7 +125,7 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
 
 export function getTileTextures(): TileTexCache {
   const cache: TileTexCache = new Map()
-  for (const kind of ['grass', 'path', 'water', 'stone', 'tree-base', 'rock-base']) {
+  for (const kind of ['grass', 'path', 'water', 'stone', 'ice', 'wall', 'tree-base', 'rock-base']) {
     cache.set(kind, [makeVariant(kind, 0), makeVariant(kind, 1), makeVariant(kind, 2)])
   }
   return cache

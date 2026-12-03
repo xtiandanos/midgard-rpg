@@ -9,6 +9,8 @@ import StatsPanel from './StatsPanel'
 import Bestiary from './Bestiary'
 import { ShopPanel, SmithPanel } from './TownPanels'
 import JobPanel from './JobPanel'
+import QuestPanel from './QuestPanel'
+import SettingsPanel from './SettingsPanel'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -25,7 +27,7 @@ export default function WorldScreen({
   const [travel, setTravel] = useState<string | null>(null)
   const [showSheet, setShowSheet] = useState(false)
   const [showBestiary, setShowBestiary] = useState(false)
-  const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | null>(null)
+  const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | 'board' | 'settings' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React
   const [, setHudTick] = useState(0)
@@ -96,6 +98,9 @@ export default function WorldScreen({
         <button className="mc-btn" onClick={() => setShowBestiary(true)} title="Bestiary">
           📖
         </button>
+        <button className="mc-btn mc-menu-btn" onClick={() => setNpc('settings')} title="Settings">
+          ⚙️
+        </button>
         {hero.statPoints > 0 && (
           <button className="mc-btn mc-points" onClick={() => setShowSheet(true)}>
             +{hero.statPoints} points
@@ -111,7 +116,11 @@ export default function WorldScreen({
           onTravel={(mapName) => setTravel(mapName)}
           onTravelDone={() => setTravel(null)}
           onNpc={(kind) => {
-            if (kind === 'healer') {
+            if (kind === 'board') {
+            setNpc('board')
+            return
+          }
+          if (kind === 'healer') {
               const d = derived(hero)
               hero.hp = d.maxHp
               hero.sp = d.maxSp
@@ -147,6 +156,10 @@ export default function WorldScreen({
         {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
+        {npc === 'board' && <QuestPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
+        {npc === 'settings' && (
+          <SettingsPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />
+        )}
         {notice && <div className="mc-notice">{notice}</div>}
       </div>
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
 import { createCharacter, loadHero, saveHero, type Character } from '../game/character'
+import { audio } from '../game/audio'
 
 type Phase = 'title' | 'select' | 'world'
 
@@ -63,6 +64,7 @@ export default function App() {
             <button
               className="mc-btn mc-start"
               onClick={() => {
+                audio.init()
                 setHero(savedHero)
                 setPhase('world')
               }}
@@ -94,6 +96,7 @@ export default function App() {
       {phase === 'select' && (
         <CharacterSelect
           onEnter={(name, classId) => {
+            audio.init()
             const c = createCharacter(name, classId)
             updateHero(c)
             setPhase('world')

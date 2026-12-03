@@ -4,11 +4,12 @@
 
 import { MAX_DELTA, TICK_RATE } from './config'
 import { getMap, isWalkable, type GameMap } from './maps'
-import { MONSTER_TYPES, spawnMonstersForMap, type Monster } from './monsters'
+import { MONSTER_TYPES, monsterStats, spawnMonstersForMap, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkillsFor, type Skill, type BuffStat } from './skills'
 import { derived, gainExp, emptyBuffs, respawn, type Character, type Buffs } from './character'
 import { rollDrops, ITEMS } from './items'
+import { STORY } from './quests'
 
 export const PLAYER_SPEED = 3.6 // tiles per second
 export const PORTAL_HOLD = 0.4
@@ -65,6 +66,8 @@ export interface GameState {
   portalCooldown: number
   kills: number
   toast: { text: string; t0: number } | null
+  sfx: string[]
+  bossFlags: Record<number, { enraged?: boolean; summoned?: boolean }>
 }
 
 export function createGame(char: Character): GameState {
@@ -89,6 +92,8 @@ export function createGame(char: Character): GameState {
     portalCooldown: 1,
     kills: 0,
     toast: null,
+    sfx: [],
+    bossFlags: {},
   }
   g.monsters = spawnMonstersForMap(g.mapId, g.nextId, g.t)
   return g
@@ -111,6 +116,7 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
   g.portalTo = null
   g.portalCooldown = g.t + 1.2
   g.monsters = spawnMonstersForMap(id, g.nextId, g.t)
+  g.bossFlags = {}
   for (const m of g.monsters) {
     const e = (g.char.bestiary[m.kind] ??= { seen: 0, kills: 0 })
     e.seen++
@@ -182,6 +188,7 @@ export function castSkill(g: GameState, slotIndex: number): string | null {
   const dist = Math.hypot(m.x - g.player.x, m.y - g.player.y)
   if (dist > skill.range) return 'Target too far'
 
+  g.sfx.push('cast')
   payCost(g, skill)
   const dur = castSpeed(g.char, skill.cast)
   if (dur <= 0.05) {
@@ -304,12 +311,25 @@ function killMonster(g: GameState, m: Monster): void {
   m.aggro = false
   m.respawnAt = g.t + 12
   g.kills++
+  g.sfx.push('kill')
+  g.sfx.push('coin')
   const buffs = activeBuffs(g)
   const silver = Math.max(1, Math.round(m.silver * buffs.silver))
   g.char.silver += silver
   const r = gainExp(g.char, m.exp, m.jobExp)
   addFloat(g, m.x, m.y, `+${m.exp} EXP`, '#8fdc6a')
   addFloat(g, m.x, m.y + 0.4, `+${silver} 🪙`, '#ffd76b')
+
+  // quest tracking: active contract + current story chapter
+  const q = g.char.quests
+  if (q.active && q.active.kind === m.kind && q.active.progress < q.active.count) {
+    q.active.progress++
+    addFloat(g, m.x, m.y - 0.4, `📜 ${q.active.progress}/${q.active.count}`, '#a8c8ff')
+  }
+  const chapter = STORY[q.chapter - 1]
+  if (chapter && chapter.type !== 'collect' && chapter.kind === m.kind) {
+    q.progress[chapter.id] = (q.progress[chapter.id] ?? 0) + 1
+  }
 
   // bestiary kill tracking
   const entry = (g.char.bestiary[m.kind] ??= { seen: 0, kills: 0 })
@@ -323,6 +343,7 @@ function killMonster(g: GameState, m: Monster): void {
 
   if (r.baseLevels > 0 || r.jobLevels > 0) {
     g.toast = { text: `LEVEL UP! Base Lv ${g.char.baseLv} · Job Lv ${g.char.jobLv}`, t0: g.t }
+    g.sfx.push('levelup')
   }
 }
 
@@ -334,6 +355,7 @@ export function usePotion(g: GameState): string | null {
   g.char.potions--
   const amount = Math.round(d.maxHp * 0.45)
   g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
+  g.sfx.push('potion')
   addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
   return null
 }
@@ -419,6 +441,7 @@ export function update(g: GameState, dt: number): void {
         p.moving = false
         if (g.attackCd <= 0) {
           g.attackCd = 1 / d.aspd
+          g.sfx.push('swing')
           basicAttack(g, m)
         }
       } else if (g.t - g.chaseAt > 0.3) {
@@ -441,6 +464,7 @@ export function update(g: GameState, dt: number): void {
       if (Math.hypot(portal.x - p.x, portal.y - p.y) < portal.r) {
         g.portalTo = { to: portal.to, spawn: portal.spawn }
         g.portalAt = g.t
+        g.sfx.push('portal')
         break
       }
     }
@@ -483,6 +507,56 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
 
     const distP = Math.hypot(g.player.x - m.x, g.player.y - m.y)
 
+    // MVP boss phases (Fenrisbreaker): summon adds at 75%, enrage at 50%
+    if (t.mvp && !g.bossFlags[m.id]) g.bossFlags[m.id] = {}
+    const flags = t.mvp ? g.bossFlags[m.id] : null
+    if (flags && m.kind === 'fenrisbreaker') {
+      if (!flags.summoned && m.hp < m.maxHp * 0.75) {
+        flags.summoned = true
+        const st = monsterStats('rimefang', 28)
+        for (let i = 0; i < 2; i++) {
+          g.monsters.push({
+            id: g.nextId.n++,
+            kind: 'rimefang',
+            lv: 28,
+            radius: MONSTER_TYPES.rimefang.radius,
+            speed: MONSTER_TYPES.rimefang.speed,
+            hp: st.maxHp,
+            maxHp: st.maxHp,
+            x: m.x + (i === 0 ? -2 : 2),
+            y: m.y + 1,
+            homeX: m.homeX,
+            homeY: m.homeY,
+            tx: m.x,
+            ty: m.y,
+            roamAt: 0,
+            aggro: true,
+            atkCd: 1,
+            hitAt: -99,
+            dead: false,
+            respawnAt: 0,
+            exp: st.exp,
+            jobExp: st.jobExp,
+            silver: st.silver,
+            atk: st.atk,
+            def: st.def,
+            enraged: false,
+            summoned: true,
+          })
+        }
+        g.sfx.push('roar')
+        addFloat(g, m.x, m.y, 'The pack answers!', '#c07adf')
+      }
+      if (!flags.enraged && m.hp < m.maxHp * 0.5) {
+        flags.enraged = true
+        m.enraged = true
+        m.atk = Math.round(m.atk * 1.25)
+        m.speed = MONSTER_TYPES[m.kind].speed * 1.4
+        g.sfx.push('roar')
+        addFloat(g, m.x, m.y, 'FENRISBREAKER ENRAGES!', '#ff7a6b')
+      }
+    }
+
     if (!playerAlive) m.aggro = false
 
     // leash: too far from home → give up and heal
@@ -502,24 +576,27 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
             addFloat(g, g.player.x, g.player.y, 'Dodge', '#c9d8f4')
           } else {
             g.char.hp -= res.dmg
+            g.sfx.push('hurt')
             addFloat(g, g.player.x, g.player.y, `-${res.dmg}`, '#ff7a6b')
             if (g.char.hp <= 0) {
               g.char.hp = 0
               g.char.dead = true
               g.targetMonster = null
               g.casting = null
+              g.sfx.push('death')
               for (const other of g.monsters) other.aggro = false
             }
           }
         }
       } else if (distP < 8) {
-        moveEntity(m, t.speed, dt)
+        moveEntity(m, m.speed, dt)
         m.tx = g.player.x
         m.ty = g.player.y
       } else {
         m.aggro = false
       }
     } else if (t.aggressive && distP < 4 && playerAlive) {
+      if (t.mvp && !m.aggro) g.sfx.push('boss')
       m.aggro = true
     } else {
       // roam around home

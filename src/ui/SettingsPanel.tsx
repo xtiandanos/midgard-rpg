@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react'
+import { audio } from '../game/audio'
+import { clearHero, loadHero, type Character } from '../game/character'
+
+const KEY = 'midgard-settings'
+
+interface Settings {
+  music: number
+  sfx: number
+  muted: boolean
+}
+
+function load(): Settings {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) {
+      const s = JSON.parse(raw)
+      return {
+        music: typeof s.music === 'number' ? s.music : 0.4,
+        sfx: typeof s.sfx === 'number' ? s.sfx : 0.6,
+        muted: !!s.muted,
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { music: 0.4, sfx: 0.6, muted: false }
+}
+
+// SettingsPanel — audio volumes, save export/import, wipe save.
+export default function SettingsPanel({
+  hero,
+  onUpdate,
+  onClose,
+}: {
+  hero: Character
+  onUpdate: (c: Character) => void
+  onClose: () => void
+}) {
+  const [settings, setSettings] = useState<Settings>(load)
+  const [io, setIo] = useState('')
+
+  useEffect(() => {
+    audio.setMusicVolume(settings.music)
+    audio.setSfxVolume(settings.sfx)
+    audio.setMuted(settings.muted)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(settings))
+    } catch {
+      // ignore
+    }
+  }, [settings])
+
+  const exportSave = () => {
+    setIo(JSON.stringify(hero))
+  }
+
+  const importSave = () => {
+    try {
+      const c = JSON.parse(io) as Character
+      if (!c.name || !c.classId) return
+      onUpdate(c)
+      setMsg('Save imported!')
+    } catch {
+      setMsg('Invalid save data.')
+    }
+  }
+
+  const [msg, setMsg] = useState('')
+
+  return (
+    <div className="mc-sheet">
+      <div className="mc-sheet-head">
+        <h2>⚙️ Settings</h2>
+        <button className="mc-btn mc-sheet-close" onClick={onClose}>
+          ✕
+        </button>
+      </div>
+      <label className="mc-slider">
+        <span>🎵 Music</span>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value={settings.music}
+          onChange={(e) => setSettings((s) => ({ ...s, music: +e.target.value }))}
+        />
+        <em>{Math.round(settings.music * 100)}%</em>
+      </label>
+      <label className="mc-slider">
+        <span>⚔️ Sound effects</span>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value={settings.sfx}
+          onChange={(e) => setSettings((s) => ({ ...s, sfx: +e.target.value }))}
+        />
+        <em>{Math.round(settings.sfx * 100)}%</em>
+      </label>
+      <label className="mc-check">
+        <input
+          type="checkbox"
+          checked={settings.muted}
+          onChange={(e) => setSettings((s) => ({ ...s, muted: e.target.checked }))}
+        />
+        <span>Mute everything</span>
+      </label>
+
+      <h3 className="mc-contracts-title">Save data</h3>
+      <div className="mc-quest-row">
+        <button
+          className="mc-btn"
+          onClick={() => {
+            const c = loadHero()
+            setIo(c ? JSON.stringify(c) : '')
+            setMsg('Save loaded into the box — copy it somewhere safe.')
+          }}
+        >
+          Export
+        </button>
+        <button className="mc-btn" onClick={importSave} disabled={!io.trim()}>
+          Import from box
+        </button>
+        <button
+          className="mc-btn mc-sell"
+          onClick={() => {
+            clearHero()
+            setMsg('Save wiped — reload the page for a new journey.')
+          }}
+        >
+          Wipe save
+        </button>
+      </div>
+      <textarea
+        className="mc-io"
+        placeholder="Save data appears here on export; paste a save and press Import."
+        value={io}
+        onChange={(e) => setIo(e.target.value)}
+      />
+      {msg && <p className="mc-shop-msg">{msg}</p>}
+    </div>
+  )
+}

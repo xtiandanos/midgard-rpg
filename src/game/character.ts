@@ -5,6 +5,7 @@ import { CLASSES } from './classes'
 import { EQUIPMENT, ITEMS, statKeyOf, type EquipInst, type EquipSlot, type EquipBonus } from './items'
 import type { BuffStat } from './skills'
 import { JOBS, type JobDef } from './jobs'
+import { emptyQuests } from './quests'
 
 export interface Stats {
   str: number
@@ -39,6 +40,7 @@ export interface Character {
   nextInst: number
   jobId: string
   jobTier: 0 | 1 | 2
+  quests: ReturnType<typeof emptyQuests>
 }
 
 export const MAX_BASE_LV = 50
@@ -84,6 +86,7 @@ export function createCharacter(name: string, classId: string): Character {
     nextInst: 1,
     jobId: classId,
     jobTier: 0,
+    quests: emptyQuests(),
   }
   const d = derived(c)
   c.hp = d.maxHp
@@ -257,6 +260,7 @@ export function loadHero(): Character | null {
     if (typeof c.nextInst !== 'number') c.nextInst = 1
     if (!c.jobId) c.jobId = c.classId
     if (c.jobTier == null) c.jobTier = 0
+    if (!c.quests || typeof c.quests.chapter !== 'number') c.quests = emptyQuests()
     return c
   } catch {
     return null

@@ -7,8 +7,10 @@ export const T_WATER = 2
 export const T_STONE = 3
 export const T_TREE = 4 // grass base + tree sprite, unwalkable
 export const T_ROCK = 5 // grass base + rock sprite, unwalkable
+export const T_ICE = 6 // pale ice floor (Jotunhold)
+export const T_WALL = 7 // dungeon wall, unwalkable
 
-const WALKABLE = new Set([T_GRASS, T_PATH, T_STONE])
+const WALKABLE = new Set([T_GRASS, T_PATH, T_STONE, T_ICE])
 
 export interface Decor {
   x: number
@@ -30,7 +32,7 @@ export interface Npc {
   x: number
   y: number
   name: string
-  kind: 'shop' | 'smith' | 'healer' | 'trainer'
+  kind: 'shop' | 'smith' | 'healer' | 'trainer' | 'board'
   color: string
 }
 
@@ -78,6 +80,8 @@ function makeBuilder(id: string, name: string, w: number, h: number): Builder {
       if (t === T_PATH) return 'path'
       if (t === T_WATER) return 'water'
       if (t === T_STONE) return 'stone'
+      if (t === T_ICE) return 'ice'
+      if (t === T_WALL) return 'wall'
       return 'grass'
     },
   }
@@ -169,6 +173,7 @@ function genMeadow(): GameMap {
     { x: 22.5, y: 33.5, name: 'Brom the Blacksmith', kind: 'smith', color: '#8a6d5c' },
     { x: 20.5, y: 31.5, name: 'Elder Sigrun', kind: 'healer', color: '#ffe08a' },
     { x: 24.5, y: 31.5, name: 'Runeseer Odinbrand', kind: 'trainer', color: '#a8c8ff' },
+    { x: 17.5, y: 35, name: 'Quest Board', kind: 'board', color: '#8a6d3c' },
   ]
 
   scatterTrees(b, 70, 100, [{ x: 20, y: 34 }, { x: 20, y: 20 }, { x: 32, y: 7 }])
@@ -193,9 +198,69 @@ function genGrove(): GameMap {
   scatterTrees(b, 110, 500, [{ x: 15, y: 26 }, { x: 15, y: 14 }])
   scatterRocks(b, 18, 800)
 
-  // portal south back to the meadow
+  // portals: south back to the meadow; east down into the catacombs
   map.portals.push({ x: 15, y: 28, r: 1.6, label: 'To Meadows of Vigrid', to: 'meadow', spawn: { x: 20.5, y: 5 } })
+  map.portals.push({ x: 28, y: 14, r: 1.6, label: 'Enter the Catacombs', to: 'catacombs', spawn: { x: 17, y: 8 } })
 
+  return map
+}
+
+// --- Draugr Catacombs: dungeon (Lv 22–26), stone rooms carved from rock
+function genCatacombs(): GameMap {
+  const b = makeBuilder('catacombs', 'Draugr Catacombs', 36, 36)
+  const { map } = b
+
+  // solid rock, carve rooms + corridors
+  for (let i = 0; i < map.w * map.h; i++) map.tiles[i] = T_WALL
+  const rooms: [number, number][] = [
+    [6, 6],
+    [17, 6],
+    [28, 6],
+    [6, 17],
+    [17, 17],
+    [28, 17],
+    [6, 28],
+    [17, 28],
+    [28, 28],
+  ]
+  for (const [cx, cy] of rooms) {
+    for (let x = cx - 3; x <= cx + 3; x++) {
+      for (let y = cy - 3; y <= cy + 3; y++) b.set(x, y, T_STONE)
+    }
+  }
+  for (let i = 0; i < rooms.length - 1; i++) {
+    const [ax, ay] = rooms[i]
+    const [bx, by] = rooms[i + 1]
+    path(b, ax, ay, bx, by, 1)
+  }
+  path(b, 17, 6, 17, 28, 1)
+  path(b, 6, 17, 28, 17, 1)
+
+  map.spawn = { x: 17, y: 6 }
+  map.portals.push({ x: 17, y: 3, r: 1.5, label: 'To Ashen Pines', to: 'grove', spawn: { x: 26, y: 14 } })
+  map.portals.push({ x: 28, y: 29, r: 1.5, label: 'Deeper: Jotunhold', to: 'jotunhold', spawn: { x: 20, y: 34 } })
+
+  scatterRocks(b, 24, 900)
+  return map
+}
+
+// --- Jotunhold: endgame ice hall (Lv 28–35), home of Fenrisbreaker
+function genJotunhold(): GameMap {
+  const b = makeBuilder('jotunhold', 'Jotunhold', 40, 40)
+  const { map } = b
+
+  for (let x = 0; x < map.w; x++) {
+    for (let y = 0; y < map.h; y++) {
+      const edge = x < 2 || y < 2 || x > map.w - 3 || y > map.h - 3
+      b.set(x, y, edge ? T_WALL : rnd(x * 13 + y * 7) > 0.75 ? T_STONE : T_ICE)
+    }
+  }
+
+  path(b, 20, 4, 20, 34, 3)
+  path(b, 6, 20, 34, 20, 3)
+  map.spawn = { x: 20, y: 34 }
+
+  scatterRocks(b, 20, 1200)
   return map
 }
 
@@ -204,7 +269,14 @@ const cache = new Map<string, GameMap>()
 export function getMap(id: string): GameMap {
   let m = cache.get(id)
   if (!m) {
-    m = id === 'grove' ? genGrove() : genMeadow()
+    m =
+      id === 'grove'
+        ? genGrove()
+        : id === 'catacombs'
+          ? genCatacombs()
+          : id === 'jotunhold'
+            ? genJotunhold()
+            : genMeadow()
     cache.set(id, m)
   }
   return m
