@@ -117,9 +117,8 @@ export default function SettingsPanel({
         <button
           className="mc-btn"
           onClick={() => {
-            const c = loadHero()
-            setIo(c ? JSON.stringify(c) : '')
-            setMsg('Save loaded into the box — copy it somewhere safe.')
+            setIo(JSON.stringify(hero))
+            setMsg('Save exported into the box — copy it somewhere safe.')
           }}
         >
           Export
