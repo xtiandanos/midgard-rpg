@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
-import { castSkill, usePotion, respawnPlayer, addFloat } from '../game/engine'
+import { castSkill, usePotion, respawnPlayer, addFloat, setTarget } from '../game/engine'
 import { derived, useInventoryItem, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
 import { CLASSES } from '../game/classes'
@@ -111,6 +111,19 @@ export default function WorldScreen({
         </div>
         <button className="mc-btn" onClick={() => setShowBestiary(true)} title="Bestiary">
           📖
+        </button>
+        <button
+          className="mc-btn"
+          title="Movement self-test: walks your hero 3 tiles east"
+          onClick={() => {
+            const g = gameRef.current
+            if (!g) return
+            setTarget(g, g.player.x + 3, g.player.y)
+            setNotice('Walk test: your hero should now walk right. Watch the x= number increase.')
+            setTimeout(() => setNotice(null), 3000)
+          }}
+        >
+          🧪 Walk test
         </button>
         <button className="mc-btn mc-menu-btn" onClick={() => setNpc('settings')} title="Settings">
           ⚙️

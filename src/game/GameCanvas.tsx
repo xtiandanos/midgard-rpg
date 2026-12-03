@@ -367,9 +367,11 @@ export function render(
   }
 
   // 4.5) engine diagnostic readout (top-left, temporary)
-  ctx.font = '11px monospace'
+  ctx.font = 'bold 14px monospace'
   ctx.textAlign = 'left'
-  ctx.fillStyle = 'rgba(200,230,255,0.85)'
+  ctx.fillStyle = 'rgba(168,200,255,1)'
+  ctx.strokeStyle = 'rgba(5,10,18,0.9)'
+  ctx.lineWidth = 4
   let over = '?'
   try {
     const r = canvas.getBoundingClientRect()
