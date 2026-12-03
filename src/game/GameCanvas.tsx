@@ -772,6 +772,102 @@ function drawDecor(
   ctx.ellipse(x + 5, y + 2.5, 15, 5.5, 0, 0, Math.PI * 2)
   ctx.fill()
 
+  if (d.kind === 'brazier') {
+    // standing brazier with a flickering flame + light glow
+    ctx.fillStyle = '#3a424c'
+    ctx.beginPath()
+    ctx.roundRect(x - 2.4, y - 10, 4.8, 10, 1.5)
+    ctx.fill()
+    ctx.fillStyle = '#4a5460'
+    ctx.beginPath()
+    ctx.ellipse(x, y - 10, 6.5, 2.6, 0, 0, Math.PI * 2)
+    ctx.fill()
+    const flick = Math.sin(time * 11 + d.seed) * 0.3 + Math.sin(time * 17 + d.seed * 2) * 0.2
+    paintAura(ctx, x, y - 16, 26 + flick * 8, '#ff9a4a', 0.3 + flick * 0.15)
+    for (let i = 0; i < 4; i++) {
+      const fAge = ((time * 2.4 + i * 0.25 + d.seed) % 1)
+      const fx = x + Math.sin(time * 9 + i * 2.4) * 3 * fAge
+      const fy = y - 12 - fAge * 14
+      ctx.globalAlpha = (1 - fAge) * 0.9
+      ctx.fillStyle = i % 2 === 0 ? '#ff9a4a' : '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(fx, fy, (3.2 - i * 0.5) * (1 - fAge * 0.5), 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    return
+  }
+  if (d.kind === 'bones') {
+    // bone pile: skull + crossed bones
+    ctx.fillStyle = '#dfe4d4'
+    ctx.beginPath()
+    ctx.arc(x, y - 3, 4.4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#1d2126'
+    ctx.beginPath()
+    ctx.arc(x - 1.6, y - 4, 1, 0, Math.PI * 2)
+    ctx.arc(x + 1.6, y - 4, 1, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#c9cec0'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(x - 9, y - 1)
+    ctx.lineTo(x + 2, y + 2)
+    ctx.moveTo(x + 9, y - 1)
+    ctx.lineTo(x - 2, y + 2)
+    ctx.stroke()
+    // small bone ends
+    ctx.fillStyle = '#c9cec0'
+    for (const [bx, by] of [[-9, -2], [2, 1], [9, -2], [-2, 1]]) {
+      ctx.beginPath()
+      ctx.arc(bx + x, by + y - 1, 1.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    return
+  }
+  if (d.kind === 'crystal') {
+    // glowing ice crystal cluster
+    const h = 14 + (d.seed % 5) * 3
+    const glow = 0.3 + Math.sin(time * 2.4 + d.seed) * 0.12
+    paintAura(ctx, x, y - h * 0.5, h * 1.6, '#9fd8ff', glow)
+    for (let i = 0; i < 3; i++) {
+      const cx = x + (i - 1) * 5
+      const ch = h * (i === 1 ? 1 : 0.6)
+      ctx.fillStyle = i === 1 ? '#c9ecff' : '#9fd8ff'
+      ctx.beginPath()
+      ctx.moveTo(cx, y - ch)
+      ctx.lineTo(cx + 4, y - 2)
+      ctx.lineTo(cx, y + 2)
+      ctx.lineTo(cx - 4, y - 2)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'
+      ctx.beginPath()
+      ctx.moveTo(cx, y - ch)
+      ctx.lineTo(cx + 4, y - 2)
+      ctx.lineTo(cx, y - 2)
+      ctx.closePath()
+      ctx.fill()
+    }
+    return
+  }
+  if (d.kind === 'rubble') {
+    // rubble lump cluster
+    for (let i = 0; i < 3; i++) {
+      const rx = x + (i - 1) * 5 + (r(1) - 0.5) * 4
+      const ry = y + (i % 2) * 3 - 2
+      const rs = 3.4 - i * 0.6
+      ctx.fillStyle = i === 0 ? '#565c66' : '#6b7883'
+      ctx.beginPath()
+      ctx.arc(rx, ry, rs, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'
+      ctx.beginPath()
+      ctx.arc(rx - 1, ry - rs * 0.4, rs * 0.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    return
+  }
   if (d.kind === 'tree') {
     const h = 26 + r(1) * 14
     // trunk shading

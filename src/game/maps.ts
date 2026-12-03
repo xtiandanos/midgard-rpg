@@ -15,7 +15,7 @@ const WALKABLE = new Set([T_GRASS, T_PATH, T_STONE, T_ICE])
 export interface Decor {
   x: number
   y: number
-  kind: 'tree' | 'rock'
+  kind: 'tree' | 'rock' | 'bones' | 'brazier' | 'crystal' | 'rubble'
   seed: number
 }
 
@@ -141,6 +141,30 @@ function scatterRocks(b: Builder, count: number, seed: number): void {
   }
 }
 
+// generic decor scatter for dungeon floors (stone/ice)
+function scatterDecor(
+  b: Builder,
+  count: number,
+  seed: number,
+  kinds: Decor['kind'][],
+  allowed: number[],
+  awayFrom: { x: number; y: number }[] = [],
+): void {
+  const { map } = b
+  let placed = 0
+  let i = 0
+  while (placed < count && i < count * 30) {
+    i++
+    const x = Math.floor(rnd(i + seed) * map.w)
+    const y = Math.floor(rnd(i + seed + 77) * map.h)
+    if (!allowed.includes(map.tiles[y * map.w + x])) continue
+    if (awayFrom.some((s) => Math.hypot(s.x - x, s.y - y) < 3)) continue
+    const kind = kinds[Math.floor(rnd(i * 3 + seed) * kinds.length)]
+    map.decor.push({ x, y, kind, seed: i + seed })
+    placed++
+  }
+}
+
 // --- Meadows of Vigrid: starter field (Lv 1–15), lvl-1 village-adjacent
 function genMeadow(): GameMap {
   const b = makeBuilder('meadow', 'Meadows of Vigrid', 40, 40)
@@ -240,7 +264,11 @@ function genCatacombs(): GameMap {
   map.portals.push({ x: 17, y: 3, r: 1.5, label: 'To Ashen Pines', to: 'grove', spawn: { x: 26, y: 14 } })
   map.portals.push({ x: 28, y: 29, r: 1.5, label: 'Deeper: Jotunhold', to: 'jotunhold', spawn: { x: 20, y: 34 } })
 
-  scatterRocks(b, 24, 900)
+  // dungeon dressing: bone piles, rubble, and lit braziers in room centers
+  scatterDecor(b, 14, 900, ['bones', 'rubble'], [T_STONE])
+  for (const [cx, cy] of [[17, 6], [6, 6], [28, 6], [6, 17], [6, 28], [17, 28]]) {
+    map.decor.push({ x: cx, y: cy - 2, kind: 'brazier', seed: cx + cy })
+  }
   return map
 }
 
@@ -260,7 +288,8 @@ function genJotunhold(): GameMap {
   path(b, 6, 20, 34, 20, 3)
   map.spawn = { x: 20, y: 34 }
 
-  scatterRocks(b, 20, 1200)
+  // frozen dressing: glowing ice crystals, snow mounds, frozen bones
+  scatterDecor(b, 16, 1200, ['crystal', 'rubble', 'bones'], [T_ICE, T_STONE], [{ x: 20, y: 34 }])
   return map
 }
 
