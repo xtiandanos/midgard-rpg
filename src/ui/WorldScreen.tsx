@@ -15,7 +15,7 @@ import SettingsPanel from './SettingsPanel'
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
 export default function WorldScreen({
-  hero,
+  hero: heroProp,
   onUpdate,
   onExit,
 }: {
@@ -50,6 +50,9 @@ export default function WorldScreen({
     return () => clearInterval(t)
   }, [])
 
+  // the ENGINE's character is the source of truth — panels must mutate it,
+  // not React copies, or purchases/equips never reach the game
+  const hero = gameRef.current?.char ?? heroProp
   const cls = CLASSES.find((c) => c.id === hero.classId) ?? CLASSES[0]
   const d = derived(hero)
   const hpPct = Math.max(0, Math.min(100, (hero.hp / d.maxHp) * 100))

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { advance, createGame, currentMap, respawnPlayer, setTarget, type GameState } from './engine'
+import { advance, castSkill, createGame, currentMap, respawnPlayer, setTarget, addFloat, type GameState } from './engine'
 import { InputController } from './input'
 import { audio } from './audio'
 import { getMap } from './maps'
@@ -63,6 +63,15 @@ export default function GameCanvas({
       const k = e.key.toLowerCase()
       if (k === 'r' && gameRef.current?.char.dead) {
         respawnPlayer(gameRef.current)
+        return
+      }
+      const num = parseInt(k, 10)
+      if (num >= 1 && num <= 8) {
+        const g = gameRef.current
+        if (g) {
+          const err = castSkill(g, num - 1)
+          if (err) addFloat(g, g.player.x, g.player.y, err, '#ff7a6b')
+        }
         return
       }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
