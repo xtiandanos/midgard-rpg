@@ -6,7 +6,7 @@ import { MAX_DELTA, TICK_RATE } from './config'
 import { getMap, isWalkable, type GameMap } from './maps'
 import { MONSTER_TYPES, spawnMonstersForMap, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
-import { getSkills, type Skill, type BuffStat } from './skills'
+import { getSkillsFor, type Skill, type BuffStat } from './skills'
 import { derived, gainExp, emptyBuffs, respawn, type Character, type Buffs } from './character'
 import { rollDrops, ITEMS } from './items'
 
@@ -162,7 +162,7 @@ function castSpeed(char: Character, cast: number): number {
 // ---------------------------------------------------------------- player actions
 
 export function castSkill(g: GameState, slotIndex: number): string | null {
-  const skills = getSkills(g.char.classId, g.char.jobLv)
+  const skills = getSkillsFor(g.char)
   const skill: Skill | undefined = skills[slotIndex]
   if (!skill || g.char.dead) return 'You cannot act.'
   if ((g.cooldowns[skill.id] ?? 0) > g.t) return `${skill.name} is on cooldown`
@@ -398,7 +398,7 @@ export function update(g: GameState, dt: number): void {
   if (alive && g.casting) {
     // movement already cancelled casting
     if (g.t >= g.casting.endAt) {
-      const skills = getSkills(g.char.classId, g.char.jobLv)
+      const skills = getSkillsFor(g.char)
       const skill = skills.find((s) => s.id === g.casting!.skillId)
       const m = g.casting.targetId != null ? g.monsters.find((x) => x.id === g.casting!.targetId) ?? null : null
       g.casting = null

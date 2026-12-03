@@ -82,3 +82,85 @@ export function elemMult(att: Element, def: Element): number {
   if (COUNTER[att] === def) return 1.5
   return 1
 }
+
+// ---------------------------------------------------------------- job skills
+// Unlocked on job change (jobReq 0); these stack on top of the starter tree.
+
+export const JOB_SKILLS: Record<string, Skill[]> = {
+  berserker: [
+    { id: 'berserkers-rage', name: "Berserker's Rage", glyph: '🔥', jobReq: 0, sp: 20, cast: 0, cd: 25, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'atk', pct: 40, dur: 12 }, desc: '+40% ATK for 12s' },
+  ],
+  shieldwall: [
+    { id: 'bulwark-aegis', name: 'Bulwark Aegis', glyph: '⛨', jobReq: 0, sp: 22, cast: 0, cd: 30, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'def', pct: 80, dur: 15 }, desc: '+80% DEF for 15s' },
+  ],
+  ranger: [
+    { id: 'split-volley', name: 'Split Volley', glyph: '🎯', jobReq: 0, sp: 18, cast: 0.3, cd: 8, range: 4.5, element: 'neutral', kind: 'attack', power: 180, targets: 3, desc: '180% ATK to 3 enemies' },
+  ],
+  hawkeye: [
+    { id: 'deadeye', name: 'Deadeye', glyph: '👁‍🗨', jobReq: 0, sp: 24, cast: 0.5, cd: 12, range: 5.5, element: 'neutral', kind: 'attack', power: 400, desc: '400% ATK, +35% crit chance' },
+  ],
+  pyromancer: [
+    { id: 'meteor', name: 'Meteor', glyph: '☄️', jobReq: 0, sp: 30, cast: 0.9, cd: 12, range: 4.5, element: 'fire', kind: 'aoe', power: 260, radius: 2.2, desc: 'Call a meteor, 260% MATK' },
+  ],
+  stormcaller: [
+    { id: 'thunderstorm', name: 'Thunderstorm', glyph: '🌩', jobReq: 0, sp: 28, cast: 0.8, cd: 11, range: 4.5, element: 'wind', kind: 'aoe', power: 220, radius: 2.5, desc: 'Storm over an area, 220% MATK' },
+  ],
+  lightweaver: [
+    { id: 'dawns-mercy', name: "Dawn's Mercy", glyph: '🌅', jobReq: 0, sp: 26, cast: 0.7, cd: 8, range: 0, element: 'holy', kind: 'heal', power: 45, desc: 'Heal 45% of max HP' },
+  ],
+  spiritweaver: [
+    { id: 'gray-pact', name: 'Gray Pact', glyph: '🕸', jobReq: 0, sp: 20, cast: 0, cd: 24, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'matk', pct: 35, dur: 15 }, desc: '+35% MATK for 15s' },
+  ],
+  forgemaster: [
+    { id: 'molten-strike', name: 'Molten Strike', glyph: '🌋', jobReq: 0, sp: 18, cast: 0.2, cd: 7, range: 1.8, element: 'fire', kind: 'attack', power: 280, desc: '280% ATK, ignores 30% DEF' },
+  ],
+  'gilded-baron': [
+    { id: 'golden-judgment', name: 'Golden Judgment', glyph: '👑', jobReq: 0, sp: 25, cast: 0.4, cd: 12, range: 4, element: 'holy', kind: 'attack', power: 350, silverCost: 20, desc: '350% ATK, costs 20 silver' },
+  ],
+  nightblade: [
+    { id: 'death-mark', name: 'Death Mark', glyph: '💀', jobReq: 0, sp: 20, cast: 0, cd: 9, range: 1.7, element: 'shadow', kind: 'attack', power: 380, desc: '380% ATK, +30% crit chance' },
+  ],
+  shadowdancer: [
+    { id: 'shadow-flourish', name: 'Shadow Flourish', glyph: '🎬', jobReq: 0, sp: 18, cast: 0, cd: 8, range: 1.8, element: 'shadow', kind: 'attack', power: 250, targets: 2, desc: '250% ATK to 2 enemies' },
+  ],
+  jarl: [
+    { id: 'jarls-warcry', name: "Jarl's Warcry", glyph: '📣', jobReq: 0, sp: 30, cast: 0, cd: 35, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'atk', pct: 60, dur: 15 }, desc: '+60% ATK for 15s' },
+  ],
+  bulwark: [
+    { id: 'impenetrable', name: 'Impenetrable', glyph: '🧱', jobReq: 0, sp: 28, cast: 0.3, cd: 12, range: 1.8, element: 'neutral', kind: 'attack', power: 300, desc: 'Counter-slam, 300% ATK' },
+  ],
+  pathstrider: [
+    { id: 'hunters-barrage', name: "Hunter's Barrage", glyph: '🏹', jobReq: 0, sp: 26, cast: 0.4, cd: 10, range: 5, element: 'neutral', kind: 'attack', power: 160, targets: 5, desc: '160% ATK to 5 enemies' },
+  ],
+  skypiercer: [
+    { id: 'sky-pierce', name: 'Sky Pierce', glyph: '☄', jobReq: 0, sp: 30, cast: 0.7, cd: 14, range: 6, element: 'wind', kind: 'attack', power: 550, desc: '550% ATK, ignores 60% DEF' },
+  ],
+  inferno: [
+    { id: 'inferno-ring', name: 'Inferno Ring', glyph: '🔥', jobReq: 0, sp: 34, cast: 1, cd: 14, range: 4.5, element: 'fire', kind: 'aoe', power: 320, radius: 2.6, desc: '320% MATK in a huge ring' },
+  ],
+  thunderhand: [
+    { id: 'storm-crown', name: 'Storm Crown', glyph: '⚡', jobReq: 0, sp: 32, cast: 0.9, cd: 13, range: 4.5, element: 'wind', kind: 'aoe', power: 300, radius: 2.5, desc: '300% MATK storm' },
+  ],
+  dawnbringer: [
+    { id: 'sunlight-surge', name: 'Sunlight Surge', glyph: '☀️', jobReq: 0, sp: 30, cast: 0.8, cd: 10, range: 0, element: 'holy', kind: 'heal', power: 70, desc: 'Heal 70% of max HP' },
+  ],
+  grayseer: [
+    { id: 'seidr-mastery', name: 'Seiðr Mastery', glyph: '🔮', jobReq: 0, sp: 26, cast: 0, cd: 30, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'matk', pct: 50, dur: 20 }, desc: '+50% MATK for 20s' },
+  ],
+  runesmith: [
+    { id: 'rune-blow', name: 'Rune Blow', glyph: 'ᚱ', jobReq: 0, sp: 24, cast: 0.3, cd: 9, range: 1.8, element: 'neutral', kind: 'attack', power: 380, desc: '380% ATK, ignores 50% DEF' },
+  ],
+  reaper: [
+    { id: 'reapers-curve', name: "Reaper's Curve", glyph: '⚰️', jobReq: 0, sp: 30, cast: 0, cd: 11, range: 1.8, element: 'shadow', kind: 'attack', power: 500, desc: '500% ATK, +40% crit chance' },
+  ],
+  voiddancer: [
+    { id: 'void-flourish', name: 'Void Flourish', glyph: '🌌', jobReq: 0, sp: 26, cast: 0, cd: 9, range: 1.9, element: 'shadow', kind: 'attack', power: 320, targets: 3, desc: '320% ATK to 3 enemies' },
+  ],
+}
+
+// Unified skill list: starter tree + current job's signature skills.
+export function getSkillsFor(char: { classId: string; jobId: string; jobLv: number }): Skill[] {
+  const base = SKILL_TREES[char.classId] ?? []
+  const job = JOB_SKILLS[char.jobId] ?? []
+  return [...base, ...job].filter((s) => s.jobReq <= char.jobLv)
+}

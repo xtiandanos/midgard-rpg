@@ -4,6 +4,7 @@
 import { CLASSES } from './classes'
 import { EQUIPMENT, ITEMS, statKeyOf, type EquipInst, type EquipSlot, type EquipBonus } from './items'
 import type { BuffStat } from './skills'
+import { JOBS, type JobDef } from './jobs'
 
 export interface Stats {
   str: number
@@ -36,6 +37,8 @@ export interface Character {
   equipBag: EquipInst[]
   equipment: Partial<Record<EquipSlot, EquipInst>>
   nextInst: number
+  jobId: string
+  jobTier: 0 | 1 | 2
 }
 
 export const MAX_BASE_LV = 50
@@ -79,6 +82,8 @@ export function createCharacter(name: string, classId: string): Character {
     equipBag: [],
     equipment: {},
     nextInst: 1,
+    jobId: classId,
+    jobTier: 0,
   }
   const d = derived(c)
   c.hp = d.maxHp
@@ -155,12 +160,13 @@ export function derived(c: Character): Derived {
     }
   }
   const tank = c.classId === 'vanguard' ? 1.15 : 1
+  const job = JOBS[c.jobId]
   return {
-    maxHp: Math.round((60 + (c.baseLv - 1) * 14 + eff.vit * 7 + gearHp) * tank),
+    maxHp: Math.round((60 + (c.baseLv - 1) * 14 + eff.vit * 7 + gearHp) * tank * (1 + (job?.hpPct ?? 0))),
     maxSp: 20 + (c.baseLv - 1) * 5 + eff.int * 3,
-    atk: Math.round(6 + eff.str * 2 + c.baseLv + gearAtk),
-    matk: Math.round(6 + eff.int * 2.2 + c.baseLv + gearMatk),
-    def: Math.round(eff.vit * 0.8 + gearDef),
+    atk: Math.round((6 + eff.str * 2 + c.baseLv + gearAtk) * (1 + (job?.atkPct ?? 0))),
+    matk: Math.round((6 + eff.int * 2.2 + c.baseLv + gearMatk) * (1 + (job?.matkPct ?? 0))),
+    def: Math.round((eff.vit * 0.8 + gearDef) * (1 + (job?.defPct ?? 0))),
     aspd: Math.min(2.4, (0.55 + eff.agi * 0.022) * gearAspd),
     crit: Math.round((1 + eff.luk * 0.3) * 10) / 10,
     flee: Math.round(5 + eff.agi * 0.6),
@@ -249,6 +255,8 @@ export function loadHero(): Character | null {
     if (!c.equipBag) c.equipBag = []
     if (!c.equipment) c.equipment = {}
     if (typeof c.nextInst !== 'number') c.nextInst = 1
+    if (!c.jobId) c.jobId = c.classId
+    if (c.jobTier == null) c.jobTier = 0
     return c
   } catch {
     return null
@@ -390,4 +398,73 @@ export function useInventoryItem(
     return { buff: item.buff }
   }
   return null
+}
+
+// ---------------------------------------------------------------- job changes
+
+export const TIER1_JOB_LV = 40
+export const TIER2_JOB_LV = 50
+
+export interface JobChangeCheck {
+  ok: boolean
+  msg: string
+  trialKills: number
+  trialCount: number
+  jobLvReq: number
+}
+
+export function checkJobChange(c: Character, jobId: string): JobChangeCheck {
+  const job: JobDef | undefined = JOBS[jobId]
+  if (!job) return { ok: false, msg: 'Unknown job', trialKills: 0, trialCount: 0, jobLvReq: 0 }
+  if (c.jobTier === 0 && job.tier !== 1) {
+    return { ok: false, msg: 'Take a Tier-1 job first', trialKills: 0, trialCount: 0, jobLvReq: 0 }
+  }
+  if (c.jobTier === 1 && job.tier !== 2) {
+    return { ok: false, msg: 'Already a Tier-1 job', trialKills: 0, trialCount: 0, jobLvReq: 0 }
+  }
+  if (c.jobTier >= 2) {
+    return { ok: false, msg: 'You have reached your final form', trialKills: 0, trialCount: 0, jobLvReq: 0 }
+  }
+  if (job.from !== (job.tier === 1 ? c.classId : c.jobId)) {
+    return { ok: false, msg: 'Wrong path for your class', trialKills: 0, trialCount: 0, jobLvReq: 0 }
+  }
+  const lvReq = job.tier === 1 ? TIER1_JOB_LV : TIER2_JOB_LV
+  const trialKills = c.bestiary[job.trial.kind]?.kills ?? 0
+  if (c.jobLv < lvReq) {
+    return {
+      ok: false,
+      msg: `Requires Job Lv ${lvReq}`,
+      trialKills,
+      trialCount: job.trial.count,
+      jobLvReq: lvReq,
+    }
+  }
+  if (trialKills < job.trial.count) {
+    const target = job.trial.kind
+    return {
+      ok: false,
+      msg: `Trial: hunt ${job.trial.count} of them`,
+      trialKills,
+      trialCount: job.trial.count,
+      jobLvReq: lvReq,
+    }
+  }
+  return { ok: true, msg: 'The runes approve.', trialKills, trialCount: job.trial.count, jobLvReq: lvReq }
+}
+
+// Change into the new job: stat bonuses are permanent, job skills unlock.
+export function changeJob(c: Character, jobId: string): JobChangeCheck {
+  const check = checkJobChange(c, jobId)
+  if (!check.ok) return check
+  const job = JOBS[jobId]!
+  for (const [k, v] of Object.entries(job.statBonus)) {
+    const sk = k as StatKey
+    c.stats[sk] += v ?? 0
+  }
+  c.jobId = jobId
+  c.jobTier = job.tier
+  const d = derived(c)
+  c.hp = d.maxHp
+  c.sp = d.maxSp
+  return { ...check, msg: `You are now ${job.name}!` }
 }

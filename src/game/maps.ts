@@ -30,7 +30,7 @@ export interface Npc {
   x: number
   y: number
   name: string
-  kind: 'shop' | 'smith' | 'healer'
+  kind: 'shop' | 'smith' | 'healer' | 'trainer'
   color: string
 }
 
@@ -168,6 +168,7 @@ function genMeadow(): GameMap {
     { x: 18.5, y: 33.5, name: 'Sigrid the Merchant', kind: 'shop', color: '#c9a86a' },
     { x: 22.5, y: 33.5, name: 'Brom the Blacksmith', kind: 'smith', color: '#8a6d5c' },
     { x: 20.5, y: 31.5, name: 'Elder Sigrun', kind: 'healer', color: '#ffe08a' },
+    { x: 24.5, y: 31.5, name: 'Runeseer Odinbrand', kind: 'trainer', color: '#a8c8ff' },
   ]
 
   scatterTrees(b, 70, 100, [{ x: 20, y: 34 }, { x: 20, y: 20 }, { x: 32, y: 7 }])

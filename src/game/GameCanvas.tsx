@@ -21,7 +21,7 @@ export default function GameCanvas({
   char: import('./character').Character
   onTravel: (mapName: string) => void
   onTravelDone: () => void
-  onNpc: (kind: 'shop' | 'smith' | 'healer') => void
+  onNpc: (kind: 'shop' | 'smith' | 'healer' | 'trainer') => void
 }) {
   const mountRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -571,10 +571,32 @@ function drawPlayer(
   ctx.stroke()
 
   const bob = step * 2
+  const tier = g.char.jobTier
+  // Tier 1+: cape; Tier 2: golden aura + trim
+  if (tier >= 2) {
+    ctx.fillStyle = 'rgba(232,200,119,0.18)'
+    ctx.beginPath()
+    ctx.arc(x, y - 16 + bob, 22 + Math.sin(g.t * 3) * 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  if (tier >= 1) {
+    ctx.fillStyle = 'rgba(120,90,40,0.9)'
+    ctx.beginPath()
+    ctx.roundRect(x - 9, y - 18 + bob, 18, 6, 3)
+    ctx.fill()
+  }
   ctx.fillStyle = classColor
   ctx.beginPath()
   ctx.roundRect(x - 7, y - 26 + bob, 14, 20, 6)
   ctx.fill()
+  if (tier >= 1) {
+    ctx.strokeStyle = '#ffd76b'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(x - 7, y - 24 + bob)
+    ctx.lineTo(x + 7, y - 24 + bob)
+    ctx.stroke()
+  }
   ctx.fillStyle = '#e8cba0'
   ctx.beginPath()
   ctx.arc(x, y - 30 + bob, 6.5, 0, Math.PI * 2)
@@ -583,6 +605,14 @@ function drawPlayer(
   ctx.beginPath()
   ctx.arc(x, y - 32 + bob, 6.5, Math.PI, Math.PI * 2)
   ctx.fill()
+  if (tier >= 2) {
+    // circlet
+    ctx.strokeStyle = '#ffd76b'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(x, y - 33 + bob, 6.5, Math.PI * 1.1, Math.PI * 1.9)
+    ctx.stroke()
+  }
 
   // weapon swing on auto-attack
   if (g.attackCd > 0) {
@@ -631,7 +661,7 @@ function drawNpc(
   ctx.strokeText(npc.name, x, y - 40)
   ctx.fillText(npc.name, x, y - 40)
 
-  const icon = npc.kind === 'shop' ? '🛒' : npc.kind === 'smith' ? '🔨' : '⛲'
+  const icon = npc.kind === 'shop' ? '🛒' : npc.kind === 'smith' ? '🔨' : npc.kind === 'trainer' ? 'ᚱ' : '⛲'
   ctx.font = '12px system-ui'
   ctx.fillText(icon, x + 14, y - 36 + Math.sin(time * 3) * 2)
 }

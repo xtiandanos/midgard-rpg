@@ -1,0 +1,155 @@
+// jobs.ts — the job tree: 6 starter classes → 12 Tier-1 jobs → 12 Tier-2
+// specs. Each job grants stat bonuses, damage multipliers, a signature
+// skill (see JOB_SKILLS in skills.ts) and requires a trial of hunts.
+
+export interface JobDef {
+  id: string
+  name: string
+  desc: string
+  tier: 1 | 2
+  from: string // starter class (tier 1) or tier-1 job (tier 2)
+  atkPct?: number
+  matkPct?: number
+  hpPct?: number
+  defPct?: number
+  statBonus: Partial<Record<'str' | 'agi' | 'vit' | 'int' | 'dex' | 'luk', number>>
+  trial: { kind: string; count: number }
+}
+
+export const JOBS: Record<string, JobDef> = {
+  // --- Tier 1 (from starters)
+  berserker: {
+    id: 'berserker', name: 'Berserker', desc: 'Offense IS defense. Swing harder.',
+    tier: 1, from: 'vanguard', atkPct: 0.25, hpPct: 0.1,
+    statBonus: { str: 5, agi: 2 }, trial: { kind: 'fenrir', count: 10 },
+  },
+  shieldwall: {
+    id: 'shieldwall', name: 'Shieldwall', desc: 'An unbreaking line of one.',
+    tier: 1, from: 'vanguard', defPct: 0.35, hpPct: 0.25,
+    statBonus: { vit: 6 }, trial: { kind: 'ravenscar', count: 10 },
+  },
+  ranger: {
+    id: 'ranger', name: 'Ranger', desc: 'Many arrows, many targets.',
+    tier: 1, from: 'warden', atkPct: 0.2,
+    statBonus: { dex: 4, agi: 3 }, trial: { kind: 'gloomcap', count: 12 },
+  },
+  hawkeye: {
+    id: 'hawkeye', name: 'Hawkeye', desc: 'One arrow, one ending.',
+    tier: 1, from: 'warden', atkPct: 0.3,
+    statBonus: { dex: 6, luk: 2 }, trial: { kind: 'glimmermoth', count: 12 },
+  },
+  pyromancer: {
+    id: 'pyromancer', name: 'Pyromancer', desc: 'Everything is kindling.',
+    tier: 1, from: 'seidr', matkPct: 0.3,
+    statBonus: { int: 6 }, trial: { kind: 'mossling', count: 15 },
+  },
+  stormcaller: {
+    id: 'stormcaller', name: 'Stormcaller', desc: 'The sky answers quickly.',
+    tier: 1, from: 'seidr', matkPct: 0.25,
+    statBonus: { int: 4, dex: 3 }, trial: { kind: 'ravenscar', count: 12 },
+  },
+  lightweaver: {
+    id: 'lightweaver', name: 'Lightweaver', desc: 'Dawn made flesh.',
+    tier: 1, from: 'volva', matkPct: 0.2, hpPct: 0.15,
+    statBonus: { int: 4, vit: 3 }, trial: { kind: 'glimmermoth', count: 12 },
+  },
+  spiritweaver: {
+    id: 'spiritweaver', name: 'Spiritweaver', desc: 'Bargains with the gray world.',
+    tier: 1, from: 'volva', matkPct: 0.3,
+    statBonus: { int: 5, luk: 2 }, trial: { kind: 'gloomcap', count: 12 },
+  },
+  forgemaster: {
+    id: 'forgemaster', name: 'Forgemaster', desc: 'Weapons that remember their maker.',
+    tier: 1, from: 'smith', atkPct: 0.22, defPct: 0.15,
+    statBonus: { str: 4, vit: 2 }, trial: { kind: 'fenrir', count: 10 },
+  },
+  coinlord: {
+    id: 'coinlord', name: 'Coinlord', desc: 'Wealth, weaponized.',
+    tier: 1, from: 'smith', atkPct: 0.18,
+    statBonus: { luk: 5, str: 2 }, trial: { kind: 'ravenscar', count: 10 },
+  },
+  nightblade: {
+    id: 'nightblade', name: 'Nightblade', desc: 'The last thing the dark sees.',
+    tier: 1, from: 'shadewalker', atkPct: 0.3,
+    statBonus: { agi: 4, luk: 3 }, trial: { kind: 'fenrir', count: 10 },
+  },
+  shadowdancer: {
+    id: 'shadowdancer', name: 'Shadowdancer', desc: 'Untouchable choreography.',
+    tier: 1, from: 'shadewalker', defPct: 0.2,
+    statBonus: { agi: 6 }, trial: { kind: 'gloomcap', count: 12 },
+  },
+
+  // --- Tier 2 (from Tier 1)
+  jarl: {
+    id: 'jarl', name: 'Jarl', desc: 'Lead the charge. Be the charge.',
+    tier: 2, from: 'berserker', atkPct: 0.35, hpPct: 0.2,
+    statBonus: { str: 8 }, trial: { kind: 'rimefang', count: 10 },
+  },
+  bulwark: {
+    id: 'bulwark', name: 'Bulwark', desc: 'Sieges end. You do not.',
+    tier: 2, from: 'shieldwall', defPct: 0.5, hpPct: 0.4,
+    statBonus: { vit: 9 }, trial: { kind: 'draugr', count: 10 },
+  },
+  pathstrider: {
+    id: 'pathstrider', name: 'Pathstrider', desc: 'Five arrows before they blink.',
+    tier: 2, from: 'ranger', atkPct: 0.32,
+    statBonus: { dex: 7, agi: 4 }, trial: { kind: 'icewisp', count: 12 },
+  },
+  skypiercer: {
+    id: 'skypiercer', name: 'SkyPiercer', desc: 'Horizon-to-target delivery.',
+    tier: 2, from: 'hawkeye', atkPct: 0.45,
+    statBonus: { dex: 9, luk: 4 }, trial: { kind: 'draugr', count: 10 },
+  },
+  inferno: {
+    id: 'inferno', name: 'Inferno', desc: 'A wildfire with a name.',
+    tier: 2, from: 'pyromancer', matkPct: 0.4,
+    statBonus: { int: 9 }, trial: { kind: 'rimefang', count: 10 },
+  },
+  thunderhand: {
+    id: 'thunderhand', name: 'Thunderhand', desc: 'The storm chose a hand.',
+    tier: 2, from: 'stormcaller', matkPct: 0.38,
+    statBonus: { int: 7, dex: 5 }, trial: { kind: 'acolyte', count: 8 },
+  },
+  dawnbringer: {
+    id: 'dawnbringer', name: 'Dawnbringer', desc: 'No wound outlasts the morning.',
+    tier: 2, from: 'lightweaver', matkPct: 0.3, hpPct: 0.3,
+    statBonus: { int: 6, vit: 5 }, trial: { kind: 'bogtroll', count: 5 },
+  },
+  grayseer: {
+    id: 'grayseer', name: 'Gray Seer', desc: 'Speaks with what waits between worlds.',
+    tier: 2, from: 'spiritweaver', matkPct: 0.42,
+    statBonus: { int: 8, luk: 3 }, trial: { kind: 'acolyte', count: 8 },
+  },
+  runesmith: {
+    id: 'runesmith', name: 'Runesmith', desc: 'Steel etched with intent.',
+    tier: 2, from: 'forgemaster', atkPct: 0.34, defPct: 0.25,
+    statBonus: { str: 6, vit: 4 }, trial: { kind: 'rimefang', count: 10 },
+  },
+  'gilded-baron': {
+    id: 'gilded-baron', name: 'Gilded Baron', desc: 'Everything has a price. Everything.',
+    tier: 2, from: 'coinlord', atkPct: 0.3,
+    statBonus: { luk: 8, str: 4 }, trial: { kind: 'icewisp', count: 12 },
+  },
+  reaper: {
+    id: 'reaper', name: 'Reaper', desc: 'The quota is always met.',
+    tier: 2, from: 'nightblade', atkPct: 0.45,
+    statBonus: { agi: 6, luk: 6 }, trial: { kind: 'draugr', count: 10 },
+  },
+  voiddancer: {
+    id: 'voiddancer', name: 'Voiddancer', desc: 'Gone before the blade lands.',
+    tier: 2, from: 'shadowdancer', defPct: 0.35,
+    statBonus: { agi: 10 }, trial: { kind: 'bogtroll', count: 5 },
+  },
+}
+
+export function tier1Options(starterId: string): JobDef[] {
+  return Object.values(JOBS).filter((j) => j.tier === 1 && j.from === starterId)
+}
+
+export function tier2Options(jobId: string): JobDef[] {
+  return Object.values(JOBS).filter((j) => j.tier === 2 && j.from === jobId)
+}
+
+export function jobName(jobId: string): string {
+  return JOBS[jobId]?.name ?? jobId
+}

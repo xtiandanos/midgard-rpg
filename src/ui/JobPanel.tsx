@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { changeJob, checkJobChange, TIER1_JOB_LV, TIER2_JOB_LV, type Character } from '../game/character'
+import { tier1Options, tier2Options, type JobDef } from '../game/jobs'
+import { JOB_SKILLS } from '../game/skills'
+
+// JobPanel — the Runeseer's stone: Tier-1 / Tier-2 job changes with trials.
+export default function JobPanel({
+  hero,
+  onUpdate,
+  onClose,
+}: {
+  hero: Character
+  onUpdate: (c: Character) => void
+  onClose: () => void
+}) {
+  const [msg, setMsg] = useState('')
+  const options: JobDef[] =
+    hero.jobTier === 0 ? tier1Options(hero.classId) : hero.jobTier === 1 ? tier2Options(hero.jobId) : []
+
+  const rows = options.map((job) => {
+    const check = checkJobChange(hero, job.id)
+    return { job, check }
+  })
+
+  return (
+    <div className="mc-sheet">
+      <div className="mc-sheet-head">
+        <h2>ᚱ Job Stone</h2>
+        <span className="mc-sheet-class">
+          Job Lv {hero.jobLv} · Tier {hero.jobTier}
+        </span>
+        <button className="mc-btn mc-sheet-close" onClick={onClose}>
+          ✕
+        </button>
+      </div>
+
+      {hero.jobTier >= 2 && (
+        <p className="mc-inv-empty">You have reached your final form. Saga complete… for now.</p>
+      )}
+
+      <div className="mc-shop-list">
+        {rows.map(({ job, check }) => {
+          const skill = (JOB_SKILLS[job.id] ?? [])[0]
+          const bonusParts = Object.entries(job.statBonus).map(([k, v]) => `+${v} ${k.toUpperCase()}`)
+          const multParts: string[] = []
+          if (job.atkPct) multParts.push(`+${Math.round(job.atkPct * 100)}% ATK`)
+          if (job.matkPct) multParts.push(`+${Math.round(job.matkPct * 100)}% MATK`)
+          if (job.hpPct) multParts.push(`+${Math.round(job.hpPct * 100)}% HP`)
+          if (job.defPct) multParts.push(`+${Math.round(job.defPct * 100)}% DEF`)
+          return (
+            <div className="mc-shop-row" key={job.id}>
+              <span className="mc-shop-icon">{job.tier === 1 ? '⭐' : '👑'}</span>
+              <div className="mc-shop-info">
+                <strong>{job.name}</strong>
+                <small>{job.desc}</small>
+                <small>
+                  {bonusParts.join(', ')}
+                  {multParts.length ? ' · ' + multParts.join(', ') : ''}
+                </small>
+                {skill && (
+                  <small className="mc-job-skill">
+                    Skill: {skill.glyph} {skill.name} — {skill.desc}
+                  </small>
+                )}
+                <small className={check.ok ? 'mc-trial-ok' : 'mc-trial-no'}>
+                  Trial: slay {job.trial.count} {job.trial.kind} —{' '}
+                  {Math.min(check.trialKills, check.trialCount)}/{check.trialCount}
+                  {!check.ok && check.msg.startsWith('Requires') && ` · ${check.msg}`}
+                </small>
+              </div>
+              <button
+                className="mc-btn"
+                disabled={!check.ok}
+                onClick={() => {
+                  const r = changeJob(hero, job.id)
+                  setMsg(r.msg)
+                  if (r.ok) onUpdate({ ...hero })
+                }}
+              >
+                Ascend
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      {msg && <p className="mc-shop-msg">{msg}</p>}
+      {hero.jobTier < 2 && (
+        <p className="mc-inv-empty">
+          Trials count monsters slain (tracked in your bestiary). Changes are permanent — choose your saga.
+        </p>
+      )}
+    </div>
+  )
+}

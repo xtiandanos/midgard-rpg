@@ -951,3 +951,18 @@ body {
   font-size: 0.7rem;
   color: var(--mc-accent);
 }
+
+
+/* job panel (Phase 7) */
+
+.mc-job-skill {
+  color: var(--mc-accent);
+}
+
+.mc-trial-ok {
+  color: var(--mc-gold);
+}
+
+.mc-trial-no {
+  color: var(--mc-dim);
+}

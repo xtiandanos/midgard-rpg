@@ -3,11 +3,12 @@ import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
 import { castSkill, usePotion, respawnPlayer, addFloat } from '../game/engine'
 import { derived, useInventoryItem, type Character } from '../game/character'
-import { getSkills } from '../game/skills'
+import { getSkillsFor } from '../game/skills'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
 import Bestiary from './Bestiary'
 import { ShopPanel, SmithPanel } from './TownPanels'
+import JobPanel from './JobPanel'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -24,7 +25,7 @@ export default function WorldScreen({
   const [travel, setTravel] = useState<string | null>(null)
   const [showSheet, setShowSheet] = useState(false)
   const [showBestiary, setShowBestiary] = useState(false)
-  const [npc, setNpc] = useState<'shop' | 'smith' | null>(null)
+  const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React
   const [, setHudTick] = useState(0)
@@ -37,7 +38,7 @@ export default function WorldScreen({
   const d = derived(hero)
   const hpPct = Math.max(0, Math.min(100, (hero.hp / d.maxHp) * 100))
   const spPct = Math.max(0, Math.min(100, (hero.sp / d.maxSp) * 100))
-  const skills = getSkills(hero.classId, hero.jobLv)
+  const skills = getSkillsFor(hero)
   const g = gameRef.current
 
   const onSkill = (i: number) => {
@@ -145,12 +146,13 @@ export default function WorldScreen({
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
         {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
+        {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {notice && <div className="mc-notice">{notice}</div>}
       </div>
 
       <div className="mc-hud-bottom">
         <div className="mc-skills">
-          {[0, 1, 2, 3, 4, 5].map((i) => {
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
             const s = skills[i]
             const cd = s && g ? Math.max(0, (g.cooldowns[s.id] ?? 0) - (g.t ?? 0)) : 0
             const cdMax = s?.cd ?? 1
