@@ -766,27 +766,53 @@ function drawDecor(
     return v - Math.floor(v)
   }
 
+  // directional shadow (sun from upper-left)
   ctx.fillStyle = 'rgba(0,0,0,0.25)'
   ctx.beginPath()
-  ctx.ellipse(x, y + 2, 14, 6, 0, 0, Math.PI * 2)
+  ctx.ellipse(x + 5, y + 2.5, 15, 5.5, 0, 0, Math.PI * 2)
   ctx.fill()
 
   if (d.kind === 'tree') {
     const h = 26 + r(1) * 14
-    ctx.fillStyle = '#6e4a2a'
+    // trunk shading
+    const trunkGrad = ctx.createLinearGradient(x - 3, 0, x + 3, 0)
+    trunkGrad.addColorStop(0, '#8a6238')
+    trunkGrad.addColorStop(0.5, '#6e4a2a')
+    trunkGrad.addColorStop(1, '#4e3424')
+    ctx.fillStyle = trunkGrad
     ctx.fillRect(x - 3, y - h * 0.5, 6, h * 0.5)
     const sway = Math.sin(time * 1.2 + d.seed) * 2
-    ctx.fillStyle = '#3e7a34'
+    // painterly canopy: two radial-gradient layers
+    const c1 = ctx.createRadialGradient(x + sway - 4, y - h * 0.75, 2, x + sway, y - h * 0.62, 17 + r(2) * 4)
+    c1.addColorStop(0, '#7bcf6a')
+    c1.addColorStop(0.65, '#3e7a34')
+    c1.addColorStop(1, '#2a5724')
+    ctx.fillStyle = c1
     ctx.beginPath()
     ctx.arc(x + sway, y - h * 0.62, 16 + r(2) * 4, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = '#4e8f3e'
+    const c2 = ctx.createRadialGradient(x + sway * 1.2 - 3, y - h * 0.95, 1, x + sway * 1.2, y - h * 0.85, 12 + r(3) * 3)
+    c2.addColorStop(0, '#9ae08a')
+    c2.addColorStop(1, '#3e7a34')
+    ctx.fillStyle = c2
     ctx.beginPath()
     ctx.arc(x + sway * 1.2, y - h * 0.85, 11 + r(3) * 3, 0, Math.PI * 2)
     ctx.fill()
+    // dappled light dots on the canopy
+    ctx.fillStyle = 'rgba(220,255,180,0.35)'
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath()
+      ctx.arc(x + sway + (r(k + 5) - 0.5) * 16, y - h * (0.6 + r(k + 8) * 0.3), 1.6, 0, Math.PI * 2)
+      ctx.fill()
+    }
   } else {
     const size = 7 + r(1) * 7
-    ctx.fillStyle = '#8a8f98'
+    const rockGrad = ctx.createLinearGradient(x - size, y - size, x + size * 0.8, y + size)
+    rockGrad.addColorStop(0, '#b0b6c0')
+    rockGrad.addColorStop(0.55, '#8a8f98')
+    rockGrad.addColorStop(1, '#565c66'
+    )
+    ctx.fillStyle = rockGrad
     ctx.beginPath()
     ctx.moveTo(x - size, y)
     ctx.lineTo(x - size * 0.5, y - size)
@@ -864,9 +890,12 @@ function drawMonster(
       ctx.beginPath()
       ctx.ellipse(0, -6, 15, 9.5, 0, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = body
+      paintBody(ctx, 0, -8, 13.5, 8, body)
+      // painterly spots
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'
       ctx.beginPath()
-      ctx.ellipse(0, -8, 13.5, 8, 0, 0, Math.PI * 2)
+      ctx.arc(-5, -11, 2.2, 0, Math.PI * 2)
+      ctx.arc(4, -7, 1.6, 0, Math.PI * 2)
       ctx.fill()
       // back bumps
       ctx.fillStyle = light
@@ -896,25 +925,37 @@ function drawMonster(
       ctx.fill()
       // species flourishes
       if (m.kind === 'gloomcap') {
-        // mushroom cap
-        ctx.fillStyle = '#5c4a8c'
+        // mushroom cap with rim light
+        const capG = ctx.createLinearGradient(0, -27, 0, -14)
+        capG.addColorStop(0, '#8a72b8')
+        capG.addColorStop(1, '#4c3a70')
+        ctx.fillStyle = capG
         ctx.beginPath()
         ctx.ellipse(0, -20, 13, 7, 0, Math.PI, 0)
         ctx.fill()
+        ctx.strokeStyle = 'rgba(192,224,255,0.6)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.ellipse(0, -20, 13, 7, 0, Math.PI, 0)
+        ctx.stroke()
         ctx.fillStyle = 'rgba(255,255,255,0.5)'
         ctx.beginPath()
         ctx.arc(-4, -23, 1.6, 0, Math.PI * 2)
         ctx.arc(5, -22, 1.2, 0, Math.PI * 2)
         ctx.fill()
       } else if (m.kind === 'gravebloom') {
-        // petal crown
-        ctx.fillStyle = '#8c3e5c'
+        // petal crown with center glow
         for (let i = 0; i < 5; i++) {
           const a = (i / 5) * Math.PI * 2 + time * 0.5
+          ctx.fillStyle = i % 2 ? '#8c3e5c' : '#a84e74'
           ctx.beginPath()
           ctx.ellipse(Math.cos(a) * 6, -16 + Math.sin(a) * 3, 4, 2, a, 0, Math.PI * 2)
           ctx.fill()
         }
+        ctx.fillStyle = 'rgba(255,215,107,0.85)'
+        ctx.beginPath()
+        ctx.arc(0, -16, 1.6, 0, Math.PI * 2)
+        ctx.fill()
       } else {
         // mossling: leaf sprout on the back
         ctx.fillStyle = '#5a9e3e'
@@ -940,10 +981,16 @@ function drawMonster(
       leg(-6, 4, 4, 10)
       leg(6, 4, 4, 10)
       // body
-      ctx.fillStyle = body
-      ctx.beginPath()
-      ctx.ellipse(0, -13, 15, 9, 0, 0, Math.PI * 2)
-      ctx.fill()
+      paintBody(ctx, 0, -13, 15, 9, body)
+      // fur strokes along the back
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'
+      ctx.lineWidth = 1
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath()
+        ctx.moveTo(-10 + i * 6, -20)
+        ctx.lineTo(-8 + i * 6, -23.5)
+        ctx.stroke()
+      }
       // chest ruff
       ctx.fillStyle = light
       ctx.beginPath()
@@ -985,10 +1032,12 @@ function drawMonster(
       if (ice || elder) {
         ctx.fillStyle = ice ? '#c9ecff' : dark
         for (let i = 0; i < 4; i++) {
+          const spike = -10 + i * 6
+          if (ice) paintAura(ctx, spike, -23, 7, '#9fd8ff', 0.4)
           ctx.beginPath()
-          ctx.moveTo(-10 + i * 6, -20)
-          ctx.lineTo(-7 + i * 6, -26)
-          ctx.lineTo(-4 + i * 6, -20)
+          ctx.moveTo(spike, -20)
+          ctx.lineTo(spike + 3, -26)
+          ctx.lineTo(spike + 6, -20)
           ctx.closePath()
           ctx.fill()
         }
@@ -1051,6 +1100,14 @@ function drawMonster(
         ctx.beginPath()
         ctx.arc(0, -22 + hover, 5.5, 0, Math.PI * 2)
         ctx.fill()
+        // inner sparkles
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'
+        for (let i = 0; i < 3; i++) {
+          const a = time * 3 + (i / 3) * Math.PI * 2
+          ctx.beginPath()
+          ctx.arc(Math.cos(a) * 3, -22 + hover + Math.sin(a) * 3, 0.9, 0, Math.PI * 2)
+          ctx.fill()
+        }
         // orbiting shards / feathers
         ctx.fillStyle = dark
         for (let i = 0; i < 3; i++) {
@@ -1087,7 +1144,8 @@ function drawMonster(
       }
       ctx.closePath()
       ctx.fill()
-      // hood shading + inner dark
+      // hood shading + inner dark + cold aura
+      paintAura(ctx, 0, -20 + hover, 20, '#5c3e8c', 0.25 + Math.sin(time * 2.4) * 0.08)
       ctx.fillStyle = dark
       ctx.beginPath()
       ctx.arc(0, -26 + hover, 7.5, 0, Math.PI * 2)
@@ -1291,6 +1349,38 @@ function drawMonster(
     ctx.fill()
     ctx.globalAlpha = 1
   }
+}
+
+// painterly body: radial shading so monsters read as lit, not flat
+function paintBody(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  color: string,
+): void {
+  const grad = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.45, ry * 0.2, x, y, Math.max(rx, ry) * 1.2)
+  grad.addColorStop(0, shadeHex(color, 0.4))
+  grad.addColorStop(0.55, color)
+  grad.addColorStop(1, shadeHex(color, -0.35))
+  ctx.fillStyle = grad
+  ctx.beginPath()
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+// artistic glow aura in the monster's element color
+function paintAura(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
+  const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r)
+  g.addColorStop(0, color)
+  g.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.globalAlpha = 1
 }
 
 function flashAfter(m: import('./monsters').Monster, time: number): boolean {

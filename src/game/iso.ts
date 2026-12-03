@@ -87,15 +87,27 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
     case 'grass': {
       const tops = ['#529852', '#4a8c4a', '#57a057']
       diamond(tops[v % 3], '#3a6e3a', '#40793f')
-      // grass blades
-      ctx.strokeStyle = 'rgba(140,220,120,0.5)'
+      // organic two-tone patches
+      ctx.fillStyle = 'rgba(70,130,70,0.5)'
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath()
+        ctx.ellipse(10 + seed(k * 7) * (w - 20), 8 + seed(k * 11) * (h - 14), 9 + seed(k) * 6, 5 + seed(k + 2) * 3, seed(k * 3) * 3, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.fillStyle = 'rgba(120,190,110,0.35)'
+      ctx.beginPath()
+      ctx.ellipse(w * 0.7, h * 0.4, 8, 4.5, seed(9) * 3, 0, Math.PI * 2)
+      ctx.fill()
+      // grass blades, bent
+      ctx.strokeStyle = 'rgba(150,225,130,0.55)'
       ctx.lineWidth = 1
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 8; k++) {
         const rx = 8 + seed(k * 3) * (w - 16)
         const ry = 6 + seed(k * 5) * (h - 12)
+        const bend = (seed(k) - 0.5) * 4
         ctx.beginPath()
         ctx.moveTo(rx, ry)
-        ctx.lineTo(rx + (seed(k) - 0.5) * 3, ry - 3.5)
+        ctx.quadraticCurveTo(rx + bend * 0.5, ry - 2.5, rx + bend, ry - 4.5)
         ctx.stroke()
       }
       // occasional flowers (variant 2)
@@ -133,6 +145,11 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
     }
     case 'water': {
       diamond('#3a7ab8', '#2a5e90', '#31699e', 8)
+      // shallow center glow
+      ctx.fillStyle = 'rgba(120,190,230,0.3)'
+      ctx.beginPath()
+      ctx.ellipse(w / 2, h / 2, w * 0.3, h * 0.3, 0, 0, Math.PI * 2)
+      ctx.fill()
       // wave lines
       ctx.strokeStyle = 'rgba(200,235,255,0.45)'
       ctx.lineWidth = 1.4
