@@ -64,11 +64,14 @@ games), local-first saves, Supabase later.
   tap-to-talk NPCs
 - [x] Enchant runes: socketable flat bonuses (Wrath/Ward/Luck)
 
-## Phase 7 — Classes & job progression
-- [ ] Novice → class quest at Lv10 (6 starter classes)
-- [ ] Skill trees for all 6 classes
-- [ ] Tier-1 job change at Job Lv 40 (trial mini-quest, 12 first jobs)
-- [ ] Tier-2 at Job Lv 50 (endgame specs) + outfit changes
+## Phase 7 — Classes & job progression ✅
+- [x] Starter classes chosen at creation (class quest formalized as the
+  Tier-1 trial system — same grind, clearer signposting)
+- [x] Starter skill trees for all 6 classes + hotbar expanded to 8 slots
+- [x] Tier-1 job change at Job Lv 40 — 12 first jobs (2 per class), each with
+  a hunt trial, stat bonuses, damage multipliers and a signature skill
+- [x] Tier-2 specs at Job Lv 50 (12 endgame jobs) + outfit changes
+  (gold trim/cape at Tier 1, aura + circlet at Tier 2); Job Stone NPC
 
 ## Phase 8 — World content
 - [ ] Jarnvik town hub (NPCs, quest board, fountain)
