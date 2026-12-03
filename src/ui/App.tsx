@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
+import { createCharacter, loadHero, saveHero, type Character } from '../game/character'
 
 type Phase = 'title' | 'select' | 'world'
 
@@ -8,15 +9,17 @@ interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>
 }
 
-// App shell — Phase 1: title → character select → world (canvas + HUD),
-// PWA install prompt and update/offline toasts.
+// App shell — Phase 3: persistent hero (local save), title shows Continue,
+// WorldScreen edits the character object and App autosaves.
 export default function App() {
   const [phase, setPhase] = useState<Phase>('title')
-  const [hero, setHero] = useState<{ name: string; classId: string } | null>(null)
+  const [hero, setHero] = useState<Character | null>(null)
+  const [savedHero, setSavedHero] = useState<Character | null>(null)
   const [update, setUpdate] = useState<'installing' | 'ready' | 'offline-ready' | null>(null)
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null)
 
   useEffect(() => {
+    setSavedHero(loadHero())
     void import('virtual:pwa-register').then(({ registerSW }) => {
       registerSW({
         immediate: true,
@@ -41,6 +44,12 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', onInstall)
   }, [])
 
+  const updateHero = (c: Character) => {
+    setHero(c)
+    saveHero(c)
+    setSavedHero(c)
+  }
+
   return (
     <div className="mc-app">
       {phase === 'title' && (
@@ -50,8 +59,22 @@ export default function App() {
             Midgard <span>Chronicles</span>
           </h1>
           <p className="mc-tagline">The World Tree is unraveling. Someone must climb it.</p>
-          <button className="mc-btn mc-start" onClick={() => setPhase('select')}>
-            New Journey
+          {savedHero && (
+            <button
+              className="mc-btn mc-start"
+              onClick={() => {
+                setHero(savedHero)
+                setPhase('world')
+              }}
+            >
+              Continue as {savedHero.name} (Lv {savedHero.baseLv})
+            </button>
+          )}
+          <button
+            className={savedHero ? 'mc-btn' : 'mc-btn mc-start'}
+            onClick={() => setPhase('select')}
+          >
+            {savedHero ? 'New Journey (overwrites save)' : 'New Journey'}
           </button>
           {installEvt && (
             <button
@@ -71,14 +94,15 @@ export default function App() {
       {phase === 'select' && (
         <CharacterSelect
           onEnter={(name, classId) => {
-            setHero({ name, classId })
+            const c = createCharacter(name, classId)
+            updateHero(c)
             setPhase('world')
           }}
         />
       )}
 
       {phase === 'world' && hero && (
-        <WorldScreen name={hero.name} classId={hero.classId} onExit={() => setPhase('title')} />
+        <WorldScreen hero={hero} onUpdate={updateHero} onExit={() => setPhase('title')} />
       )}
 
       {update && (

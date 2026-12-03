@@ -469,3 +469,233 @@ body {
 .mc-travel strong {
   color: var(--mc-gold);
 }
+
+
+/* HUD upgrades (Phase 3) */
+
+.mc-canvas-wrap {
+  position: relative;
+}
+
+.mc-hud-name {
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--mc-text);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.mc-hud-name:hover {
+  border-color: var(--mc-accent);
+}
+
+.mc-lv {
+  margin-left: 8px;
+  font-size: 0.7rem;
+  color: var(--mc-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-points {
+  border-color: var(--mc-gold) !important;
+  color: var(--mc-gold) !important;
+  font-weight: 700;
+  animation: mc-pulse 1.2s infinite;
+}
+
+@keyframes mc-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.mc-skill-point {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mc-gold);
+}
+
+/* death overlay */
+
+.mc-death {
+  position: absolute;
+  inset: 0;
+  background: rgba(30, 8, 12, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  z-index: 60;
+}
+
+.mc-death h2 {
+  margin: 0;
+  color: var(--mc-danger);
+}
+
+.mc-death p {
+  color: var(--mc-dim);
+  margin: 0;
+}
+
+/* character sheet */
+
+.mc-sheet {
+  position: absolute;
+  inset: 12px;
+  background: rgba(14, 20, 32, 0.97);
+  border: 1px solid var(--mc-line);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 70;
+  overflow: auto;
+}
+
+.mc-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mc-sheet-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.mc-sheet-class {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.mc-sheet-close {
+  margin-left: auto;
+  min-width: 44px;
+}
+
+.mc-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mc-level-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 90px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.mc-level-row em {
+  color: var(--mc-dim);
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-expbar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.mc-expbar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a8c8ff, #e8c877);
+}
+
+.mc-expbar.job .mc-expbar-fill {
+  background: linear-gradient(90deg, #7d5ab8, #c07adf);
+}
+
+.mc-sheet-cols {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mc-stat-list {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mc-stat-points {
+  color: var(--mc-gold);
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.mc-stat-row {
+  display: grid;
+  grid-template-columns: 44px 40px 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-stat-key {
+  font-weight: 700;
+  color: var(--mc-accent);
+}
+
+.mc-stat-plus {
+  background: var(--mc-panel);
+  color: var(--mc-gold);
+  border: 1px solid var(--mc-line);
+  border-radius: 8px;
+  width: 36px;
+  height: 32px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.mc-stat-plus:hover:not(:disabled) {
+  border-color: var(--mc-gold);
+}
+
+.mc-stat-plus:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mc-derived {
+  flex: 1 1 180px;
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.9rem;
+}
+
+.mc-derived h3 {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--mc-dim);
+}
+
+.mc-derived span {
+  display: inline-block;
+  width: 62px;
+  color: var(--mc-dim);
+  font-size: 0.78rem;
+}
