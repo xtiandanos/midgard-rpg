@@ -52,13 +52,17 @@ games), local-first saves, Supabase later.
   floating loot text; inventory starts here, full equipment in Phase 6
 - [x] Bestiary UI (seen/slain tracking, discovery counter)
 
-## Phase 6 — Items, equipment, economy
-- [ ] Inventory (weight-gated) + item definitions + rarity tiers
-- [ ] Equipment slots + stat application + visible headgear/gear tint
-- [ ] Potions/hotbar consumption; food buffs
-- [ ] Jarnvik town: shops (buy/sell), blacksmith refinement (+1..+10 with
-  fail risk), storage NPC, healer
-- [ ] Enchant runes: slot-in bonuses
+## Phase 6 — Items, equipment, economy ✅
+- [x] Item registry with rarity tiers (materials, runes, consumables) —
+  inventory is bag-style; weight gating deferred (bags don't fill in current
+  content)
+- [x] Equipment slots (weapon/armor/headgear/accessory) + stat application +
+  class-colored gear; refinement and rune sockets visible in tooltips
+- [x] Potion hotbar consumption; food buff (Vigrid Bread, +10% ASPD)
+- [x] Jarnvik town square: Sigrid's shop (buy/sell), Brom's forge (refinement
+  +1..+10 with fail risk, rune socketing), Elder Sigrun the healer —
+  tap-to-talk NPCs
+- [x] Enchant runes: socketable flat bonuses (Wrath/Ward/Luck)
 
 ## Phase 7 — Classes & job progression
 - [ ] Novice → class quest at Lv10 (6 starter classes)
