@@ -1,4 +1,4 @@
-import { derived, allocateStat, deallocateStat, gearStatBonuses, expToNext, jobExpToNext, STAT_LABELS, type Character, type StatKey } from '../game/character'
+import { derived, allocateStat, deallocateStat, gearStatBonuses, expToNext, jobExpToNext, totalStatPointsEarned, STAT_LABELS, type Character, type StatKey } from '../game/character'
 import { ITEMS } from '../game/items'
 import { CLASSES } from '../game/classes'
 
@@ -61,6 +61,9 @@ export default function StatsPanel({
         <div className="mc-stat-list">
           <div className="mc-stat-points">
             Stat points: <strong>{hero.statPoints}</strong>
+            <em className="mc-earned">
+              {' '}(earned {totalStatPointsEarned(hero.baseLv)} at Lv {hero.baseLv})
+            </em>
           </div>
           {(Object.keys(STAT_LABELS) as StatKey[]).map((k) => {
             const gearBonus = gear[k]

@@ -43,7 +43,7 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { adoptHero, createCharacter, migrateCharacter, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem } from '../src/game/character'
+import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem } from '../src/game/character'
 import { createGame, advance, setTarget, castSkill, usePotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
 import { getMap } from '../src/game/maps'
 import { spawnMonstersForMap, ZONES } from '../src/game/monsters'
@@ -310,6 +310,73 @@ test('adoptHero with the SAME object must never wipe fields', () => {
   const result = adoptHero(c, c) // same reference — old code wiped it to {}
   assert.equal(result, c)
   assert.equal(JSON.stringify(c), before, 'self-adoption must be a no-op')
+})
+
+test('stat pool is computed from level: level up raises, level down reclaims', () => {
+  const c = createCharacter('T', 'vanguard') // starting pool 0
+  assert.equal(c.statPoints, 0)
+  c.baseLv = 25
+  rebalanceStatPoints(c)
+  // vanguard class bonus (str+4 vit+3) counts as spent: 7 points
+  const spent0 = spentStatPoints(c)
+  const earned25 = totalStatPointsEarned(25)
+  assert.equal(c.statPoints, earned25 - spent0)
+  // allocate 20 points into VIT
+  for (let i = 0; i < 20; i++) assert.ok(allocateStat(c, 'vit'))
+  assert.equal(c.statPoints, earned25 - spent0 - 20)
+  // lower the level -> pool rebalances to the new (smaller) cap
+  c.baseLv = 10
+  rebalanceStatPoints(c)
+  assert.equal(c.statPoints, totalStatPointsEarned(10) - spentStatPoints(c))
+  // raise again -> pool returns
+  c.baseLv = 25
+  rebalanceStatPoints(c)
+  assert.equal(c.statPoints, totalStatPointsEarned(25) - spentStatPoints(c))
+})
+
+test('imported under-allocated heroes get their pool balanced (bbb regression)', () => {
+  // the exact save shape from the wild: Lv 25 Smith, 20 points spent, 0 in pool
+  const raw = {
+    name: 'bbb', classId: 'smith', baseLv: 25, jobLv: 5, exp: 373, jobExp: 105,
+    statPoints: 0, skillPoints: 4,
+    stats: { str: 8, agi: 25, vit: 5, int: 5, dex: 5, luk: 7 },
+    hp: 144, sp: 43, silver: 106, potions: 10, dead: false,
+    inventory: {}, bestiary: {}, equipBag: [], equipment: {}, nextInst: 3,
+    jobId: 'smith', jobTier: 0,
+  }
+  const m = migrateCharacter(raw as never)
+  assert.ok(m)
+  // smith initial: 35 total; spent = 55 - 35 = 20; earned = 120 -> pool 100
+  assert.equal(spentStatPoints(m), 20)
+  assert.equal(m.statPoints, 100, 'import rebalances the pool')
+})
+
+test('level up via EXP rebalances the pool to earned-minus-spent', () => {
+  const c = createCharacter('T', 'warden')
+  // exactly enough EXP for 3 level-ups (curve is superlinear)
+  const sum = expToNext(1) + expToNext(2) + expToNext(3)
+  gainExp(c, sum, 0)
+  assert.equal(c.baseLv, 4)
+  // invariant: pool always equals earned - allocated
+  assert.equal(
+    c.statPoints,
+    totalStatPointsEarned(c.baseLv) - spentStatPoints(c),
+  )
+})
+
+test('job change stat bonuses do NOT consume the stat pool', () => {
+  const c = createCharacter('T', 'warden')
+  c.jobLv = 40
+  c.bestiary['glimmermoth'] = { seen: 12, kills: 12 } // Hawkeye trial met
+  const pool = c.statPoints
+  const { changeJob } = require('../src/game/character') as typeof import('../src/game/character')
+  const r = changeJob(c, 'hawkeye')
+  assert.ok(r.ok, 'job change ok')
+  assert.equal(c.statPoints, pool, 'pool unchanged by job change')
+  // job bonus applies in derived
+  const baseline = derived(createCharacter('T', 'warden'))
+  const d = derived(c)
+  assert.ok(d.hit > baseline.hit, 'hawkeye DEX bonus active')
 })
 
 test('30-second full simulation never throws', () => {

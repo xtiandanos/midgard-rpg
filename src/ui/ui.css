@@ -1079,3 +1079,10 @@ body {
   padding: 3px 8px;
   z-index: 200;
 }
+
+
+.mc-earned {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--mc-dim);
+}

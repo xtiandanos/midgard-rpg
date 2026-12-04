@@ -50,6 +50,33 @@ const SAVE_KEY = 'midgard-hero'
 
 const BASE_STATS: Stats = { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 }
 
+// a hero earns 5 stat points per base level gained
+export function totalStatPointsEarned(baseLv: number): number {
+  return Math.max(0, (baseLv - 1) * 5)
+}
+
+export function initialStats(classId: string): Stats {
+  const stats: Stats = { ...BASE_STATS }
+  const bonus = CLASS_BONUS[classId] ?? {}
+  for (const k of Object.keys(bonus) as StatKey[]) stats[k] += bonus[k] ?? 0
+  return stats
+}
+
+// points already assigned into stats (above the free class starting stats)
+export function spentStatPoints(c: Character): number {
+  const init = initialStats(c.classId)
+  return (Object.keys(init) as StatKey[]).reduce(
+    (sum, k) => sum + (c.stats[k] - init[k]),
+    0,
+  )
+}
+
+// THE BALANCE: unspent pool = earned - allocated. Recomputed on level-up,
+// on load and on import — so changing the level always rebalances.
+export function rebalanceStatPoints(c: Character): void {
+  c.statPoints = Math.max(0, totalStatPointsEarned(c.baseLv) - spentStatPoints(c))
+}
+
 // class fantasy: where each class starts stronger
 const CLASS_BONUS: Record<string, Partial<Stats>> = {
   vanguard: { str: 4, vit: 3 },
@@ -61,9 +88,7 @@ const CLASS_BONUS: Record<string, Partial<Stats>> = {
 }
 
 export function createCharacter(name: string, classId: string): Character {
-  const bonus = CLASS_BONUS[classId] ?? {}
-  const stats: Stats = { ...BASE_STATS }
-  for (const k of Object.keys(bonus) as StatKey[]) stats[k] += bonus[k] ?? 0
+  const stats = initialStats(classId)
   const c: Character = {
     name,
     classId,
@@ -162,8 +187,15 @@ export function derived(c: Character): Derived {
   if (!c || !c.stats) {
     return { maxHp: 95, maxSp: 40, atk: 10, matk: 10, def: 4, aspd: 0.6, crit: 1, flee: 8, hit: 8 }
   }
-  // gear: equipped instances add scaled bonuses (+1 = +12% of base bonus)
+  // base stats + permanent job bonuses (never touch the point pool)
   const eff: Stats = { ...c.stats }
+  const jobDef = JOBS[c.jobId]
+  if (jobDef) {
+    for (const [k, v] of Object.entries(jobDef.statBonus)) {
+      const sk = statKeyOf(k)
+      if (sk) eff[sk] += v ?? 0
+    }
+  }
   const slots = (c.equipment ?? {}) as Record<string, { defId: string; plus: number; rune?: string }>
 
   let gearAtk = 0
@@ -223,9 +255,9 @@ export function gainExp(c: Character, base: number, job: number): GainResult {
   while (c.baseLv < MAX_BASE_LV && c.exp >= expToNext(c.baseLv)) {
     c.exp -= expToNext(c.baseLv)
     c.baseLv++
-    c.statPoints += 5
     r.baseLevels++
   }
+  if (r.baseLevels > 0) rebalanceStatPoints(c)
   while (c.jobLv < MAX_JOB_LV && c.jobExp >= jobExpToNext(c.jobLv)) {
     c.jobExp -= jobExpToNext(c.jobLv)
     c.jobLv++
@@ -312,6 +344,9 @@ export function migrateCharacter(c: Partial<Character>): Character | null {
   if (m.jobTier == null) m.jobTier = 0
   if (!m.quests || typeof m.quests.chapter !== 'number') m.quests = emptyQuests()
   if (typeof m.silver !== 'number') m.silver = 100
+  if (!m.stats) m.stats = initialStats(m.classId)
+  // THE BALANCE: level defines earned points; leftovers become the pool
+  rebalanceStatPoints(m)
   if (typeof m.baseLv !== 'number') m.baseLv = 1
   if (typeof m.jobLv !== 'number') m.jobLv = 1
   if (typeof m.hp !== 'number' || typeof m.sp !== 'number') {
@@ -530,10 +565,7 @@ export function changeJob(c: Character, jobId: string): JobChangeCheck {
   const check = checkJobChange(c, jobId)
   if (!check.ok) return check
   const job = JOBS[jobId]!
-  for (const [k, v] of Object.entries(job.statBonus)) {
-    const sk = k as StatKey
-    c.stats[sk] += v ?? 0
-  }
+  void job
   c.jobId = jobId
   c.jobTier = job.tier
   const d = derived(c)

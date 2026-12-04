@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
-import { adoptHero, createCharacter, loadHero, saveHero, type Character } from '../game/character'
+import { adoptHero, createCharacter, loadHero, rebalanceStatPoints, saveHero, type Character } from '../game/character'
 import { audio } from '../game/audio'
 
 type Phase = 'title' | 'select' | 'world'
@@ -62,6 +62,7 @@ export default function App() {
     } else {
       adoptHero(heroRef.current, c) // identity-guarded: same object = no wipe
     }
+    rebalanceStatPoints(heroRef.current) // level changes rebalance the pool
     saveHero(heroRef.current)
     setHero({ ...heroRef.current })
     setSavedHero({ ...heroRef.current })
