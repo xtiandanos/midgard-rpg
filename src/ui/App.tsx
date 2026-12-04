@@ -69,6 +69,7 @@ export default function App() {
 
   return (
     <div className="mc-app">
+      <div className="mc-version" title="Loaded game version">v1.0.5</div>
       {phase === 'title' && (
         <div className="mc-title">
           <div className="mc-title-glyph">ᛗ</div>

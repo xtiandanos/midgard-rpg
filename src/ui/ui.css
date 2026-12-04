@@ -1065,3 +1065,17 @@ body {
   color: var(--mc-accent);
   font-weight: 700;
 }
+
+
+.mc-version {
+  position: fixed;
+  top: 10px;
+  right: calc(12px + env(safe-area-inset-right));
+  font: 700 12px monospace;
+  color: var(--mc-accent);
+  background: var(--mc-panel);
+  border: 1px solid var(--mc-line);
+  border-radius: 6px;
+  padding: 3px 8px;
+  z-index: 200;
+}
