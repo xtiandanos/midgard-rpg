@@ -6,3 +6,4 @@ dev-dist/
 .vercel
 .env*
 zzz.json
+.test-run.mjs

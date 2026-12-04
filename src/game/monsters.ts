@@ -79,6 +79,23 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     hpBase: 60, dmgBase: 8, speed: 1.2, aggressive: true, radius: 0.8,
     personality: 'aggressive', desc: 'Big, damp, and holding a grudge and a tree limb.',
   },
+  hauntking: {
+    id: 'hauntking', name: 'The Hauntking', element: 'shadow', shape: 'wraith', color: '#2a3a5c',
+    hpBase: 120, dmgBase: 10, speed: 1.8, aggressive: true, radius: 0.95,
+    personality: 'aggressive', mvp: true,
+    desc: 'MINI-BOSS: king of the Catacombs. His court is endless.',
+  },
+  jotun: {
+    id: 'jotun', name: 'Jotun Sentinel', element: 'ice', shape: 'giant', color: '#7ea8c8',
+    hpBase: 90, dmgBase: 12, speed: 1.0, aggressive: true, radius: 1.0,
+    personality: 'aggressive', desc: 'A frost giant carved from the mountain itself.',
+  },
+  fenrisbreaker: {
+    id: 'fenrisbreaker', name: 'Fenrisbreaker', element: 'ice', shape: 'wolf', color: '#2c4a66',
+    hpBase: 60, dmgBase: 14, speed: 2.2, aggressive: true, radius: 1.4,
+    personality: 'aggressive', mvp: true,
+    desc: 'MVP: the wolf that hunts giants. Enrages below half health.',
+  },
   'fenrir-elder': {
     id: 'fenrir-elder', name: 'Fenrir Elder', element: 'neutral', shape: 'wolf', color: '#3c4c66',
     hpBase: 150, dmgBase: 9, speed: 2.0, aggressive: true, radius: 0.95,

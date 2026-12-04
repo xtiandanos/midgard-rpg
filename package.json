@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run test && vite build",
     "check": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "esbuild tests/run.ts --bundle --format=esm --platform=node --outfile=.test-run.mjs --log-level=error && node .test-run.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
