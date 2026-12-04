@@ -43,7 +43,7 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { createCharacter, migrateCharacter, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem } from '../src/game/character'
+import { adoptHero, createCharacter, migrateCharacter, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem } from '../src/game/character'
 import { createGame, advance, setTarget, castSkill, usePotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
 import { getMap } from '../src/game/maps'
 import { spawnMonstersForMap, ZONES } from '../src/game/monsters'
@@ -288,6 +288,30 @@ test('render runs headless without throwing', () => {
   for (let i = 0; i < 40; i++) advance(g, 0.034)
   const input = new InputController()
   render(ctxStub as unknown as CanvasRenderingContext2D, g, canvasStub as unknown as HTMLCanvasElement, getTileTextures(), 0, 0, '#8fdc6a', input)
+})
+
+test('adoptHero preserves identity and fields (import regression)', () => {
+  const c = createCharacter('T', 'warden')
+  const engineView = c // engine holds this exact reference
+  const imported = { ...c, silver: 30537, baseLv: 18 }
+  imported.inventory = { 'moth-dust': 15 }
+
+  const result = adoptHero(engineView, imported)
+  assert.equal(result, engineView, 'identity preserved')
+  assert.equal(engineView.silver, 30537)
+  assert.equal(engineView.baseLv, 18)
+  // nested objects adopted from the import survive
+  assert.equal(engineView.inventory['moth-dust'], 15)
+})
+
+test('adoptHero with the SAME object must never wipe fields', () => {
+  const c = createCharacter('T', 'warden')
+  c.silver = 500
+  c.inventory['potion-bag'] = 1
+  const before = JSON.stringify(c)
+  const result = adoptHero(c, c) // same reference — old code wiped it to {}
+  assert.equal(result, c)
+  assert.equal(JSON.stringify(c), before, 'self-adoption must be a no-op')
 })
 
 test('30-second full simulation never throws', () => {

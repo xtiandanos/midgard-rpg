@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
-import { createCharacter, loadHero, saveHero, type Character } from '../game/character'
+import { adoptHero, createCharacter, loadHero, saveHero, type Character } from '../game/character'
 import { audio } from '../game/audio'
 
 type Phase = 'title' | 'select' | 'world'
@@ -60,12 +60,7 @@ export default function App() {
     if (!heroRef.current) {
       heroRef.current = c
     } else {
-      // adopt every field INCLUDING nested ones while keeping object
-      // identity — the engine holds this exact reference
-      for (const k of Object.keys(heroRef.current) as (keyof Character)[]) {
-        delete (heroRef.current as unknown as Record<string, unknown>)[k]
-      }
-      Object.assign(heroRef.current, c)
+      adoptHero(heroRef.current, c) // identity-guarded: same object = no wipe
     }
     saveHero(heroRef.current)
     setHero({ ...heroRef.current })

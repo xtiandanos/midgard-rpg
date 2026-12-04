@@ -285,6 +285,19 @@ export function saveHero(c: Character): void {
   }
 }
 
+// Adopt fields from `c` into `target` while PRESERVING target's object
+// identity (the engine holds this exact reference). Guarded: adopting an
+// object into itself must never wipe its fields.
+export function adoptHero(target: Character, c: Character): Character {
+  if (c === target) return target
+  for (const k of Object.keys(target) as (keyof Character)[]) {
+    delete (target as unknown as Record<string, unknown>)[k]
+  }
+  Object.assign(target, c)
+  migrateCharacter(target)
+  return target
+}
+
 // fills in defaults for saves created by older versions of the game
 export function migrateCharacter(c: Partial<Character>): Character | null {
   if (!c.name || !c.classId || !CLASSES.some((x) => x.id === c.classId)) return null
