@@ -135,7 +135,9 @@ export interface Derived {
 // socketed runes — displayed separately from base stats on the sheet
 export function gearStatBonuses(c: Character): Stats {
   const gear: Stats = { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }
-  for (const inst of Object.values(c.equipment)) {
+  if (!c || !c.equipment) return gear
+  const slots = (c.equipment ?? {}) as Record<string, { defId: string; plus: number; rune?: string }>
+  for (const inst of Object.values(slots)) {
     if (!inst) continue
     const def = EQUIPMENT[inst.defId]
     if (!def) continue
@@ -157,8 +159,13 @@ export function gearStatBonuses(c: Character): Stats {
 }
 
 export function derived(c: Character): Derived {
+  if (!c || !c.stats) {
+    return { maxHp: 95, maxSp: 40, atk: 10, matk: 10, def: 4, aspd: 0.6, crit: 1, flee: 8, hit: 8 }
+  }
   // gear: equipped instances add scaled bonuses (+1 = +12% of base bonus)
   const eff: Stats = { ...c.stats }
+  const slots = (c.equipment ?? {}) as Record<string, { defId: string; plus: number; rune?: string }>
+
   let gearAtk = 0
   let gearMatk = 0
   let gearDef = 0

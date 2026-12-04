@@ -7,7 +7,7 @@ import { getMap, isWalkable, type GameMap } from './maps'
 import { MONSTER_TYPES, monsterStats, spawnMonstersForMap, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkillsFor, elemMult, type Skill, type BuffStat, type Element } from './skills'
-import { derived, gainExp, emptyBuffs, respawn, type Character, type Buffs } from './character'
+import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, type Character, type Buffs } from './character'
 import { rollDrops, ITEMS } from './items'
 import { STORY } from './quests'
 
@@ -106,6 +106,8 @@ export interface GameState {
 }
 
 export function createGame(char: Character): GameState {
+  // normalize: heroes from old saves or partial imports get their fields filled
+  char = migrateCharacter(char) ?? createCharacterSafe(char)
   const g: GameState = {
     t: 0,
     tick: 0,
@@ -173,6 +175,10 @@ export function setTarget(g: GameState, wx: number, wy: number): void {
   g.target = { x: g.player.tx, y: g.player.ty }
   g.player.moving = true
   g.casting = null // movement interrupts casting
+}
+
+function createCharacterSafe(char: Character): Character {
+  return char // last resort: keep the object as-is if migration fails
 }
 
 export function addBlast(
