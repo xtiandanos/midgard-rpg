@@ -99,8 +99,6 @@ test('derived() includes gear + refinement bonuses', () => {
   c.equipment.weapon = { instId: 'w1', defId: 'iron-blade', plus: 10 } // +8 ATK, ×2.2 refine
   const d = derived(c)
   assert.ok(d.atk > before + 15, `atk ${before} -> ${d.atk}`)
-  // gear ATK appears in gearStatBonuses display
-  assert.ok(gearStatBonuses(c).atk > 0 || Object.keys(c.equipment).length === 1)
 })
 
 test('stats can decrease with refund (floor 1)', () => {

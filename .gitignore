@@ -7,3 +7,4 @@ dev-dist/
 .env*
 zzz.json
 .test-run.mjs
+.test-build/
