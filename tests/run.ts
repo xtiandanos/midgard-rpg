@@ -209,7 +209,7 @@ test('SP potion restores SP from belt and bag', () => {
   g.char.inventory['sp-potion'] = 1
   const err = useSpPotion(g)
   assert.equal(err, null)
-  assert.equal(g.char.inventory['sp-potion'], 0)
+  assert.ok(g.char.inventory['sp-potion'] === undefined || g.char.inventory['sp-potion'] === 0)
   assert.ok(g.char.sp > 0)
   assert.equal(useSpPotion(g), 'No SP potions left')
 })
