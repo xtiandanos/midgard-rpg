@@ -178,7 +178,7 @@ test('kills grant EXP, silver and quest progress', () => {
   void c
 })
 
-test('potions heal and are consumed', () => {
+test('potions heal and are consumed (belt first)', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
   c.hp = 10
@@ -187,6 +187,31 @@ test('potions heal and are consumed', () => {
   assert.equal(err, null)
   assert.equal(c.potions, p0 - 1)
   assert.ok(c.hp > 10)
+})
+
+test('belt-empty falls back to loot bag potions (regression)', () => {
+  const c = createCharacter('T', 'warden')
+  const g = createGame(c)
+  c.potions = 0
+  c.inventory['potion'] = 3 // stranded bag potions from the old buy bug
+  c.hp = 10
+  const err = usePotion(g)
+  assert.equal(err, null)
+  assert.equal(c.inventory['potion'], 2, 'bag potion consumed')
+  assert.ok(c.hp > 10)
+})
+
+test('SP potion restores SP from belt and bag', () => {
+  const c = createCharacter('T', 'seidr')
+  const g = createGame(c)
+  g.char.sp = 0
+  g.char.spPotions = 0
+  g.char.inventory['sp-potion'] = 1
+  const err = useSpPotion(g)
+  assert.equal(err, null)
+  assert.equal(g.char.inventory['sp-potion'], 0)
+  assert.ok(g.char.sp > 0)
+  assert.equal(useSpPotion(g), 'No SP potions left')
 })
 
 // ---------------------------------------------------------------- skills

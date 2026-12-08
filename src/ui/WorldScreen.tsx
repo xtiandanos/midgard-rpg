@@ -283,10 +283,10 @@ export default function WorldScreen({
           <button
             className="mc-potion"
             onClick={onPotion}
-            title={`Healing potion (45% HP) — ${hero.potions} in belt, ${(hero.inventory['potion'] ?? 0)} in bag`}
+            title={`Healing potion (45% HP) — belt ${hero.potions} + bag ${hero.inventory['potion'] ?? 0}`}
           >
             🧪
-            <span className="mc-key mc-potion-count">{hero.potions}</span>
+            <span className="mc-key mc-potion-count">{hero.potions + (hero.inventory['potion'] ?? 0)}</span>
           </button>
           <button
             className="mc-potion"
@@ -298,10 +298,10 @@ export default function WorldScreen({
               }
               if (gameRef.current) onUpdate({ ...gameRef.current.char })
             }}
-            title={`SP Potion (50% SP) — ${hero.spPotions} left`}
+            title={`SP Potion (50% SP) — belt ${hero.spPotions} + bag ${hero.inventory['sp-potion'] ?? 0}`}
           >
             💧
-            <span className="mc-key mc-potion-count">{hero.spPotions}</span>
+            <span className="mc-key mc-potion-count">{hero.spPotions + (hero.inventory['sp-potion'] ?? 0)}</span>
           </button>
           {(hero.inventory['bread'] ?? 0) > 0 && (
             <button

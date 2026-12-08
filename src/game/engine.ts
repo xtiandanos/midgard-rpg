@@ -549,12 +549,26 @@ function killMonster(g: GameState, m: Monster): void {
   }
 }
 
+// potions are consumed from the belt (potions) first, then the loot bag
+function consumePotion(g: GameState): boolean {
+  if (g.char.potions > 0) {
+    g.char.potions--
+    return true
+  }
+  const inBag = g.char.inventory['potion'] ?? 0
+  if (inBag > 0) {
+    g.char.inventory['potion'] = inBag - 1
+    if (g.char.inventory['potion'] <= 0) delete g.char.inventory['potion']
+    return true
+  }
+  return false
+}
+
 export function usePotion(g: GameState): string | null {
   if (g.char.dead) return 'You cannot act.'
-  if (g.char.potions <= 0) return 'No potions left'
+  if (!consumePotion(g)) return 'No potions left'
   const d = derived(g.char)
   if (g.char.hp >= d.maxHp) return 'Already at full HP'
-  g.char.potions--
   const amount = Math.round(d.maxHp * 0.45)
   g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
   g.sfx.push('potion')
@@ -564,16 +578,23 @@ export function usePotion(g: GameState): string | null {
 
 export function useSpPotion(g: GameState): string | null {
   if (g.char.dead) return 'You cannot act.'
-  if (g.char.spPotions <= 0) return 'No SP potions left'
   const d = derived(g.char)
   if (g.char.sp >= d.maxSp) return 'Already at full SP'
-  g.char.spPotions--
+  if (g.char.spPotions > 0) {
+    g.char.spPotions--
+  } else if ((g.char.inventory['sp-potion'] ?? 0) > 0) {
+    g.char.inventory['sp-potion']--
+    if (g.char.inventory['sp-potion'] <= 0) delete g.char.inventory['sp-potion']
+  } else {
+    return 'No SP potions left'
+  }
   const amount = Math.round(d.maxSp * 0.5)
   g.char.sp = Math.min(d.maxSp, g.char.sp + amount)
   g.sfx.push('potion')
   addFloat(g, g.player.x, g.player.y, `+${amount} SP`, '#8ab8ff')
   return null
 }
+
 
 // death → back to the village fountain with the EXP penalty
 export function respawnPlayer(g: GameState): void {
