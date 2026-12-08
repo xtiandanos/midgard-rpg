@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
-import { castSkill, usePotion, respawnPlayer, addFloat, setTarget } from '../game/engine'
+import { castSkill, usePotion, useSpPotion, respawnPlayer, addFloat, setTarget } from '../game/engine'
 import { derived, useInventoryItem, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
 import { CLASSES } from '../game/classes'
@@ -260,6 +260,21 @@ export default function WorldScreen({
           <button className="mc-potion" onClick={onPotion} title={`Healing potion (45% HP) — ${hero.potions} left`}>
             🧪
             <span className="mc-key mc-potion-count">{hero.potions}</span>
+          </button>
+          <button
+            className="mc-potion"
+            onClick={() => {
+              const err = useSpPotion(gameRef.current!)
+              if (err) {
+                setNotice(err)
+                setTimeout(() => setNotice(null), 1600)
+              }
+              if (gameRef.current) onUpdate({ ...gameRef.current.char })
+            }}
+            title={`SP Potion (50% SP) — ${hero.spPotions} left`}
+          >
+            💧
+            <span className="mc-key mc-potion-count">{hero.spPotions}</span>
           </button>
           {(hero.inventory['bread'] ?? 0) > 0 && (
             <button

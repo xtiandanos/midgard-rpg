@@ -1,4 +1,5 @@
 import { useState } from 'react'
+
 import {
   EQUIPMENT,
   ITEMS,
@@ -30,6 +31,7 @@ export function ShopPanel({
   onClose: () => void
 }) {
   const [tab, setTab] = useState<'buy' | 'sell'>('buy')
+  const [qty, setQty] = useState(1) // bulk quantity for consumables
   const apply = (fn: (c: Character) => boolean, okMsg?: string) => {
     if (fn(hero) && okMsg) setMsg(okMsg)
     onUpdate({ ...hero })
@@ -54,25 +56,46 @@ export function ShopPanel({
         </button>
       </div>
       <div className="mc-shop-list">
+        {tab === 'buy' && (
+          <div className="mc-bulk-row">
+            <span>Quantity:</span>
+            {[1, 5, 10].map((q) => (
+              <button
+                key={q}
+                className={`mc-tab${qty === q ? ' active' : ''}`}
+                onClick={() => setQty(q)}
+              >
+                ×{q}
+              </button>
+            ))}
+          </div>
+        )}
         {tab === 'buy' &&
           SHOP_STOCK.map((entry) => {
             const affordable = hero.silver >= entry.price
             if (entry.kind === 'item') {
               const item = ITEMS[entry.id]
               if (!item) return null
+              const price = entry.price * qty
+              const affordable = hero.silver >= price
               return (
                 <div className="mc-shop-row" key={entry.id}>
                   <span className="mc-shop-icon">{item.icon}</span>
                   <div className="mc-shop-info">
-                    <strong>{item.name}</strong>
+                    <strong>
+                      {item.name}
+                      {qty > 1 ? ` ×${qty}` : ''}
+                    </strong>
                     <small>{item.desc}</small>
                   </div>
                   <button
                     className="mc-btn"
                     disabled={!affordable}
-                    onClick={() => apply((c) => buyItem(c, entry.id, entry.price), `Bought ${item.name}`)}
+                    onClick={() =>
+                      apply((c) => buyItem(c, entry.id, entry.price, qty), `Bought ${item.name} ×${qty}`)
+                    }
                   >
-                    {entry.price}g
+                    {price}g
                   </button>
                 </div>
               )

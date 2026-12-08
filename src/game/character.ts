@@ -32,6 +32,7 @@ export interface Character {
   sp: number
   silver: number
   potions: number
+  spPotions: number
   dead: boolean
   inventory: Record<string, number>
   bestiary: Record<string, { seen: number; kills: number }>
@@ -103,6 +104,7 @@ export function createCharacter(name: string, classId: string): Character {
     sp: 0,
     silver: 100,
     potions: 10,
+    spPotions: 5,
     dead: false,
     inventory: {},
     bestiary: {},
@@ -337,6 +339,7 @@ export function migrateCharacter(c: Partial<Character>): Character | null {
   if (!m.inventory) m.inventory = {}
   if (!m.bestiary) m.bestiary = {}
   if (typeof m.potions !== 'number') m.potions = 10
+  if (typeof m.spPotions !== 'number') m.spPotions = 0
   if (!m.equipBag) m.equipBag = []
   if (!m.equipment) m.equipment = {}
   if (typeof m.nextInst !== 'number') m.nextInst = 1

@@ -40,6 +40,7 @@ export interface ItemDef {
   // consumable: one-time buff when used
   buff?: { stat: BuffStat; pct: number; dur: number }
   heal?: number // fraction of maxHp restored
+  healSp?: number // fraction of maxSp restored
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -60,6 +61,7 @@ export const ITEMS: Record<string, ItemDef> = {
   'rune-luck': { id: 'rune-luck', name: 'Rune of Luck', icon: 'ᛚ', kind: 'rune', value: 65, desc: 'Socket: +3 LUK', bonus: { luk: 3 } },
   // consumables
   potion: { id: 'potion', name: 'Healing Potion', icon: '🧪', kind: 'consumable', value: 30, desc: 'Restores 45% max HP.', heal: 0.45 },
+  'sp-potion': { id: 'sp-potion', name: 'SP Potion', icon: '💧', kind: 'consumable', value: 30, desc: 'Restores 50% max SP.', healSp: 0.5 },
   bread: {
     id: 'bread', name: 'Vigrid Bread', icon: '🍖', kind: 'consumable', value: 15,
     desc: '+10% ASPD for 60s.', buff: { stat: 'aspd', pct: 10, dur: 60 },
@@ -161,6 +163,7 @@ export interface ShopEntry {
 
 export const SHOP_STOCK: ShopEntry[] = [
   { id: 'potion', kind: 'item', price: 30 },
+  { id: 'sp-potion', kind: 'item', price: 30 },
   { id: 'bread', kind: 'item', price: 15 },
   // starter / fine tier
   { id: 'wool-cap', kind: 'equip', price: 25 },
