@@ -25,7 +25,10 @@ export interface EquipBonus {
   matk?: number
   def?: number
   hp?: number
+  sp?: number
   aspdPct?: number
+  regenHp?: number // HP restored per second
+  regenSp?: number // SP restored per second
 }
 
 export interface ItemDef {
@@ -116,6 +119,17 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'dragonscale-mail': { id: 'dragonscale-mail', name: 'Dragonscale Mail', icon: '🐉', slot: 'armor', rarity: 'epic', value: 720, desc: 'A wyrm tribute, worn proudly.', bonus: { def: 18, hp: 120, vit: 3 } },
   'storm-crown': { id: 'storm-crown', name: 'Storm Crown', icon: '👑', slot: 'headgear', rarity: 'epic', value: 550, desc: 'Sparks at the temples.', bonus: { def: 4, int: 5 } },
   'ring-of-might': { id: 'ring-of-might', name: 'Ring of Might', icon: '💪', slot: 'accessory', rarity: 'epic', value: 520, desc: 'Grip strength: legendary.', bonus: { str: 5, atk: 4 } },
+  // regeneration line
+  'ring-of-renewal': { id: 'ring-of-renewal', name: 'Ring of Renewal', icon: '💚', slot: 'accessory', rarity: 'rare', value: 160, desc: 'Regenerates 1.5 HP per second.', bonus: { regenHp: 1.5 } },
+  'frost-band': { id: 'frost-band', name: 'Frost Band', icon: '❄️', slot: 'accessory', rarity: 'rare', value: 170, desc: 'Regenerates 1.2 SP per second.', bonus: { regenSp: 1.2, luk: 1 } },
+  'amulet-of-springs': { id: 'amulet-of-springs', name: 'Amulet of the Springs', icon: '⛲', slot: 'accessory', rarity: 'epic', value: 480, desc: 'Regenerates 2.5 HP and 2 SP per second.', bonus: { regenHp: 2.5, regenSp: 2, vit: 2 } },
+  'spiritsong-circlet': { id: 'spiritsong-circlet', name: 'Spiritsong Circlet', icon: '🎶', slot: 'headgear', rarity: 'epic', value: 540, desc: 'Regenerates 1.5 SP per second.', bonus: { regenSp: 1.5, int: 3, def: 2 } },
+  'heartwood-circlet': { id: 'heartwood-circlet', name: 'Heartwood Circlet', icon: '🌳', slot: 'headgear', rarity: 'epic', value: 500, desc: 'Regenerates 2 HP per second.', bonus: { regenHp: 2, vit: 3, def: 2 } },
+  // more usable gear
+  'wolf-fur-mantle': { id: 'wolf-fur-mantle', name: 'Wolf Fur Mantle', icon: '🐺', slot: 'armor', rarity: 'fine', value: 130, desc: 'Still smells like the pack.', bonus: { def: 5, hp: 35, agi: 1 } },
+  'moss-weave-robe': { id: 'moss-weave-robe', name: 'Moss-Weave Robe', icon: '🧙', slot: 'armor', rarity: 'fine', value: 125, desc: 'Living moss keeps it cool.', bonus: { def: 4, sp: 30, int: 2 } },
+  'bone-ward-ring': { id: 'bone-ward-ring', name: 'Bone Ward Ring', icon: '🦴', slot: 'accessory', rarity: 'rare', value: 260, desc: 'The dead respect it.', bonus: { def: 3, vit: 3 } },
+  'jotun-hide-coat': { id: 'jotun-hide-coat', name: 'Jotun-Hide Coat', icon: '🧥', slot: 'armor', rarity: 'epic', value: 640, desc: 'Cut from something enormous.', bonus: { def: 15, hp: 100, vit: 4, regenHp: 1 } },
 }
 
 export type EquipInst = {
@@ -198,6 +212,15 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'dragonscale-mail', kind: 'equip', price: 720 },
   { id: 'storm-crown', kind: 'equip', price: 550 },
   { id: 'ring-of-might', kind: 'equip', price: 520 },
+  { id: 'wolf-fur-mantle', kind: 'equip', price: 130 },
+  { id: 'moss-weave-robe', kind: 'equip', price: 125 },
+  { id: 'bone-ward-ring', kind: 'equip', price: 260 },
+  { id: 'ring-of-renewal', kind: 'equip', price: 160 },
+  { id: 'frost-band', kind: 'equip', price: 170 },
+  { id: 'amulet-of-springs', kind: 'equip', price: 480 },
+  { id: 'spiritsong-circlet', kind: 'equip', price: 540 },
+  { id: 'heartwood-circlet', kind: 'equip', price: 500 },
+  { id: 'jotun-hide-coat', kind: 'equip', price: 640 },
 ]
 
 export function statKeyOf(k: string): StatKey | null {

@@ -156,6 +156,8 @@ export interface Derived {
   crit: number // percent
   flee: number
   hit: number
+  regenHp: number // HP per second (natural + gear)
+  regenSp: number // SP per second
 }
 
 // per-stat bonuses from equipped gear: refinement-scaled item bonuses plus
@@ -187,7 +189,10 @@ export function gearStatBonuses(c: Character): Stats {
 
 export function derived(c: Character): Derived {
   if (!c || !c.stats) {
-    return { maxHp: 95, maxSp: 40, atk: 10, matk: 10, def: 4, aspd: 0.6, crit: 1, flee: 8, hit: 8 }
+    return {
+      maxHp: 95, maxSp: 40, atk: 10, matk: 10, def: 4, aspd: 0.6,
+      crit: 1, flee: 8, hit: 8, regenHp: 0.5, regenSp: 0.3,
+    }
   }
   // base stats + permanent job bonuses (never touch the point pool)
   const eff: Stats = { ...c.stats }
@@ -205,6 +210,8 @@ export function derived(c: Character): Derived {
   let gearDef = 0
   let gearHp = 0
   let gearAspd = 1
+  let gearRegenHp = 0
+  let gearRegenSp = 0
   for (const inst of Object.values(c.equipment)) {
     if (!inst) continue
     const def = EQUIPMENT[inst.defId]
@@ -219,6 +226,8 @@ export function derived(c: Character): Derived {
         else if (k === 'matk') gearMatk += v * mult
         else if (k === 'def') gearDef += v * mult
         else if (k === 'hp') gearHp += v * mult
+        else if (k === 'regenHp') gearRegenHp += v * mult
+        else if (k === 'regenSp') gearRegenSp += v * mult
         else if (k === 'aspdPct') gearAspd += v / 100 * mult
       }
     }
@@ -240,6 +249,8 @@ export function derived(c: Character): Derived {
     crit: Math.round((1 + eff.luk * 0.3) * 10) / 10,
     flee: Math.round(5 + eff.agi * 0.6),
     hit: Math.round(5 + eff.dex * 0.6),
+    regenHp: Math.round((0.3 + eff.vit * 0.02 + gearRegenHp) * 10) / 10,
+    regenSp: Math.round((0.15 + eff.int * 0.015 + gearRegenSp) * 10) / 10,
   }
 }
 
