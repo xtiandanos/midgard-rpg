@@ -59,7 +59,7 @@ export function ShopPanel({
         {tab === 'buy' && (
           <div className="mc-bulk-row">
             <span>Quantity:</span>
-            {[1, 5, 10].map((q) => (
+            {[1, 5, 10, 25].map((q) => (
               <button
                 key={q}
                 className={`mc-tab${qty === q ? ' active' : ''}`}
@@ -68,6 +68,7 @@ export function ShopPanel({
                 ×{q}
               </button>
             ))}
+            <span className="mc-bulk-note">auto-limited by your silver</span>
           </div>
         )}
         {tab === 'buy' &&
@@ -76,23 +77,32 @@ export function ShopPanel({
             if (entry.kind === 'item') {
               const item = ITEMS[entry.id]
               if (!item) return null
-              const price = entry.price * qty
-              const affordable = hero.silver >= price
+              // auto-limit: never select more than the silver affords
+              const maxAffordable = Math.max(1, Math.floor(hero.silver / entry.price))
+              const effQty = Math.min(qty, maxAffordable)
+              const price = entry.price * effQty
+              const capped = effQty < qty
               return (
                 <div className="mc-shop-row" key={entry.id}>
                   <span className="mc-shop-icon">{item.icon}</span>
                   <div className="mc-shop-info">
                     <strong>
                       {item.name}
-                      {qty > 1 ? ` ×${qty}` : ''}
+                      {effQty > 1 ? ` ×${effQty}` : ''}
                     </strong>
-                    <small>{item.desc}</small>
+                    <small>
+                      {item.desc}
+                      {capped && ` — limited to ${effQty} by your silver`}
+                    </small>
                   </div>
                   <button
                     className="mc-btn"
-                    disabled={!affordable}
+                    disabled={hero.silver < entry.price}
                     onClick={() =>
-                      apply((c) => buyItem(c, entry.id, entry.price, qty), `Bought ${item.name} ×${qty}`)
+                      apply(
+                        (c) => buyItem(c, entry.id, entry.price, effQty),
+                        `Bought ${item.name} ×${effQty}`,
+                      )
                     }
                   >
                     {price}g
@@ -135,6 +145,8 @@ export function ShopPanel({
               .map(([id, n]) => {
                 const item = ITEMS[id]
                 const price = Math.max(1, Math.round(item.value * 0.5))
+                // sell quantity auto-limited by how many you own
+                const effQty = Math.min(qty, n)
                 return (
                   <div className="mc-shop-row" key={id}>
                     <span className="mc-shop-icon">{item.icon}</span>
@@ -142,11 +154,23 @@ export function ShopPanel({
                       <strong>
                         {item.name} ×{n}
                       </strong>
-                      <small>{price}g each</small>
+                      <small>
+                        {price}g each · selling {effQty} = {price * effQty}g
+                      </small>
                     </div>
-                    <button className="mc-btn" onClick={() => apply((c) => sellStackable(c, id), 'Sold')}>
-                      Sell
-                    </button>
+                    <div className="mc-quest-row">
+                      <button className="mc-btn" onClick={() => apply((c) => sellStackable(c, id), 'Sold')}>
+                        Sell 1
+                      </button>
+                      <button
+                        className="mc-btn"
+                        onClick={() =>
+                          apply((c) => sellStackable(c, id, effQty), `Sold ${effQty} ${item.name}`)
+                        }
+                      >
+                        Sell {effQty}
+                      </button>
+                    </div>
                   </div>
                 )
               })}
