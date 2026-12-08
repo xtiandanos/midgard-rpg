@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
 import { castSkill, usePotion, useSpPotion, respawnPlayer, addFloat, setTarget } from '../game/engine'
-import { derived, useInventoryItem, type Character } from '../game/character'
+import { useInventoryItem } from '../game/character'
+import { derived, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
@@ -216,7 +217,22 @@ export default function WorldScreen({
           </div>
         )}
         {showSheet && (
-          <StatsPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowSheet(false)} />
+          <StatsPanel
+            hero={hero}
+            onUpdate={onUpdate}
+            onClose={() => setShowSheet(false)}
+            onUse={(id) => {
+              const r = useInventoryItem(hero, id)
+              if (r?.buff && gameRef.current) {
+                gameRef.current.buffs.push({
+                  stat: r.buff.stat,
+                  mult: 1 + r.buff.pct / 100,
+                  until: gameRef.current.t + r.buff.dur,
+                })
+              }
+              onUpdate({ ...hero })
+            }}
+          />
         )}
         {showGear && <GearPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowGear(false)} />}
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
@@ -264,7 +280,11 @@ export default function WorldScreen({
           })}
         </div>
         <div className="mc-potions">
-          <button className="mc-potion" onClick={onPotion} title={`Healing potion (45% HP) — ${hero.potions} left`}>
+          <button
+            className="mc-potion"
+            onClick={onPotion}
+            title={`Healing potion (45% HP) — ${hero.potions} in belt, ${(hero.inventory['potion'] ?? 0)} in bag`}
+          >
             🧪
             <span className="mc-key mc-potion-count">{hero.potions}</span>
           </button>

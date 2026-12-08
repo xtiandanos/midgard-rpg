@@ -513,6 +513,13 @@ export function useInventoryItem(
     hero.hp = Math.min(d.maxHp, hero.hp + Math.round(d.maxHp * item.heal))
     return { heal: item.heal }
   }
+  if (item.healSp) {
+    if (hero.sp >= d.maxSp) return null
+    hero.inventory[itemId]--
+    if (hero.inventory[itemId] <= 0) delete hero.inventory[itemId]
+    hero.sp = Math.min(d.maxSp, hero.sp + Math.round(d.maxSp * item.healSp))
+    return { healSp: item.healSp }
+  }
   if (item.buff) {
     hero.inventory[itemId]--
     if (hero.inventory[itemId] <= 0) delete hero.inventory[itemId]

@@ -8,10 +8,12 @@ export default function StatsPanel({
   hero,
   onUpdate,
   onClose,
+  onUse,
 }: {
   hero: Character
   onUpdate: (c: Character) => void
   onClose: () => void
+  onUse?: (itemId: string) => void
 }) {
   const d = derived(hero)
   const gear = gearStatBonuses(hero)
@@ -132,9 +134,19 @@ export default function StatsPanel({
         {Object.entries(hero.inventory).map(([id, n]) => {
           const item = ITEMS[id]
           if (!item) return null
+          const usable = !!(item.heal || item.healSp || item.buff)
           return (
-            <span key={id} className="mc-inv-item" title={`${item.name} — ${item.desc} (sell ${item.value}g)`}>
+            <span key={id} className="mc-inv-item">
               {item.icon} {item.name} ×{n}
+              {usable && (
+                <button
+                  className="mc-use-btn"
+                  title={`Use ${item.name} — ${item.desc}`}
+                  onClick={() => onUse?.(id)}
+                >
+                  Use
+                </button>
+              )}
             </span>
           )
         })}
