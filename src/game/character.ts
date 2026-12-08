@@ -502,7 +502,7 @@ export function sellEquip(hero: Character, instId: string): boolean {
 export function useInventoryItem(
   hero: Character,
   itemId: string,
-): { buff?: { stat: BuffStat; pct: number; dur: number }; heal?: number } | null {
+): { buff?: { stat: BuffStat; pct: number; dur: number }; heal?: number; healSp?: number } | null {
   const item = ITEMS[itemId]
   if (!item || (hero.inventory[itemId] ?? 0) < 1) return null
   const d = derived(hero)
