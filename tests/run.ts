@@ -44,7 +44,7 @@ const canvasStub = {
 
 // ---- imports (after stubs)
 import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem } from '../src/game/character'
-import { createGame, advance, setTarget, castSkill, usePotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
+import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
 import { getMap } from '../src/game/maps'
 import { spawnMonstersForMap, ZONES } from '../src/game/monsters'
 import { getSkillsFor } from '../src/game/skills'
