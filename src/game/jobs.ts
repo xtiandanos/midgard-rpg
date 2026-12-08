@@ -140,6 +140,68 @@ export const JOBS: Record<string, JobDef> = {
     tier: 2, from: 'shadowdancer', defPct: 0.35,
     statBonus: { agi: 10 }, trial: { kind: 'bogtroll', count: 5 },
   },
+
+  // --- second Tier-2 spec per path (24 Tier-2 jobs total)
+  bloodsworn: {
+    id: 'bloodsworn', name: 'Bloodsworn', desc: 'Every swing costs blood — theirs.',
+    tier: 2, from: 'berserker', atkPct: 0.4, hpPct: 0.15,
+    statBonus: { str: 9, vit: 3 }, trial: { kind: 'bogtroll', count: 6 },
+  },
+  'aegis-knight': {
+    id: 'aegis-knight', name: 'Aegis Knight', desc: 'The wall that outlives the siege.',
+    tier: 2, from: 'shieldwall', defPct: 0.6, hpPct: 0.5,
+    statBonus: { vit: 10 }, trial: { kind: 'acolyte', count: 10 },
+  },
+  wildwarden: {
+    id: 'wildwarden', name: 'Wildwarden', desc: 'The forest fights beside you.',
+    tier: 2, from: 'ranger', atkPct: 0.28,
+    statBonus: { dex: 6, agi: 5 }, trial: { kind: 'icewisp', count: 12 },
+  },
+  'gale-hunter': {
+    id: 'gale-hunter', name: 'Gale Hunter', desc: 'Wind-carried death at range.',
+    tier: 2, from: 'hawkeye', atkPct: 0.42,
+    statBonus: { dex: 8, luk: 4 }, trial: { kind: 'rimefang', count: 10 },
+  },
+  'cinder-tyrant': {
+    id: 'cinder-tyrant', name: 'Cinder Tyrant', desc: 'Rule over ashes.',
+    tier: 2, from: 'pyromancer', matkPct: 0.42,
+    statBonus: { int: 9, luk: 2 }, trial: { kind: 'draugr', count: 12 },
+  },
+  skystrike: {
+    id: 'skystrike', name: 'Skystrike', desc: 'Three bolts. Three corpses.',
+    tier: 2, from: 'stormcaller', matkPct: 0.36,
+    statBonus: { int: 7, dex: 5 }, trial: { kind: 'ravenscar', count: 20 },
+  },
+  'radiant-warden': {
+    id: 'radiant-warden', name: 'Radiant Warden', desc: 'A sanctuary that walks.',
+    tier: 2, from: 'lightweaver', matkPct: 0.26, hpPct: 0.4,
+    statBonus: { vit: 6, int: 5 }, trial: { kind: 'gloomcap', count: 20 },
+  },
+  'grave-seidr': {
+    id: 'grave-seidr', name: 'Grave Seiðr', desc: 'Whispers to what should be asleep.',
+    tier: 2, from: 'spiritweaver', matkPct: 0.38,
+    statBonus: { int: 8, luk: 3 }, trial: { kind: 'gravebloom', count: 12 },
+  },
+  'anvilborn': {
+    id: 'anvilborn', name: 'Anvilborn', desc: 'Born in fire, tempered twice.',
+    tier: 2, from: 'forgemaster', atkPct: 0.3, defPct: 0.3,
+    statBonus: { str: 6, vit: 5 }, trial: { kind: 'fenrir', count: 15 },
+  },
+  'gilded-strike': {
+    id: 'gilded-strike', name: 'Gilded Strike', desc: 'The rich get richer. Sharper.',
+    tier: 2, from: 'coinlord', atkPct: 0.34,
+    statBonus: { luk: 9, str: 4 }, trial: { kind: 'mossling', count: 30 },
+  },
+  'crimson-dance': {
+    id: 'crimson-dance', name: 'Crimson Dance', desc: 'Three steps. Three kills.',
+    tier: 2, from: 'nightblade', atkPct: 0.36,
+    statBonus: { agi: 7, luk: 6 }, trial: { kind: 'fenrir-elder', count: 1 },
+  },
+  'umbral-weave': {
+    id: 'umbral-weave', name: 'Umbral Weaver', desc: 'The dark woven into skin.',
+    tier: 2, from: 'shadowdancer', defPct: 0.4,
+    statBonus: { agi: 11 }, trial: { kind: 'gravebloom', count: 12 },
+  },
 }
 
 export function tier1Options(starterId: string): JobDef[] {

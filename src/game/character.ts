@@ -44,7 +44,7 @@ export interface Character {
   quests: ReturnType<typeof emptyQuests>
 }
 
-export const MAX_BASE_LV = 50
+export const MAX_BASE_LV = 100
 export const MAX_JOB_LV = 50
 export const MAX_STAT = 99
 const SAVE_KEY = 'midgard-hero'
@@ -456,6 +456,16 @@ export function socketRune(hero: Character, instId: string, runeItemId: string):
 export function buyItem(hero: Character, itemId: string, price: number, count = 1): boolean {
   if (hero.silver < price * count) return false
   hero.silver -= price * count
+  // potion-type consumables live in their dedicated hotbar counters,
+  // not the loot bag — otherwise bought potions are unusable
+  if (itemId === 'potion') {
+    hero.potions += count
+    return true
+  }
+  if (itemId === 'sp-potion') {
+    hero.spPotions += count
+    return true
+  }
   hero.inventory[itemId] = (hero.inventory[itemId] ?? 0) + count
   return true
 }

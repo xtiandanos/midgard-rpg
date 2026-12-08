@@ -19,6 +19,8 @@ export interface Skill {
   power: number // % of atk/matk (attacks) or maxHp (heals)
   radius?: number // aoe radius, tiles
   targets?: number // chain count
+  pierceDef?: number // fraction of DEF ignored
+  critBonus?: number // extra crit chance, 0..1
   buff?: { stat: BuffStat; pct: number; dur: number }
   silverCost?: number
   desc: string
@@ -157,6 +159,44 @@ export const JOB_SKILLS: Record<string, Skill[]> = {
     { id: 'void-flourish', name: 'Void Flourish', glyph: '🌌', jobReq: 0, sp: 26, cast: 0, cd: 9, range: 1.9, element: 'shadow', kind: 'attack', power: 320, targets: 3, desc: '320% ATK to 3 enemies' },
   ],
 }
+
+// second-spec tier-2 signatures
+JOB_SKILLS.bloodsworn = [
+  { id: 'blood-ritual', name: 'Blood Ritual', glyph: '🩸', jobReq: 0, sp: 30, cast: 0, cd: 16, range: 1.8, element: 'shadow', kind: 'attack', power: 420, desc: '420% ATK paid in blood' },
+]
+JOB_SKILLS['aegis-knight'] = [
+  { id: 'aegis-ascendant', name: 'Aegis Ascendant', glyph: '⛨', jobReq: 0, sp: 32, cast: 0, cd: 30, range: 0, element: 'holy', kind: 'buff', power: 0, buff: { stat: 'def', pct: 120, dur: 20 }, desc: '+120% DEF for 20s' },
+]
+JOB_SKILLS.wildwarden = [
+  { id: 'thorn-burst', name: 'Thorn Burst', glyph: '🌿', jobReq: 0, sp: 26, cast: 0.3, cd: 10, range: 4.5, element: 'wind', kind: 'aoe', power: 190, radius: 2.4, desc: 'Brambles erupt, 190% ATK' },
+]
+JOB_SKILLS['gale-hunter'] = [
+  { id: 'gale-shot', name: 'Gale Shot', glyph: '🌪', jobReq: 0, sp: 28, cast: 0.2, cd: 11, range: 6, element: 'wind', kind: 'attack', power: 460, pierceDef: 0.5, desc: '460% ATK, ignores half DEF' },
+]
+JOB_SKILLS['cinder-tyrant'] = [
+  { id: 'cinder-tyranny', name: 'Cinder Tyranny', glyph: '🔥', jobReq: 0, sp: 38, cast: 1, cd: 14, range: 4.5, element: 'fire', kind: 'aoe', power: 340, radius: 3, desc: 'A ring of ruin, 340% MATK' },
+]
+JOB_SKILLS.skystrike = [
+  { id: 'triple-skyfall', name: 'Triple Skyfall', glyph: '⚡', jobReq: 0, sp: 30, cast: 0.6, cd: 12, range: 4.5, element: 'wind', kind: 'attack', power: 400, targets: 3, desc: '400% MATK to 3 enemies' },
+]
+JOB_SKILLS['radiant-warden'] = [
+  { id: 'radiant-surge', name: 'Radiant Surge', glyph: '💠', jobReq: 0, sp: 34, cast: 0.9, cd: 12, range: 0, element: 'holy', kind: 'aoe-heal', power: 40, radius: 3, desc: 'Heal 40% of max HP' },
+]
+JOB_SKILLS['grave-seidr'] = [
+  { id: 'grave-whisper', name: 'Grave Whisper', glyph: '⚰', jobReq: 0, sp: 30, cast: 0.5, cd: 9, range: 4.5, element: 'shadow', kind: 'attack', power: 360, desc: '360% MATK of pure dread' },
+]
+JOB_SKILLS.anvilborn = [
+  { id: 'anvil-crash', name: 'Anvil Crash', glyph: '⚒', jobReq: 0, sp: 28, cast: 0.2, cd: 8, range: 1.9, element: 'fire', kind: 'attack', power: 360, pierceDef: 0.4, desc: '360% ATK, ignores 40% DEF' },
+]
+JOB_SKILLS['gilded-strike'] = [
+  { id: 'gilded-execution', name: 'Gilded Execution', glyph: '🪙', jobReq: 0, sp: 30, cast: 0, cd: 14, range: 4, element: 'holy', kind: 'attack', power: 480, silverCost: 50, desc: '480% ATK, costs 50 silver' },
+]
+JOB_SKILLS['crimson-dance'] = [
+  { id: 'crimson-flourish', name: 'Crimson Flourish', glyph: '💃', jobReq: 0, sp: 28, cast: 0, cd: 10, range: 1.9, element: 'shadow', kind: 'attack', power: 300, targets: 3, critBonus: 0.15, desc: '300% ATK to 3 enemies, +crit' },
+]
+JOB_SKILLS['umbral-weave'] = [
+  { id: 'umbral-mantle', name: 'Umbral Mantle', glyph: '🌑', jobReq: 0, sp: 26, cast: 0, cd: 22, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'flee', pct: 80, dur: 15 }, desc: '+80% FLEE for 15s' },
+]
 
 // Unified skill list: starter tree + current job's signature skills.
 export function getSkillsFor(char: { classId: string; jobId: string; jobLv: number }): Skill[] {

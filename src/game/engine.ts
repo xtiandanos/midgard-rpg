@@ -337,8 +337,8 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
           element: skill.element,
           magic,
           kind: magic ? 'orb' : 'arrow',
-          pierceDef: skill.id === 'piercing' ? 0.5 : 0,
-          critBonus: skill.id === 'backstab' ? 0.2 : 0,
+          pierceDef: skill.pierceDef ?? 0,
+          critBonus: skill.critBonus ?? 0,
           steal: skill.id === 'steal',
         })
         if (arrows > 1) pr.x += k === 0 ? -0.3 : 0.3
@@ -352,8 +352,8 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
       power: skill.power,
       element: skill.element,
       magic,
-      pierceDef: skill.id === 'piercing' ? 0.5 : 0,
-      critBonus: skill.id === 'backstab' ? 0.2 : 0,
+      pierceDef: skill.pierceDef ?? 0,
+      critBonus: skill.critBonus ?? 0,
     })
     if (res.missed) {
       addFloat(g, m.x, m.y, 'Miss', '#9aa7b8')
