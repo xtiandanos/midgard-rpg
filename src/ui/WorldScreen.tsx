@@ -116,6 +116,13 @@ export default function WorldScreen({
         <button className="mc-btn" onClick={() => setShowGear(true)} title="Gear — view and edit equipment">
           🛡️
         </button>
+        <button
+          className="mc-btn"
+          onClick={() => setNpc('board')}
+          title="Quest Board — story chapters and hunting contracts (available everywhere)"
+        >
+          📜
+        </button>
         <button className="mc-btn" onClick={() => setShowBestiary(true)} title="Bestiary">
           📖
         </button>

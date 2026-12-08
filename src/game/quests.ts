@@ -47,6 +47,64 @@ export const STORY: StoryChapter[] = [
     rewardSilver: 500,
     rewardItems: ['carapace-cuirass'],
   },
+  {
+    id: 'ch4',
+    chapter: 4,
+    title: 'Silence the Preachers',
+    desc: 'Draugr Acolytes preach in the Catacombs. Their sermons end with you.',
+    type: 'kill',
+    kind: 'acolyte',
+    count: 10,
+    rewardSilver: 700,
+    rewardItems: ['rune-wrath'],
+  },
+  {
+    id: 'ch5',
+    chapter: 5,
+    title: 'Winter Thinning',
+    desc: 'Rimefangs prowl Jotunhold in growing numbers. Cull the frost before it culls you.',
+    type: 'kill',
+    kind: 'rimefang',
+    count: 10,
+    rewardSilver: 900,
+    rewardItems: ['rune-ward'],
+  },
+  {
+    id: 'ch6',
+    chapter: 6,
+    title: 'Heart of the Catacombs',
+    desc: 'The Hauntking sits his bone throne in the deepest room. Bring the crown to Jarnvik.',
+    type: 'boss',
+    kind: 'hauntking',
+    count: 1,
+    rewardSilver: 1200,
+    rewardItems: ['storm-crown'],
+    rewardPotions: 10,
+  },
+  {
+    id: 'ch7',
+    chapter: 7,
+    title: 'The Mountain Speaks',
+    desc: 'Jotun Sentinels have awakened in the ice halls. Silence three of them.',
+    type: 'kill',
+    kind: 'jotun',
+    count: 3,
+    rewardSilver: 1800,
+    rewardItems: ['ring-of-might'],
+    rewardPotions: 10,
+  },
+  {
+    id: 'ch8',
+    chapter: 8,
+    title: 'Fenrisbreaker',
+    desc: 'The final saga: the wolf that hunts giants waits at the north hall. This is the climb.',
+    type: 'boss',
+    kind: 'fenrisbreaker',
+    count: 1,
+    rewardSilver: 2500,
+    rewardItems: ['rune-frag', 'rune-frag', 'rune-frag'],
+    rewardPotions: 15,
+  },
 ]
 
 export interface Contract {
@@ -59,9 +117,13 @@ export interface Contract {
 
 export const CONTRACTS: Contract[] = [
   { id: 'c-mossling', title: 'Pest Control', kind: 'mossling', count: 10, rewardSilver: 60 },
+  { id: 'c-gloomcap', title: 'Spore Sweep', kind: 'gloomcap', count: 12, rewardSilver: 90 },
+  { id: 'c-glimmermoth', title: 'Dust Harvest', kind: 'glimmermoth', count: 12, rewardSilver: 120 },
   { id: 'c-fenrir', title: 'Cull the Pack', kind: 'fenrir', count: 10, rewardSilver: 150 },
   { id: 'c-draugr', title: 'Rest for the Restless', kind: 'draugr', count: 10, rewardSilver: 300 },
   { id: 'c-rimefang', title: 'Winter Thinning', kind: 'rimefang', count: 10, rewardSilver: 400 },
+  { id: 'c-acolyte', title: 'Extinguish the Choir', kind: 'acolyte', count: 8, rewardSilver: 500 },
+  { id: 'c-bogtroll', title: 'Drain the Bog', kind: 'bogtroll', count: 6, rewardSilver: 450 },
 ]
 
 export interface ActiveContract {
