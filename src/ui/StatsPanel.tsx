@@ -134,7 +134,9 @@ export default function StatsPanel({
         {Object.entries(hero.inventory).map(([id, n]) => {
           const item = ITEMS[id]
           if (!item) return null
-          const usable = !!(item.heal || item.healSp || item.buff)
+          // potions are drunk from the hotbar (belt-then-bag) — only
+          // buff items like bread need a Use button here
+          const usable = !!item.buff
           return (
             <span key={id} className="mc-inv-item">
               {item.icon} {item.name} ×{n}
