@@ -1048,7 +1048,7 @@ function drawMonster(
 
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(scale * (m.facing === -1 ? -1 : 1), scale)
+  ctx.scale(scale, scale)
   ctx.translate(-x, -y)
 
   // attack lunge toward the hero right after striking
@@ -2095,8 +2095,6 @@ function drawPlayer(
   // mirror around the hero's vertical axis so they face travel direction
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(p.facing === -1 ? -1 : 1, 1)
-  ctx.translate(-x, -y)
 
   const equip = g.char.equipment
   const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
