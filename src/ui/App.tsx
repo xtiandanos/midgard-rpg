@@ -108,7 +108,7 @@ export default function App() {
               📲 Install App
             </button>
           )}
-          <p className="mc-install-hint">v1.0.5 · 📱 "Add to Home Screen" — plays offline once installed</p>
+          <p className="mc-install-hint">v1.1.0 · 📱 "Add to Home Screen" — plays offline once installed</p>
         </div>
       )}
 
