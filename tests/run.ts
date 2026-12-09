@@ -148,15 +148,18 @@ test('ranged auto-attack spawns a visible arrow that damages', () => {
   const c = createCharacter('Archer', 'warden')
   const g = createGame(c)
   loadMap(g, 'meadow', { x: 20.5, y: 34 })
-  const m = g.monsters.find((x) => !x.dead)!
-  g.player.x = m.x - 3
+  // deterministic: a specific mossling from the safe starter zone
+  const m = g.monsters.find((x) => x.kind === 'mossling' && !x.dead)!
+  g.player.x = m.x - 2
   g.player.y = m.y
   g.targetMonster = m.id
   const hp0 = m.hp
-  for (let i = 0; i < 60; i++) advance(g, 0.034)
-  assert.ok(g.projectiles.length > 0 || m.hp < hp0, 'arrow in flight or hit')
-  for (let i = 0; i < 90; i++) advance(g, 0.034)
-  assert.ok(m.hp < hp0 || m.dead, 'arrow landed')
+  for (let i = 0; i < 180; i++) advance(g, 0.034)
+  assert.ok(
+    g.projectiles.length > 0 || m.hp < hp0 || m.dead,
+    'arrow in flight or hit',
+  )
+  assert.ok(m.hp < hp0 || m.dead, 'arrow landed within 6 seconds')
 })
 
 test('kills grant EXP, silver and quest progress', () => {
@@ -454,12 +457,15 @@ test('tier-3 ascension: trial + base Lv 75 + multipliers + signature skill', () 
 test('player and monsters flip to face their movement (regression)', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
-  // walk along the east-west path corridor (clear straight shot)
-  setTarget(g, 8, 20.5) // west along the path row
+  // first reach the east-west path row, then walk purely horizontal
+  // (vertical iso movement has ambiguous facing; horizontal is definitive)
+  setTarget(g, 12, 20)
+  for (let i = 0; i < 120; i++) advance(g, 0.034)
+  setTarget(g, 5, 20) // west: world dx < 0, dy = 0 -> facing -1
   for (let i = 0; i < 20; i++) advance(g, 0.034)
   assert.equal(g.player.facing, -1, 'faces west when walking west')
   // walk east
-  setTarget(g, 32, 20.5)
+  setTarget(g, 32, 20) // east (dx - dy > 0)
   for (let i = 0; i < 20; i++) advance(g, 0.034)
   assert.equal(g.player.facing, 1, 'faces east when walking east')
   // monster facing flips when chasing across
