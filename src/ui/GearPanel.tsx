@@ -63,13 +63,14 @@ export default function GearPanel({
       <div className="mc-shop-list">
         {unequipped.map(({ slot, label, icon, inst }) => (
           <div className="mc-shop-row" key={slot}>
-            <span className="mc-shop-icon">{icon}</span>
-            {inst ? (
+            {inst && EQUIPMENT[inst.defId] ? (
               (() => {
                 const def = EQUIPMENT[inst.defId]
-                if (!def) return null
                 return (
                   <>
+                    <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
+                      {def.icon}
+                    </span>
                     <div className="mc-shop-info">
                       <strong style={{ color: RARITY_COLORS[def.rarity] }}>
                         {def.name}
