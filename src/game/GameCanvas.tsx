@@ -1015,7 +1015,15 @@ function drawMonster(
 
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(scale, scale)
+  ctx.scale(scale * (m.facing === -1 ? -1 : 1), scale)
+  ctx.translate(-x, -y)
+
+  // attack lunge toward the hero right after striking
+  if (m.aggro && m.atkCd > 1.1) {
+    const lungeT = 1.4 - m.atkCd
+    const ldir = (g.player.x - m.x) * (m.facing || 1) >= 0 ? 1 : -1
+    ctx.translate(ldir * lungeT * 6, 0)
+  }
 
   const leg = (lx: number, lz: number, w: number, h: number) => {
     ctx.save()
@@ -2027,6 +2035,11 @@ function drawPlayer(
   const armSwing = walking ? Math.sin(walkT + Math.PI) * 2.5 : 0
   const bob = walking ? Math.abs(Math.sin(walkT)) * 1.6 : Math.sin(g.t * 2) * 0.8
   const breathe = walking ? 0 : Math.sin(g.t * 2.4) * 0.5
+  // mirror around the hero's vertical axis so they face travel direction
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(p.facing === -1 ? -1 : 1, 1)
+  ctx.translate(-x, -y)
 
   const equip = g.char.equipment
   const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
@@ -2210,10 +2223,11 @@ function drawPlayer(
   ctx.arc(0, hy - 10, 2.4, 0, Math.PI * 2)
   ctx.fill()
 
-  ctx.restore()
+  ctx.restore() // end hero mirror
 
   drawHeroWeapon(ctx, g, x, y, bob, classColor)
 }
+
 function drawHeroWeapon(
   ctx: CanvasRenderingContext2D,
   g: GameState,

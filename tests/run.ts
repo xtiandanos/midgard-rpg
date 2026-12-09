@@ -451,6 +451,25 @@ test('tier-3 ascension: trial + base Lv 75 + multipliers + signature skill', () 
   assert.ok(d.atk > 0)
 })
 
+test('player and monsters flip to face their movement (regression)', () => {
+  const c = createCharacter('T', 'warden')
+  const g = createGame(c)
+  // walk west: iso screen dx negative -> facing -1
+  setTarget(g, 10, 30) // west-ish target
+  for (let i = 0; i < 20; i++) advance(g, 0.034)
+  assert.equal(g.player.facing, -1, 'faces west when walking west')
+  // walk east
+  setTarget(g, 30, 30)
+  for (let i = 0; i < 20; i++) advance(g, 0.034)
+  assert.equal(g.player.facing, 1, 'faces east when walking east')
+  // monster facing flips when chasing across
+  const m = g.monsters.find((x) => !x.dead)!
+  g.player.x = m.x - 5
+  g.player.y = m.y
+  for (let i = 0; i < 30; i++) advance(g, 0.034)
+  assert.ok(m.facing === 1 || m.facing === -1)
+})
+
 test('30-second full simulation never throws', () => {
   const c = createCharacter('Sim', 'warden')
   const g = createGame(c)

@@ -21,6 +21,7 @@ export interface Player {
   tx: number
   ty: number
   moving: boolean
+  facing: 1 | -1 // screen-space facing for sprite mirroring
 }
 
 export interface CastState {
@@ -113,7 +114,7 @@ export function createGame(char: Character): GameState {
     tick: 0,
     mapId: 'meadow',
     char,
-    player: { x: 20.5, y: 34, tx: 20.5, ty: 34, moving: false },
+    player: { x: 20.5, y: 34, tx: 20.5, ty: 34, moving: false, facing: 1 as 1 | -1 },
     target: null,
     targetMonster: null,
     attackCd: 0,
@@ -638,8 +639,13 @@ export function update(g: GameState, dt: number): void {
     } else {
       const speed = PLAYER_SPEED * buffMult(g, 'aspd') * 0.85 // tanks move slower, buffs help
       const step = Math.min(dist, speed * dt)
-      const nx = p.x + (dx / dist) * step
-      const ny = p.y + (dy / dist) * step
+      const stepX = (dx / dist) * step
+      const stepY = (dy / dist) * step
+      // screen-space facing: iso screen dx = world dx - world dy
+      const scrDx = stepX - stepY
+      if (Math.abs(scrDx) > 0.005) p.facing = scrDx > 0 ? 1 : -1
+      const nx = p.x + stepX
+      const ny = p.y + stepY
       if (isWalkable(map, Math.floor(nx), Math.floor(ny))) {
         p.x = nx
         p.y = ny
@@ -813,6 +819,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
             lv: 28,
             radius: MONSTER_TYPES.rimefang.radius,
             speed: MONSTER_TYPES.rimefang.speed,
+            facing: 1 as 1 | -1,
             hp: st.maxHp,
             maxHp: st.maxHp,
             x: m.x + (i === 0 ? -2 : 2),
@@ -881,6 +888,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
           }
         }
       } else if (distP < 8) {
+        m.facing = g.player.x - m.x - (g.player.y - m.y) >= 0 ? 1 : -1
         moveEntity(m, m.speed, dt)
         m.tx = g.player.x
         m.ty = g.player.y
@@ -896,6 +904,9 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
         m.roamAt = g.t + 2 + Math.random() * 3
         m.tx = m.homeX + (Math.random() - 0.5) * 4
         m.ty = m.homeY + (Math.random() - 0.5) * 4
+      }
+      if (Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.2) {
+        m.facing = m.tx - m.x - (m.ty - m.y) >= 0 ? 1 : -1
       }
       moveEntity(m, t.speed * 0.55, dt)
     }

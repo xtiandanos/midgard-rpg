@@ -135,6 +135,7 @@ export interface Monster {
   def: number
   radius: number
   speed: number
+  facing: 1 | -1 // screen-space facing for sprite mirroring
   enraged?: boolean
   summoned?: boolean
 }
@@ -217,6 +218,7 @@ export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: n
         lv: zone.lv,
         radius: MONSTER_TYPES[zone.kind].radius,
         speed: MONSTER_TYPES[zone.kind].speed,
+        facing: 1 as 1 | -1,
         hp: st.maxHp,
         maxHp: st.maxHp,
         x,
