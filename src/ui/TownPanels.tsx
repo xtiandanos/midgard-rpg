@@ -32,11 +32,102 @@ export function ShopPanel({
 }) {
   const [tab, setTab] = useState<'buy' | 'sell'>('buy')
   const [qty, setQty] = useState(1) // bulk quantity for consumables
+  const [filter, setFilter] = useState<'all' | 'weapon' | 'armor' | 'headgear' | 'accessory' | 'consumable'>('all')
+  const [priceSort, setPriceSort] = useState<'none' | 'asc' | 'desc'>('none')
   const apply = (fn: (c: Character) => boolean, okMsg?: string) => {
     if (fn(hero) && okMsg) setMsg(okMsg)
     onUpdate({ ...hero })
   }
   const [msg, setMsg] = useState('')
+
+  // --- row builders for buy/sell (filtered + sorted)
+  type Row = {
+    key: string
+    icon: string
+    name: string
+    color?: string
+    small: string
+    label: string
+    price: number
+    affordable?: boolean
+    onClick: () => void
+    filterKey: string
+    qtyLabel?: string
+  }
+
+  const consumableBuyRows = SHOP_STOCK.filter((e) => e.kind === 'item').map((e) => {
+    const item = ITEMS[e.id]
+    const maxAffordable = Math.max(1, Math.floor(hero.silver / e.price))
+    const effQty = Math.min(qty, maxAffordable)
+    const price = e.price * effQty
+    const capped = effQty < qty
+    return {
+      key: e.id,
+      icon: item?.icon ?? '?',
+      name: item?.name ?? e.id,
+      color: undefined,
+      small: (item?.desc ?? '') + (capped ? ` — limited to ${effQty} by your silver` : ''),
+      label: `${price}g`,
+      price,
+      affordable: hero.silver >= price,
+      onClick: () => apply((c) => buyItem(c, e.id, e.price, effQty), `Bought ${item?.name} ×${effQty}`),
+      filterKey: 'consumable',
+      qtyLabel: effQty > 1 ? `×${effQty}` : '',
+    }
+  })
+
+  const equipBuyRows = SHOP_STOCK.filter((e) => e.kind === 'equip').map((e) => {
+    const def = EQUIPMENT[e.id]
+    const wrongClass = !!def?.classId && def.classId !== hero.classId
+    const label = ['weapon', 'armor', 'headgear', 'accessory'].includes(def?.slot ?? '') ? def?.slot ?? '' : 'consumable'
+    return {
+      key: e.id,
+      icon: def?.icon ?? '?',
+      name: `${def?.name ?? e.id}${wrongClass ? ' ⚠' : ''}`,
+      color: def?.rarity ? ({ common: '#c9d8f4', fine: '#8fdc6a', rare: '#6ab8f0', epic: '#c07adf', legendary: '#ffd76b' } as Record<string, string>)[def.rarity] : undefined,
+      small: `${def?.slot} · ${describeBonus(def?.bonus ?? {})}${wrongClass ? ' — wrong class!' : ''}`,
+      label: `${e.price}g`,
+      price: e.price,
+      affordable: hero.silver >= e.price && !wrongClass,
+      onClick: () => apply((c) => buyEquip(c, e.id, e.price), `Bought ${def?.name}`),
+      filterKey: def?.slot ?? '',
+      qtyLabel: '',
+    }
+  })
+
+  const buyRows: Row[] = [...consumableBuyRows, ...equipBuyRows]
+
+  const sellStackRows = Object.entries(hero.inventory)
+    .filter(([id]) => ITEMS[id])
+    .map(([id, n]) => {
+      const item = ITEMS[id]
+      const price = Math.max(1, Math.round(item.value * 0.5))
+      const effQty = Math.min(qty, n)
+      return {
+        key: id,
+        icon: item.icon,
+        name: item.name,
+        n,
+        price,
+        effQty,
+        total: price * effQty,
+        filterKey: 'consumable',
+      }
+    })
+
+  const sellGearRows = hero.equipBag.map((inst) => {
+    const def = EQUIPMENT[inst.defId]
+    const price = Math.round((def?.value ?? 20) * 0.5 * (1 + inst.plus * 0.25))
+    return {
+      key: inst.instId,
+      icon: def?.icon ?? '❔',
+      name: `${def?.name ?? inst.defId}${inst.plus > 0 ? ` +${inst.plus}` : ''}`,
+      slot: def?.slot ?? '',
+      filterKey: def?.slot ?? '',
+      color: def?.rarity ? ({ common: '#c9d8f4', fine: '#8fdc6a', rare: '#6ab8f0', epic: '#c07adf', legendary: '#ffd76b' } as Record<string, string>)[def.rarity] : undefined,
+      price,
+    }
+  })
 
   return (
     <div className="mc-sheet">
@@ -56,9 +147,31 @@ export function ShopPanel({
         </button>
       </div>
       <div className="mc-shop-list">
+        {/* type filter chips — work on both tabs */}
+        <div className="mc-bulk-row">
+          <span>Type:</span>
+          {([['all', 'All'], ['weapon', '⚔️ Weapons'], ['armor', '🧥 Armor'], ['headgear', '🧢 Headgear'], ['accessory', '💍 Accessories'], ['consumable', '🧪 Consumables']] as const).map(([f, label]) => (
+            <button
+              key={f}
+              className={`mc-tab${filter === f ? ' active' : ''}`}
+              onClick={() => setFilter(f)}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            className="mc-tab"
+            onClick={() => setPriceSort(priceSort === 'asc' ? 'desc' : 'asc')}
+            title="Sort by price"
+          >
+            {priceSort === 'asc' ? 'Price ↑' : 'Price ↓'}
+          </button>
+        </div>
+
         {tab === 'buy' && (
+          <>
           <div className="mc-bulk-row">
-            <span>Quantity:</span>
+            <span>Quantity (consumables):</span>
             {[1, 5, 10, 25].map((q) => (
               <button
                 key={q}
@@ -70,131 +183,57 @@ export function ShopPanel({
             ))}
             <span className="mc-bulk-note">auto-limited by your silver</span>
           </div>
-        )}
-        {tab === 'buy' &&
-          SHOP_STOCK.map((entry) => {
-            const affordable = hero.silver >= entry.price
-            if (entry.kind === 'item') {
-              const item = ITEMS[entry.id]
-              if (!item) return null
-              // auto-limit: never select more than the silver affords
-              const maxAffordable = Math.max(1, Math.floor(hero.silver / entry.price))
-              const effQty = Math.min(qty, maxAffordable)
-              const price = entry.price * effQty
-              const capped = effQty < qty
-              return (
-                <div className="mc-shop-row" key={entry.id}>
-                  <span className="mc-shop-icon">{item.icon}</span>
-                  <div className="mc-shop-info">
-                    <strong>
-                      {item.name}
-                      {effQty > 1 ? ` ×${effQty}` : ''}
-                    </strong>
-                    <small>
-                      {item.desc}
-                      {capped && ` — limited to ${effQty} by your silver`}
-                    </small>
-                  </div>
-                  <button
-                    className="mc-btn"
-                    disabled={hero.silver < entry.price}
-                    onClick={() =>
-                      apply(
-                        (c) => buyItem(c, entry.id, entry.price, effQty),
-                        `Bought ${item.name} ×${effQty}`,
-                      )
-                    }
-                  >
-                    {price}g
-                  </button>
-                </div>
-              )
-            }
-            const def = EQUIPMENT[entry.id]
-            if (!def) return null
-            const wrongClass = def.classId && def.classId !== hero.classId
-            return (
-              <div className="mc-shop-row" key={entry.id}>
-                <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
-                  {def.icon}
-                </span>
-                <div className="mc-shop-info">
-                  <strong style={{ color: RARITY_COLORS[def.rarity] }}>{def.name}</strong>
-                  <small>
-                    {def.slot} · {describeBonus(def.bonus)}
-                    {wrongClass ? ' · wrong class!' : ''}
-                  </small>
-                </div>
-                <button
-                  className="mc-btn"
-                  disabled={!affordable || !!wrongClass}
-                  onClick={() => apply((c) => buyEquip(c, entry.id, entry.price), `Bought ${def.name}`)}
-                >
-                  {entry.price}g
-                </button>
+          {buyRows
+            .filter((r) => filter === 'all' || r.filterKey === filter)
+            .sort((a, b) => (priceSort === 'none' ? 0 : priceSort === 'asc' ? a.price - b.price : b.price - a.price))
+            .map((r) => (
+            <div className="mc-shop-row" key={r.key}>
+              <span className="mc-shop-icon" style={{ color: r.color }}>{r.icon}</span>
+              <div className="mc-shop-info">
+                <strong style={{ color: r.color }}>{r.name}{r.qtyLabel ? ` ${r.qtyLabel}` : ''}</strong>
+                <small>{r.small}</small>
               </div>
-            )
-          })}
+              <button className="mc-btn" disabled={!r.affordable} onClick={r.onClick}>
+                {r.label}
+              </button>
+            </div>
+            ))}
+          </>
+        )}
+
         {tab === 'sell' && (
           <>
-            {Object.keys(hero.inventory).length === 0 && hero.equipBag.length === 0 && (
-              <p className="mc-inv-empty">Your bags are empty. Go hunting!</p>
-            )}
-            {Object.entries(hero.inventory)
-              .filter(([id]) => ITEMS[id])
-              .map(([id, n]) => {
-                const item = ITEMS[id]
-                const price = Math.max(1, Math.round(item.value * 0.5))
-                // sell quantity auto-limited by how many you own
-                const effQty = Math.min(qty, n)
-                return (
-                  <div className="mc-shop-row" key={id}>
-                    <span className="mc-shop-icon">{item.icon}</span>
-                    <div className="mc-shop-info">
-                      <strong>
-                        {item.name} ×{n}
-                      </strong>
-                      <small>
-                        {price}g each · selling {effQty} = {price * effQty}g
-                      </small>
-                    </div>
-                    <div className="mc-quest-row">
-                      <button className="mc-btn" onClick={() => apply((c) => sellStackable(c, id), 'Sold')}>
-                        Sell 1
-                      </button>
-                      <button
-                        className="mc-btn"
-                        onClick={() =>
-                          apply((c) => sellStackable(c, id, effQty), `Sold ${effQty} ${item.name}`)
-                        }
-                      >
-                        Sell {effQty}
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
-            {hero.equipBag.map((inst) => {
-              const def = EQUIPMENT[inst.defId]
-              if (!def) return null
-              const price = Math.round(def.value * 0.5 * (1 + inst.plus * 0.25))
-              return (
-                <div className="mc-shop-row" key={inst.instId}>
-                  <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
-                    {def.icon}
-                  </span>
-                  <div className="mc-shop-info">
-                    <strong>
-                      {def.name} {plusLabel(inst)}
-                    </strong>
-                    <small>{price}g</small>
-                  </div>
-                  <button className="mc-btn" onClick={() => apply((c) => sellEquip(c, inst.instId), 'Sold')}>
-                    Sell
-                  </button>
-                </div>
-              )
-            })}
+          {sellStackRows
+            .filter((r) => filter === 'all' || filter === 'consumable')
+            .sort((a, b) => (priceSort === 'none' ? 0 : priceSort === 'asc' ? a.total - b.total : b.total - a.total))
+            .map((r) => (
+            <div className="mc-shop-row" key={r.key}>
+              <span className="mc-shop-icon">{r.icon}</span>
+              <div className="mc-shop-info">
+                <strong>{r.name} ×{r.n}</strong>
+                <small>{r.price}g each · selling {r.effQty} = {r.total}g</small>
+              </div>
+              <div className="mc-quest-row">
+                <button className="mc-btn" onClick={() => apply((c) => sellStackable(c, r.key), 'Sold')}>Sell 1</button>
+                <button className="mc-btn" onClick={() => apply((c) => sellStackable(c, r.key, r.effQty), `Sold ${r.effQty}`)}>
+                  Sell {r.effQty}
+                </button>
+              </div>
+            </div>
+            ))}
+          {sellGearRows
+            .filter((r) => filter === 'all' || r.filterKey === filter)
+            .sort((a, b) => (priceSort === 'none' ? 0 : priceSort === 'asc' ? a.price - b.price : b.price - a.price))
+            .map((r) => (
+            <div className="mc-shop-row" key={r.key}>
+              <span className="mc-shop-icon" style={{ color: r.color }}>{r.icon}</span>
+              <div className="mc-shop-info">
+                <strong style={{ color: r.color }}>{r.name}</strong>
+                <small>{r.slot} · {r.price}g</small>
+              </div>
+              <button className="mc-btn" onClick={() => apply((c) => sellEquip(c, r.key), 'Sold')}>Sell</button>
+            </div>
+            ))}
           </>
         )}
       </div>
