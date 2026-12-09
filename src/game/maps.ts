@@ -293,19 +293,46 @@ function genJotunhold(): GameMap {
   return map
 }
 
+// 3x world scale: monsters get real territory, rooms become halls.
+// Upsamples the tile grid (each tile -> 3x3 block) and scales every
+// world coordinate (decor, portals, spawn, NPCs) to match.
+function upscale(map: GameMap, factor: number): GameMap {
+  const w = map.w * factor
+  const h = map.h * factor
+  const tiles = new Uint8Array(w * h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      tiles[y * w + x] = map.tiles[Math.floor(y / factor) * map.w + Math.floor(x / factor)]
+    }
+  }
+  const s = (v: number) => v * factor + (factor - 1) / 2
+  return {
+    ...map,
+    w,
+    h,
+    tiles,
+    decor: map.decor.map((d) => ({ ...d, x: s(d.x), y: s(d.y) })),
+    portals: map.portals.map((pt) => ({ ...pt, x: s(pt.x), y: s(pt.y), r: pt.r * factor })),
+    spawn: { x: s(map.spawn.x), y: s(map.spawn.y) },
+    npcs: map.npcs.map((n) => ({ ...n, x: s(n.x), y: s(n.y) })),
+  }
+}
+
 const cache = new Map<string, GameMap>()
 
 export function getMap(id: string): GameMap {
   let m = cache.get(id)
   if (!m) {
-    m =
+    m = upscale(
       id === 'grove'
         ? genGrove()
         : id === 'catacombs'
           ? genCatacombs()
           : id === 'jotunhold'
             ? genJotunhold()
-            : genMeadow()
+            : genMeadow(),
+      3,
+    )
     cache.set(id, m)
   }
   return m

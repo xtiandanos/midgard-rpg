@@ -459,13 +459,13 @@ test('player and monsters flip to face their movement (regression)', () => {
   const g = createGame(c)
   // first reach the east-west path row, then walk purely horizontal
   // (vertical iso movement has ambiguous facing; horizontal is definitive)
-  setTarget(g, 12, 20)
-  for (let i = 0; i < 120; i++) advance(g, 0.034)
-  setTarget(g, 5, 20) // west: world dx < 0, dy = 0 -> facing -1
-  for (let i = 0; i < 20; i++) advance(g, 0.034)
+  setTarget(g, 36, 60) // reach the east-west path row (scaled 3x)
+  for (let i = 0; i < 200; i++) advance(g, 0.034)
+  setTarget(g, 30, 60) // west: world dx < 0, dy = 0 -> facing -1
+  for (let i = 0; i < 30; i++) advance(g, 0.034)
   assert.equal(g.player.facing, -1, 'faces west when walking west')
   // walk east
-  setTarget(g, 32, 20) // east (dx - dy > 0)
+  setTarget(g, 90, 60) // east (dx - dy > 0)
   for (let i = 0; i < 20; i++) advance(g, 0.034)
   assert.equal(g.player.facing, 1, 'faces east when walking east')
   // monster facing flips when chasing across

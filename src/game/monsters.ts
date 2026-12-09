@@ -149,39 +149,52 @@ export interface SpawnZone {
   r: number
 }
 
+// zones scale with the 3x maps; counts up ~60% for density
+const SCALE = 3
+function zone(kind: string, lv: number, count: number, cx: number, cy: number, r: number): SpawnZone {
+  return {
+    kind,
+    lv,
+    count: Math.round(count * 1.6),
+    cx: cx * SCALE + 1,
+    cy: cy * SCALE + 1,
+    r: r * SCALE,
+  }
+}
+
 export const ZONES: Record<string, SpawnZone[]> = {
   meadow: [
     // safe starter zone RIGHT next to the village — visible from the plaza
-    { kind: 'mossling', lv: 2, count: 6, cx: 20, cy: 27, r: 3 },
-    { kind: 'mossling', lv: 2, count: 6, cx: 12, cy: 20, r: 4 },
-    { kind: 'mossling', lv: 3, count: 6, cx: 28, cy: 26, r: 5 },
-    { kind: 'gloomcap', lv: 4, count: 6, cx: 8, cy: 26, r: 4 },
-    { kind: 'glimmermoth', lv: 6, count: 6, cx: 14, cy: 10, r: 5 },
-    // aggressive packs now far from the village and off the main paths
-    { kind: 'ravenscar', lv: 5, count: 5, cx: 34, cy: 6, r: 4 },
-    { kind: 'fenrir', lv: 7, count: 5, cx: 35, cy: 22, r: 4 },
-    { kind: 'fenrir-elder', lv: 12, count: 1, cx: 36, cy: 35, r: 2 },
+    zone('mossling', 2, 4, 20, 27, 3),
+    zone('mossling', 2, 4, 12, 20, 4),
+    zone('mossling', 3, 4, 28, 26, 5),
+    zone('gloomcap', 4, 4, 8, 26, 4),
+    zone('glimmermoth', 6, 4, 14, 10, 5),
+    // aggressive packs far from the village and off the main paths
+    zone('ravenscar', 5, 3, 34, 6, 4),
+    zone('fenrir', 7, 3, 35, 22, 4),
+    zone('fenrir-elder', 12, 1, 36, 35, 2),
   ],
   grove: [
-    { kind: 'icewisp', lv: 14, count: 8, cx: 8, cy: 8, r: 6 },
-    { kind: 'gravebloom', lv: 15, count: 6, cx: 24, cy: 7, r: 5 },
-    { kind: 'draugr', lv: 16, count: 8, cx: 22, cy: 20, r: 6 },
-    { kind: 'rimefang', lv: 17, count: 5, cx: 6, cy: 20, r: 5 },
-    { kind: 'acolyte', lv: 19, count: 4, cx: 25, cy: 25, r: 4 },
-    { kind: 'bogtroll', lv: 18, count: 3, cx: 14, cy: 6, r: 4 },
-    { kind: 'mossheart', lv: 22, count: 1, cx: 26, cy: 12, r: 2 },
+    zone('icewisp', 14, 5, 8, 8, 6),
+    zone('gravebloom', 15, 4, 24, 7, 5),
+    zone('draugr', 16, 5, 22, 20, 6),
+    zone('rimefang', 17, 3, 6, 20, 5),
+    zone('acolyte', 19, 3, 25, 25, 4),
+    zone('bogtroll', 18, 2, 14, 6, 4),
+    zone('mossheart', 22, 1, 26, 12, 2),
   ],
   catacombs: [
-    { kind: 'draugr', lv: 22, count: 10, cx: 17, cy: 17, r: 8 },
-    { kind: 'acolyte', lv: 24, count: 8, cx: 6, cy: 28, r: 5 },
-    { kind: 'gravebloom', lv: 23, count: 6, cx: 28, cy: 6, r: 5 },
-    { kind: 'hauntking', lv: 26, count: 1, cx: 28, cy: 28, r: 2 },
+    zone('draugr', 22, 6, 17, 17, 8),
+    zone('acolyte', 24, 5, 6, 28, 5),
+    zone('gravebloom', 23, 4, 28, 6, 5),
+    zone('hauntking', 26, 1, 28, 28, 2),
   ],
   jotunhold: [
-    { kind: 'rimefang', lv: 28, count: 10, cx: 12, cy: 12, r: 8 },
-    { kind: 'jotun', lv: 30, count: 4, cx: 30, cy: 26, r: 6 },
-    { kind: 'bogtroll', lv: 28, count: 4, cx: 6, cy: 28, r: 4 },
-    { kind: 'fenrisbreaker', lv: 35, count: 1, cx: 20, cy: 6, r: 2 },
+    zone('rimefang', 28, 6, 12, 12, 8),
+    zone('jotun', 30, 3, 30, 26, 6),
+    zone('bogtroll', 28, 3, 6, 28, 4),
+    zone('fenrisbreaker', 35, 1, 20, 6, 2),
   ],
 }
 

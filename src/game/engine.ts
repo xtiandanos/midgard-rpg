@@ -11,7 +11,7 @@ import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, type Character
 import { rollDrops, ITEMS } from './items'
 import { STORY } from './quests'
 
-export const PLAYER_SPEED = 3.6 // tiles per second
+export const PLAYER_SPEED = 6 // tiles per second — scaled for the 3x maps
 export const PORTAL_HOLD = 0.4
 const MAX_FLOATS = 40
 
@@ -716,7 +716,7 @@ export function update(g: GameState, dt: number): void {
   // aggression mode: lock onto the nearest enemy within a short leash
   if (alive && g.autoAttack && g.targetMonster == null && !g.casting) {
     let near: Monster | null = null
-    let nearD = 6 // leash: don't drag the hero across the map
+    let nearD = 9 // leash: don't drag the hero across the map
     for (const m of g.monsters) {
       if (m.dead) continue
       const dist = Math.hypot(m.x - g.player.x, m.y - g.player.y)
@@ -859,7 +859,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
     if (!playerAlive) m.aggro = false
 
     // leash: too far from home → give up and heal
-    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 9) {
+    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 26) {
       m.aggro = false
       m.hp = m.maxHp
     }
@@ -887,7 +887,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
             }
           }
         }
-      } else if (distP < 8) {
+      } else if (distP < 14) {
         m.facing = g.player.x - m.x - (g.player.y - m.y) >= 0 ? 1 : -1
         moveEntity(m, m.speed, dt)
         m.tx = g.player.x
@@ -895,7 +895,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       } else {
         m.aggro = false
       }
-    } else if (t.aggressive && distP < 4 && playerAlive) {
+    } else if (t.aggressive && distP < 7 && playerAlive) {
       if (t.mvp && !m.aggro) g.sfx.push('boss')
       m.aggro = true
     } else {
