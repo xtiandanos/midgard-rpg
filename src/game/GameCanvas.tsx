@@ -363,19 +363,37 @@ export function render(
     if (m.dead) continue
     entities.push({
       depth: m.x + m.y,
-      draw: () =>
-        DEBUG_SPRITES
-          ? drawDebugBox(ctx, m.x, m.y, 26, '#ff7a6b', `${MONSTER_TYPES[m.kind].name} Lv${m.lv} f=${m.facing}`, camX, camY)
-          : drawMonster(ctx, g, m, camX, camY, time),
+      draw: () => {
+        try {
+          if (DEBUG_SPRITES) {
+            drawDebugBox(ctx, m.x, m.y, 26, '#ff7a6b', `${MONSTER_TYPES[m.kind].name} Lv${m.lv} f=${m.facing}`, camX, camY)
+            return
+          }
+          drawMonster(ctx, g, m, camX, camY, time)
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e)
+          console.error('[sprite error]', m.kind, msg)
+          drawDebugBox(ctx, m.x, m.y, 26, '#ff0000', `ERR: ${msg.slice(0, 44)}`, camX, camY)
+        }
+      },
     })
   }
 
   entities.push({
     depth: g.player.x + g.player.y + 0.02,
-    draw: () =>
-      DEBUG_SPRITES
-        ? drawDebugBox(ctx, g.player.x, g.player.y, 30, '#4e6ec4', `HERO f=${g.player.facing}`, camX, camY)
-        : drawPlayer(ctx, g, classColor, camX, camY),
+    draw: () => {
+      try {
+        if (DEBUG_SPRITES) {
+          drawDebugBox(ctx, g.player.x, g.player.y, 30, '#4e6ec4', `HERO f=${g.player.facing}`, camX, camY)
+          return
+        }
+        drawPlayer(ctx, g, classColor, camX, camY)
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        console.error('[sprite error] hero', msg)
+        drawDebugBox(ctx, g.player.x, g.player.y, 30, '#ff0000', `ERR: ${msg.slice(0, 44)}`, camX, camY)
+      }
+    },
   })
 
   entities.sort((a, b) => a.depth - b.depth)
