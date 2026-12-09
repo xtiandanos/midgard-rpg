@@ -2098,9 +2098,6 @@ function drawPlayer(
   ctx.ellipse(x, y, 13, 6, 0, 0, Math.PI * 2)
   ctx.stroke()
 
-  ctx.save()
-  ctx.translate(x, y)
-
   // legs (animated)
   ctx.fillStyle = '#2c3648'
   ctx.beginPath()

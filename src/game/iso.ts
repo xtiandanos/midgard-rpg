@@ -132,15 +132,6 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
         ctx.ellipse(10 + seed(k * 3) * (w - 20), 8 + seed(k * 7) * (h - 14), 2 + seed(k) * 1.5, 1.4, seed(k * 2) * 3, 0, Math.PI * 2)
         ctx.fill()
       }
-      // edge shading
-      ctx.fillStyle = 'rgba(90,72,48,0.25)'
-      ctx.beginPath()
-      ctx.moveTo(w / 2, 2)
-      ctx.lineTo(w - 8, h / 2 - 1)
-      ctx.lineTo(w / 2, h - 2)
-      ctx.lineTo(8, h / 2 - 1)
-      ctx.closePath()
-      ctx.fill()
       break
     }
     case 'water': {
