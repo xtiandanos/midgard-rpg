@@ -130,6 +130,17 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'moss-weave-robe': { id: 'moss-weave-robe', name: 'Moss-Weave Robe', icon: '🧙', slot: 'armor', rarity: 'fine', value: 125, desc: 'Living moss keeps it cool.', bonus: { def: 4, sp: 30, int: 2 } },
   'bone-ward-ring': { id: 'bone-ward-ring', name: 'Bone Ward Ring', icon: '🦴', slot: 'accessory', rarity: 'rare', value: 260, desc: 'The dead respect it.', bonus: { def: 3, vit: 3 } },
   'jotun-hide-coat': { id: 'jotun-hide-coat', name: 'Jotun-Hide Coat', icon: '🧥', slot: 'armor', rarity: 'epic', value: 640, desc: 'Cut from something enormous.', bonus: { def: 15, hp: 100, vit: 4, regenHp: 1 } },
+  // LEGENDARY tier — the priciest gear in the nine realms
+  'titans-verdict': { id: 'titans-verdict', name: "Titan's Verdict", icon: '⚔️', slot: 'weapon', rarity: 'legendary', classId: 'vanguard', value: 4200, desc: 'Verdicts are non-negotiable.', bonus: { atk: 40, str: 8, def: 5 } },
+  'starfall-longbow': { id: 'starfall-longbow', name: 'Starfall Longbow', icon: '🌟', slot: 'weapon', rarity: 'legendary', classId: 'warden', value: 4200, desc: 'Every shot is a falling star.', bonus: { atk: 38, dex: 10, luk: 4 } },
+  'ymir-core-scepter': { id: 'ymir-core-scepter', name: 'Ymir-Core Scepter', icon: '🧊', slot: 'weapon', rarity: 'legendary', classId: 'seidr', value: 4400, desc: 'The first giant heart, still beating.', bonus: { matk: 44, int: 8 } },
+  'nornweave-staff': { id: 'nornweave-staff', name: 'Nornweave Staff', icon: '🧵', slot: 'weapon', rarity: 'legendary', classId: 'volva', value: 4300, desc: 'Woven from three fates.', bonus: { matk: 34, int: 6, vit: 5, regenSp: 2 } },
+  'world-anvil-maul': { id: 'world-anvil-maul', name: 'World-Anvil Maul', icon: '⚒️', slot: 'weapon', rarity: 'legendary', classId: 'smith', value: 4250, desc: 'It forges worlds. Or ends them.', bonus: { atk: 38, str: 9, def: 5 } },
+  duskrender: { id: 'duskrender', name: 'Duskrender', icon: '🌌', slot: 'weapon', rarity: 'legendary', classId: 'shadewalker', value: 4300, desc: 'Dusk never ends while it is drawn.', bonus: { atk: 34, agi: 9, luk: 6 } },
+  'aegis-of-jormun': { id: 'aegis-of-jormun', name: 'Aegis of Jörmun', icon: '🐉', slot: 'armor', rarity: 'legendary', value: 5000, desc: 'The World-Serpent scales, scaled up.', bonus: { def: 26, hp: 250, vit: 6, regenHp: 1 } },
+  'allseer-helm': { id: 'allseer-helm', name: 'Allseer Helm', icon: '👁', slot: 'headgear', rarity: 'legendary', value: 3000, desc: 'Sees all. Judges all.', bonus: { def: 8, int: 6, dex: 4, regenSp: 1.5 } },
+  'nornstone-amulet': { id: 'nornstone-amulet', name: 'Nornstone Amulet', icon: '🔮', slot: 'accessory', rarity: 'legendary', value: 3500, desc: 'Three fates in one stone.', bonus: { luk: 8, dex: 4 } },
+  'heart-of-the-grove': { id: 'heart-of-the-grove', name: 'Heart of the Grove', icon: '💚', slot: 'accessory', rarity: 'legendary', value: 3800, desc: 'It beats for you.', bonus: { regenHp: 4, regenSp: 2, vit: 4 } },
 }
 
 export type EquipInst = {
@@ -221,6 +232,17 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'spiritsong-circlet', kind: 'equip', price: 540 },
   { id: 'heartwood-circlet', kind: 'equip', price: 500 },
   { id: 'jotun-hide-coat', kind: 'equip', price: 640 },
+  // LEGENDARY — the long grind
+  { id: 'titans-verdict', kind: 'equip', price: 4200 },
+  { id: 'starfall-longbow', kind: 'equip', price: 4200 },
+  { id: 'ymir-core-scepter', kind: 'equip', price: 4400 },
+  { id: 'nornweave-staff', kind: 'equip', price: 4300 },
+  { id: 'world-anvil-maul', kind: 'equip', price: 4250 },
+  { id: 'duskrender', kind: 'equip', price: 4300 },
+  { id: 'aegis-of-jormun', kind: 'equip', price: 5000 },
+  { id: 'allseer-helm', kind: 'equip', price: 3000 },
+  { id: 'nornstone-amulet', kind: 'equip', price: 3500 },
+  { id: 'heart-of-the-grove', kind: 'equip', price: 3800 },
 ]
 
 export function statKeyOf(k: string): StatKey | null {
