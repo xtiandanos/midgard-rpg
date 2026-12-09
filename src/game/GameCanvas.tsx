@@ -17,7 +17,7 @@ function rnd(seed: number): number {
   return x - Math.floor(x)
 }
 import { audio } from './audio'
-import { getMap } from './maps'
+import { getMap, T_WALL } from './maps'
 import { EQUIPMENT, RARITY_COLORS } from './items'
 import { MONSTER_TYPES } from './monsters'
 import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from './iso'
@@ -310,7 +310,9 @@ export function render(
   const time = g.t
   const animFrame = Math.floor(time * 2) % 3
 
-  // 1) ground tiles
+  // 1) ground tiles; dungeon walls render in the depth-sorted pass so
+  //    tall walls correctly hide what's behind them
+  const wallEntities: { depth: number; draw: () => void }[] = []
   for (let ty = t0y; ty <= t1y; ty++) {
     for (let tx = t0x; tx <= t1x; tx++) {
       const t = map.tiles[ty * map.w + tx]
@@ -318,12 +320,22 @@ export function render(
       const variants = textures.get(kind) ?? textures.get('grass')!
       const variant = kind === 'water' ? (animFrame + tx + ty) % 3 : (tx * 7 + ty * 13) % 3
       const s = worldToScreen(tx + 0.5, ty + 0.5)
+      if (t === T_WALL) {
+        const wx = s.x - TILE_W / 2 - camX
+        const wy = s.y - TILE_H / 2 - camY
+        wallEntities.push({
+          depth: tx + ty,
+          draw: () => ctx.drawImage(variants[variant], wx, wy),
+        })
+        continue
+      }
       ctx.drawImage(variants[variant], s.x - TILE_W / 2 - camX, s.y - TILE_H / 2 - camY)
     }
   }
 
-  // 2) depth-sorted entities
+  // 2) depth-sorted entities (walls first at equal depth)
   const entities: { depth: number; draw: () => void }[] = []
+  for (const w of wallEntities) entities.push(w)
 
   for (const d of map.decor) {
     if (d.x < t0x - 1 || d.x > t1x + 1 || d.y < t0y - 1 || d.y > t1y + 1) continue

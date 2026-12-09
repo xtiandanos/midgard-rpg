@@ -778,14 +778,28 @@ function clampToMap(g: GameState): void {
   g.player.y = Math.max(0.2, Math.min(map.h - 0.2, g.player.y))
 }
 
-function moveEntity(e: { x: number; y: number; tx: number; ty: number }, speed: number, dt: number): void {
+function moveEntity(
+  map: GameMap,
+  e: { x: number; y: number; tx: number; ty: number },
+  speed: number,
+  dt: number,
+): void {
   const dx = e.tx - e.x
   const dy = e.ty - e.y
   const dist = Math.hypot(dx, dy)
   if (dist < 0.05) return
   const step = Math.min(dist, speed * dt)
-  e.x += (dx / dist) * step
-  e.y += (dy / dist) * step
+  const nx = e.x + (dx / dist) * step
+  const ny = e.y + (dy / dist) * step
+  // monsters respect walls too — slide on axes instead of passing through
+  if (isWalkable(map, Math.floor(nx), Math.floor(ny))) {
+    e.x = nx
+    e.y = ny
+  } else if (isWalkable(map, Math.floor(nx), Math.floor(e.y))) {
+    e.x = nx
+  } else if (isWalkable(map, Math.floor(e.x), Math.floor(ny))) {
+    e.y = ny
+  }
 }
 
 function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
@@ -889,7 +903,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
         }
       } else if (distP < 14) {
         m.facing = g.player.x - m.x - (g.player.y - m.y) >= 0 ? 1 : -1
-        moveEntity(m, m.speed, dt)
+        moveEntity(map, m, m.speed, dt)
         m.tx = g.player.x
         m.ty = g.player.y
       } else {
@@ -908,7 +922,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       if (Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.2) {
         m.facing = m.tx - m.x - (m.ty - m.y) >= 0 ? 1 : -1
       }
-      moveEntity(m, t.speed * 0.55, dt)
+      moveEntity(map, m, t.speed * 0.55, dt)
     }
   }
   void map
