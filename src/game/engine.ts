@@ -922,7 +922,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       if (Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.2) {
         m.facing = m.tx - m.x - (m.ty - m.y) >= 0 ? 1 : -1
       }
-      moveEntity(map, m, t.speed * 0.55, dt)
+      moveEntity(map, m, t.speed * 0.75, dt)
     }
   }
   void map

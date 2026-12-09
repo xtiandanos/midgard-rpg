@@ -996,10 +996,10 @@ function drawMonster(
   time: number,
 ) {
   const t = MONSTER_TYPES[m.kind]
-  const s = worldToScreen(m.x + 0.5, m.y + 0.5)
+  const s = worldToScreen(m.x, m.y)
   const x = s.x - camX
   const y = s.y - camY
-  const walkT = time * 7 + m.id * 1.7
+  const walkT = time * 9 + m.id * 1.7
   const legA = Math.sin(walkT) * 0.5 // walking swing
   const bob = Math.sin(time * 4 + m.id) * 1.5
   const mvp = t.mvp
