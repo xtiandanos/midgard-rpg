@@ -384,10 +384,10 @@ test('EXP curve is monotonic and paced for the Lv 100 cap', () => {
   for (let lv = 1; lv <= 99; lv++) {
     const e = expToNext(lv)
     assert.ok(e >= prev, `curve dips at lv ${lv}`)
-    assert.ok(e <= 22000, `lv ${lv} demands ${e} - beyond the pacing cap`)
+    assert.ok(e <= 66000, `lv ${lv} demands ${e} - beyond the pacing cap`)
     prev = e
   }
-  assert.ok(expToNext(1) <= 30, 'first level must be near-instant')
+  assert.ok(expToNext(1) <= 90, 'first level must be near-instant')
 })
 
 test('level up via EXP rebalances the pool to earned-minus-spent', () => {

@@ -122,11 +122,10 @@ export function createCharacter(name: string, classId: string): Character {
   return c
 }
 
-// curves tuned for the Lv 100 cap: fast early levels, a steady mid-game,
-// and a demanding-but-fair climb to 100 (approx 20k for the final level,
-// roughly 25-50 endgame kills — achievable with Tier-3 power)
+// curves tuned for the Lv 100 cap at 3x grind depth: early levels still
+// quick, the road to 100 is a long climb (approx 59k for the final level)
 export function expToNext(baseLv: number): number {
-  return Math.max(20, Math.round(20 * Math.pow(baseLv, 1.5)))
+  return Math.max(60, Math.round(60 * Math.pow(baseLv, 1.5)))
 }
 
 export function jobExpToNext(jobLv: number): number {
