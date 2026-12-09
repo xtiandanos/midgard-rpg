@@ -454,12 +454,12 @@ test('tier-3 ascension: trial + base Lv 75 + multipliers + signature skill', () 
 test('player and monsters flip to face their movement (regression)', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
-  // walk west: iso screen dx negative -> facing -1
-  setTarget(g, 10, 30) // west-ish target
+  // walk along the east-west path corridor (clear straight shot)
+  setTarget(g, 8, 20.5) // west along the path row
   for (let i = 0; i < 20; i++) advance(g, 0.034)
   assert.equal(g.player.facing, -1, 'faces west when walking west')
   // walk east
-  setTarget(g, 30, 30)
+  setTarget(g, 32, 20.5)
   for (let i = 0; i < 20; i++) advance(g, 0.034)
   assert.equal(g.player.facing, 1, 'faces east when walking east')
   // monster facing flips when chasing across
