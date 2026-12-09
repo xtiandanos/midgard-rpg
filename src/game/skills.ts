@@ -198,6 +198,44 @@ JOB_SKILLS['umbral-weave'] = [
   { id: 'umbral-mantle', name: 'Umbral Mantle', glyph: '🌑', jobReq: 0, sp: 26, cast: 0, cd: 22, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'flee', pct: 80, dur: 15 }, desc: '+80% FLEE for 15s' },
 ]
 
+// --- Tier-3 apex signatures
+JOB_SKILLS.worldbreaker = [
+  { id: 'end-of-days', name: 'End of Days', glyph: '☄', jobReq: 0, sp: 40, cast: 0, cd: 20, range: 1.9, element: 'neutral', kind: 'attack', power: 650, critBonus: 0.25, desc: '650% ATK, +25% crit chance' },
+]
+JOB_SKILLS.adamant = [
+  { id: 'adamant-decree', name: 'Adamant Decree', glyph: '🧱', jobReq: 0, sp: 36, cast: 0, cd: 32, range: 0, element: 'holy', kind: 'buff', power: 0, buff: { stat: 'def', pct: 200, dur: 25 }, desc: '+200% DEF for 25s' },
+]
+JOB_SKILLS.farstrider = [
+  { id: 'thousand-cuts', name: 'Thousand Cuts', glyph: '🗡', jobReq: 0, sp: 34, cast: 0.3, cd: 11, range: 5, element: 'neutral', kind: 'attack', power: 160, targets: 6, desc: '160% ATK to 6 enemies' },
+]
+JOB_SKILLS.skyrender = [
+  { id: 'falling-sky', name: 'Falling Sky', glyph: '☄', jobReq: 0, sp: 36, cast: 0.8, cd: 15, range: 6, element: 'wind', kind: 'attack', power: 700, pierceDef: 0.8, desc: '700% ATK, ignores 80% DEF' },
+]
+JOB_SKILLS.phoenixheart = [
+  { id: 'phoenix-wrath', name: 'Phoenix Wrath', glyph: '🔥', jobReq: 0, sp: 40, cast: 1, cd: 15, range: 4.5, element: 'fire', kind: 'aoe', power: 420, radius: 3.2, desc: '420% MATK in a vast ring' },
+]
+JOB_SKILLS.maelstrom = [
+  { id: 'perfect-storm', name: 'Perfect Storm', glyph: '🌀', jobReq: 0, sp: 38, cast: 0.9, cd: 14, range: 4.5, element: 'wind', kind: 'aoe', power: 380, radius: 3, desc: '380% MATK maelstrom' },
+]
+JOB_SKILLS.dawnfather = [
+  { id: 'eternal-dawn', name: 'Eternal Dawn', glyph: '🌅', jobReq: 0, sp: 40, cast: 0.9, cd: 14, range: 0, element: 'holy', kind: 'heal', power: 100, desc: 'Full heal' },
+]
+JOB_SKILLS['void-oracle'] = [
+  { id: 'void-collapse', name: 'Void Collapse', glyph: '🕳', jobReq: 0, sp: 36, cast: 0.7, cd: 12, range: 4.5, element: 'shadow', kind: 'attack', power: 520, desc: '520% MATK of annihilation' },
+]
+JOB_SKILLS.runekeeper = [
+  { id: 'runeforge-strike', name: 'Runeforge Strike', glyph: 'ᚱ', jobReq: 0, sp: 32, cast: 0.3, cd: 9, range: 1.9, element: 'neutral', kind: 'attack', power: 460, pierceDef: 0.6, desc: '460% ATK, ignores 60% DEF' },
+]
+JOB_SKILLS['midas-sovereign'] = [
+  { id: 'golden-armageddon', name: 'Golden Armageddon', glyph: '💰', jobReq: 0, sp: 40, cast: 0, cd: 16, range: 4, element: 'holy', kind: 'attack', power: 600, silverCost: 100, desc: '600% ATK, costs 100 silver' },
+]
+JOB_SKILLS.deathwalker = [
+  { id: 'final-harvest', name: 'Final Harvest', glyph: '⚰', jobReq: 0, sp: 36, cast: 0, cd: 12, range: 1.9, element: 'shadow', kind: 'attack', power: 650, critBonus: 0.5, desc: '650% ATK, +50% crit chance' },
+]
+JOB_SKILLS['umbral-ascendant'] = [
+  { id: 'eclipse-step', name: 'Eclipse Step', glyph: '🌑', jobReq: 0, sp: 32, cast: 0, cd: 24, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'flee', pct: 150, dur: 20 }, desc: '+150% FLEE for 20s' },
+]
+
 // Unified skill list: starter tree + current job's signature skills.
 export function getSkillsFor(char: { classId: string; jobId: string; jobLv: number }): Skill[] {
   const base = SKILL_TREES[char.classId] ?? []

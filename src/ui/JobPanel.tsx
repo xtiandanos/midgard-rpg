@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { changeJob, checkJobChange, TIER1_JOB_LV, TIER2_JOB_LV, type Character } from '../game/character'
-import { tier1Options, tier2Options, type JobDef } from '../game/jobs'
+import { tier1Options, tier2Options, tier3Options, type JobDef } from '../game/jobs'
 import { JOB_SKILLS } from '../game/skills'
 
 // JobPanel — the Runeseer's stone: Tier-1 / Tier-2 job changes with trials.
@@ -15,7 +15,13 @@ export default function JobPanel({
 }) {
   const [msg, setMsg] = useState('')
   const options: JobDef[] =
-    hero.jobTier === 0 ? tier1Options(hero.classId) : hero.jobTier === 1 ? tier2Options(hero.jobId) : []
+    hero.jobTier === 0
+      ? tier1Options(hero.classId)
+      : hero.jobTier === 1
+        ? tier2Options(hero.jobId)
+        : hero.jobTier === 2
+          ? tier3Options(hero.jobId)
+          : []
 
   const rows = options.map((job) => {
     const check = checkJobChange(hero, job.id)
@@ -34,8 +40,11 @@ export default function JobPanel({
         </button>
       </div>
 
-      {hero.jobTier >= 2 && (
+      {hero.jobTier >= 3 && (
         <p className="mc-inv-empty">You have reached your final form. Saga complete… for now.</p>
+      )}
+      {hero.jobTier === 2 && (
+        <p className="mc-inv-empty">Ascension requires Base Lv 75 and an apex trial.</p>
       )}
 
       <div className="mc-shop-list">
@@ -49,7 +58,7 @@ export default function JobPanel({
           if (job.defPct) multParts.push(`+${Math.round(job.defPct * 100)}% DEF`)
           return (
             <div className="mc-shop-row" key={job.id}>
-              <span className="mc-shop-icon">{job.tier === 1 ? '⭐' : '👑'}</span>
+              <span className="mc-shop-icon">{job.tier === 1 ? '⭐' : job.tier === 2 ? '👑' : '🌌'}</span>
               <div className="mc-shop-info">
                 <strong>{job.name}</strong>
                 <small>{job.desc}</small>

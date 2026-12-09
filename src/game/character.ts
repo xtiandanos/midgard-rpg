@@ -40,7 +40,7 @@ export interface Character {
   equipment: Partial<Record<EquipSlot, EquipInst>>
   nextInst: number
   jobId: string
-  jobTier: 0 | 1 | 2
+  jobTier: 0 | 1 | 2 | 3
   quests: ReturnType<typeof emptyQuests>
 }
 
@@ -543,6 +543,7 @@ export function useInventoryItem(
 
 export const TIER1_JOB_LV = 40
 export const TIER2_JOB_LV = 50
+export const TIER3_BASE_LV = 75
 
 export interface JobChangeCheck {
   ok: boolean
@@ -561,13 +562,25 @@ export function checkJobChange(c: Character, jobId: string): JobChangeCheck {
   if (c.jobTier === 1 && job.tier !== 2) {
     return { ok: false, msg: 'Already a Tier-1 job', trialKills: 0, trialCount: 0, jobLvReq: 0 }
   }
-  if (c.jobTier >= 2) {
+  if (c.jobTier === 2 && job.tier !== 3) {
+    return { ok: false, msg: 'Take a Tier-2 job first', trialKills: 0, trialCount: 0, jobLvReq: 0 }
+  }
+  if (c.jobTier >= 3) {
     return { ok: false, msg: 'You have reached your final form', trialKills: 0, trialCount: 0, jobLvReq: 0 }
   }
   if (job.from !== (job.tier === 1 ? c.classId : c.jobId)) {
     return { ok: false, msg: 'Wrong path for your class', trialKills: 0, trialCount: 0, jobLvReq: 0 }
   }
   const lvReq = job.tier === 1 ? TIER1_JOB_LV : TIER2_JOB_LV
+  if (job.tier === 3 && c.baseLv < TIER3_BASE_LV) {
+    return {
+      ok: false,
+      msg: `Requires Base Lv ${TIER3_BASE_LV}`,
+      trialKills: c.bestiary[job.trial.kind]?.kills ?? 0,
+      trialCount: job.trial.count,
+      jobLvReq: lvReq,
+    }
+  }
   const trialKills = c.bestiary[job.trial.kind]?.kills ?? 0
   if (c.jobLv < lvReq) {
     return {

@@ -2034,11 +2034,17 @@ function drawPlayer(
   const accDef = equip.accessory ? EQUIPMENT[equip.accessory.defId] : null
   const tier = g.char.jobTier
 
-  // Tier-2 aura (behind everything)
+  // Tier-2 aura; Tier-3: golden-glow ascendance (behind everything)
   if (tier >= 2) {
     ctx.fillStyle = 'rgba(232,200,119,0.16)'
     ctx.beginPath()
     ctx.arc(x, y - 14 + bob, 24 + Math.sin(g.t * 3) * 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  if (tier >= 3) {
+    ctx.fillStyle = 'rgba(255,240,200,0.14)'
+    ctx.beginPath()
+    ctx.arc(x, y - 14 + bob, 32 + Math.sin(g.t * 2.4 + 1) * 3, 0, Math.PI * 2)
     ctx.fill()
   }
 

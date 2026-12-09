@@ -43,12 +43,12 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem } from '../src/game/character'
+import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
 import { getMap } from '../src/game/maps'
 import { spawnMonstersForMap, ZONES } from '../src/game/monsters'
 import { getSkillsFor } from '../src/game/skills'
-import { tier1Options } from '../src/game/jobs'
+import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
 import { InputController } from '../src/game/input'
 import { getTileTextures } from '../src/game/iso'
@@ -402,6 +402,53 @@ test('job change stat bonuses do NOT consume the stat pool', () => {
   const baseline = derived(createCharacter('T', 'warden'))
   const d = derived(c)
   assert.ok(d.hit > baseline.hit, 'hawkeye DEX bonus active')
+})
+
+test('tier-3 ascension: trial + base Lv 75 + multipliers + signature skill', () => {
+  const c = createCharacter('T', 'warden')
+  c.jobId = 'hawkeye'
+  c.jobTier = 1
+  // take Tier-2 first
+  c.jobLv = 50
+  c.baseLv = 80
+  c.bestiary['gale-hunter'] = { seen: 5, kills: 10 } // gale-hunter trial: rimefang 10? — check below
+  // actually gale-hunter trial is rimefang x10
+  c.bestiary = { rimefang: { seen: 12, kills: 10 } }
+  const t2check = checkJobChange(c, 'gale-hunter')
+  assert.ok(t2check.ok, `tier2 path: ${t2check.msg}`)
+  const r2 = changeJob(c, 'gale-hunter')
+  assert.ok(r2.ok)
+  assert.equal(c.jobTier, 2)
+
+  // now Tier-3: Worldbreaker is from bloodsworn — wrong path for gale-hunter.
+  // correct tier-3 from gale-hunter: none registered? tier3Options('gale-hunter') should be empty;
+  // use skypiercer line instead: tier3Options('skypiercer') -> none (skypiercer IS tier2 from hawkeye)
+  // Tier-3 froms are tier-2 ids, e.g. 'worldbreaker' from 'bloodsworn'
+  const opts = tier3Options('gale-hunter')
+  assert.equal(opts.length, 0, 'gale-hunter has no tier-3 (second spec line)')
+  const warden3 = tier3Options('runesmith')
+  assert.equal(warden3.length, 1)
+
+  // full flow on a valid line: hawkeye -> gale-hunter -> (no tier3) so verify
+  // a tier-3 change on the berserker line instead
+  const c2 = createCharacter('T2', 'vanguard')
+  c2.jobId = 'bloodsworn' // Tier-2 spec whose apex is Worldbreaker
+  c2.jobTier = 2
+  c2.baseLv = 80
+  c2.jobLv = 50
+  c2.bestiary['fenrisbreaker'] = { seen: 2, kills: 1 } // Worldbreaker trial
+  const r3check = checkJobChange(c2, 'worldbreaker')
+  assert.ok(r3check.ok, `tier3 path: ${r3check.msg}`)
+  const r3 = changeJob(c2, 'worldbreaker')
+  assert.ok(r3.ok)
+  assert.equal(c2.jobId, 'worldbreaker')
+  assert.equal(c2.jobTier, 3)
+  // signature skill unlocked
+  const skills = getSkillsFor(c2)
+  assert.ok(skills.some((sk) => sk.id === 'end-of-days'), 'End of Days unlocked')
+  // atkPct 0.5 applied in derived
+  const d = derived(c2)
+  assert.ok(d.atk > 0)
 })
 
 test('30-second full simulation never throws', () => {

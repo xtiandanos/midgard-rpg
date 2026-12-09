@@ -6,8 +6,8 @@ export interface JobDef {
   id: string
   name: string
   desc: string
-  tier: 1 | 2
-  from: string // starter class (tier 1) or tier-1 job (tier 2)
+  tier: 1 | 2 | 3
+  from: string // starter class (tier 1) or Tier-2 job (tiers 2-3)
   atkPct?: number
   matkPct?: number
   hpPct?: number
@@ -202,6 +202,68 @@ export const JOBS: Record<string, JobDef> = {
     tier: 2, from: 'shadowdancer', defPct: 0.4,
     statBonus: { agi: 11 }, trial: { kind: 'gravebloom', count: 12 },
   },
+
+  // --- Tier 3: apex transcendent forms (one per Tier-2 spec, base Lv 75)
+  worldbreaker: {
+    id: 'worldbreaker', name: 'Worldbreaker', desc: 'Saga-ending strength.',
+    tier: 3, from: 'bloodsworn', atkPct: 0.5, hpPct: 0.2,
+    statBonus: { str: 12, luk: 4 }, trial: { kind: 'fenrisbreaker', count: 1 },
+  },
+  adamant: {
+    id: 'adamant', name: 'The Adamant', desc: 'Mountains envy your stillness.',
+    tier: 3, from: 'bulwark', defPct: 0.8, hpPct: 0.6,
+    statBonus: { vit: 12 }, trial: { kind: 'jotun', count: 5 },
+  },
+  farstrider: {
+    id: 'farstrider', name: 'Farstrider', desc: 'Six cuts before the blink.',
+    tier: 3, from: 'pathstrider', atkPct: 0.38,
+    statBonus: { dex: 10, agi: 6 }, trial: { kind: 'bogtroll', count: 10 },
+  },
+  skyrender: {
+    id: 'skyrender', name: 'Skyrender', desc: 'The horizon is your quiver.',
+    tier: 3, from: 'skypiercer', atkPct: 0.5,
+    statBonus: { dex: 10, luk: 5 }, trial: { kind: 'hauntking', count: 2 },
+  },
+  phoenixheart: {
+    id: 'phoenixheart', name: 'Phoenixheart', desc: 'Burn. Return. Burn again.',
+    tier: 3, from: 'inferno', matkPct: 0.5,
+    statBonus: { int: 10 }, trial: { kind: 'mossheart', count: 2 },
+  },
+  maelstrom: {
+    id: 'maelstrom', name: 'Maelstrom', desc: 'All storms answer here.',
+    tier: 3, from: 'thunderhand', matkPct: 0.45,
+    statBonus: { int: 8, dex: 5 }, trial: { kind: 'jotun', count: 5 },
+  },
+  dawnfather: {
+    id: 'dawnfather', name: 'Dawnfather', desc: 'The sun rises at your word.',
+    tier: 3, from: 'dawnbringer', matkPct: 0.35, hpPct: 0.5,
+    statBonus: { int: 8, vit: 6 }, trial: { kind: 'acolyte', count: 15 },
+  },
+  'void-oracle': {
+    id: 'void-oracle', name: 'Void Oracle', desc: 'Prophecy, weaponized.',
+    tier: 3, from: 'grayseer', matkPct: 0.5,
+    statBonus: { int: 9, luk: 5 }, trial: { kind: 'hauntking', count: 2 },
+  },
+  runekeeper: {
+    id: 'runekeeper', name: 'Runekeeper', desc: 'The old script obeys.',
+    tier: 3, from: 'runesmith', atkPct: 0.4, defPct: 0.45,
+    statBonus: { str: 7, vit: 7 }, trial: { kind: 'fenrir-elder', count: 2 },
+  },
+  'midas-sovereign': {
+    id: 'midas-sovereign', name: 'Midas Sovereign', desc: 'Kingdoms priced per swing.',
+    tier: 3, from: 'gilded-baron', atkPct: 0.42,
+    statBonus: { luk: 12 }, trial: { kind: 'mossheart', count: 2 },
+  },
+  deathwalker: {
+    id: 'deathwalker', name: 'Deathwalker', desc: 'The quota is always met.',
+    tier: 3, from: 'reaper', atkPct: 0.55,
+    statBonus: { agi: 8, luk: 8 }, trial: { kind: 'jotun', count: 5 },
+  },
+  'umbral-ascendant': {
+    id: 'umbral-ascendant', name: 'Umbral Ascendant', desc: 'The dark, perfected.',
+    tier: 3, from: 'voiddancer', defPct: 0.5,
+    statBonus: { agi: 14 }, trial: { kind: 'rimefang', count: 15 },
+  },
 }
 
 export function tier1Options(starterId: string): JobDef[] {
@@ -210,6 +272,10 @@ export function tier1Options(starterId: string): JobDef[] {
 
 export function tier2Options(jobId: string): JobDef[] {
   return Object.values(JOBS).filter((j) => j.tier === 2 && j.from === jobId)
+}
+
+export function tier3Options(jobId: string): JobDef[] {
+  return Object.values(JOBS).filter((j) => j.tier === 3 && j.from === jobId)
 }
 
 export function jobName(jobId: string): string {
