@@ -365,11 +365,10 @@ export function render(
       depth: m.x + m.y,
       draw: () => {
         try {
+          drawMonster(ctx, g, m, camX, camY, time)
           if (DEBUG_SPRITES) {
             drawDebugBox(ctx, m.x, m.y, 26, '#ff7a6b', `${MONSTER_TYPES[m.kind].name} Lv${m.lv} f=${m.facing}`, camX, camY)
-            return
           }
-          drawMonster(ctx, g, m, camX, camY, time)
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e)
           console.error('[sprite error]', m.kind, msg)
@@ -383,11 +382,10 @@ export function render(
     depth: g.player.x + g.player.y + 0.02,
     draw: () => {
       try {
+        drawPlayer(ctx, g, classColor, camX, camY)
         if (DEBUG_SPRITES) {
           drawDebugBox(ctx, g.player.x, g.player.y, 30, '#4e6ec4', `HERO f=${g.player.facing}`, camX, camY)
-          return
         }
-        drawPlayer(ctx, g, classColor, camX, camY)
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
         console.error('[sprite error] hero', msg)
