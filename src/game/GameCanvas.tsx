@@ -1049,7 +1049,6 @@ function drawMonster(
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(scale, scale)
-  ctx.translate(-x, -y)
 
   // attack lunge toward the hero right after striking
   if (m.aggro && m.atkCd > 1.1) {
