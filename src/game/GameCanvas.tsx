@@ -81,6 +81,7 @@ export default function GameCanvas({
         respawnPlayer(gameRef.current)
         return
       }
+      if (k === 'g') DEBUG_SPRITES = !DEBUG_SPRITES
       const num = parseInt(k, 10)
       if (num >= 1 && num <= 8) {
         const g = gameRef.current
@@ -274,6 +275,8 @@ export default function GameCanvas({
   )
 }
 
+let DEBUG_SPRITES = false // toggled with G - solid debug boxes instead of sprites
+
 export function render(
   ctx: CanvasRenderingContext2D,
   g: GameState,
@@ -360,13 +363,19 @@ export function render(
     if (m.dead) continue
     entities.push({
       depth: m.x + m.y,
-      draw: () => drawMonster(ctx, g, m, camX, camY, time),
+      draw: () =>
+        DEBUG_SPRITES
+          ? drawDebugBox(ctx, g, m.x, m.y, 26, '#ff7a6b', `${MONSTER_TYPES[m.kind].name} Lv${m.lv} f=${m.facing}`, camX, camY)
+          : drawMonster(ctx, g, m, camX, camY, time),
     })
   }
 
   entities.push({
     depth: g.player.x + g.player.y + 0.02,
-    draw: () => drawPlayer(ctx, g, classColor, camX, camY),
+    draw: () =>
+      DEBUG_SPRITES
+        ? drawDebugBox(ctx, g, g.player.x, g.player.y, 30, '#4e6ec4', `HERO f=${g.player.facing}`, camX, camY)
+        : drawPlayer(ctx, g, classColor, camX, camY),
   })
 
   entities.sort((a, b) => a.depth - b.depth)
@@ -754,26 +763,24 @@ export function render(
     ctx.fillText('…or tap the fountain button below the game', canvas.clientWidth / 2, canvas.clientHeight / 2 + 30)
   }
 
-  // 4.5) engine diagnostic readout (top-left, temporary)
+  // 4.5) engine diagnostic readout (top-left, temporary) — press G for boxes
+  const m0 = g.monsters.find((x) => !x.dead)
+  const mScreen = m0 ? worldToScreen(m0.x, m0.y) : null
+  ctx.font = 'bold 13px monospace'
+  ctx.textAlign = 'left'
+  ctx.fillStyle = 'rgba(168,200,255,1)'
+  ctx.strokeStyle = 'rgba(5,10,18,0.9)'
+  ctx.lineWidth = 4
+  const diag = `t=${g.t.toFixed(1)} tick=${g.tick} hero=(${g.player.x.toFixed(0)},${g.player.y.toFixed(0)}) f=${g.player.facing} cam=(${camX.toFixed(0)},${camY.toFixed(0)}) mon=${m0 ? `${mScreen!.x.toFixed(0)},${mScreen!.y.toFixed(0)} f=${m0.facing}` : 'none'} G=debug`
+  ctx.strokeText(diag, 10, canvas.clientHeight - 14)
+  ctx.fillText(diag, 10, canvas.clientHeight - 14)
+
   ctx.font = 'bold 14px monospace'
   ctx.textAlign = 'left'
   ctx.fillStyle = 'rgba(168,200,255,1)'
   ctx.strokeStyle = 'rgba(5,10,18,0.9)'
   ctx.lineWidth = 4
-  let over = '?'
-  try {
-    const r = canvas.getBoundingClientRect()
-    const el = document.elementFromPoint(r.left + canvas.clientWidth / 2, r.top + canvas.clientHeight / 2)
-    over = el ? el.tagName + (el.className ? '.' + String(el.className).split(' ')[0] : '') : 'none'
-  } catch {
-    over = 'n/a'
-  }
-  const clickAge = input.lastClick ? ((performance.now() - input.lastClick.t) / 1000).toFixed(1) : '-'
-  ctx.fillText(
-    `t=${g.t.toFixed(1)} tick=${g.tick} x=${g.player.x.toFixed(1)} y=${g.player.y.toFixed(1)} moving=${g.player.moving} target=${g.targetMonster ?? '-'} dead=${g.char.dead} over=${over}`,
-    10,
-    canvas.clientHeight - 12,
-  )
+
   // click ping marker: ring where the last click landed (fades over 1s)
   if (input.lastClick && performance.now() - input.lastClick.t < 1000) {
     const age = (performance.now() - input.lastClick.t) / 1000
@@ -1943,6 +1950,30 @@ function paintAura(ctx: CanvasRenderingContext2D, x: number, y: number, r: numbe
   ctx.arc(x, y, r, 0, Math.PI * 2)
   ctx.fill()
   ctx.globalAlpha = 1
+}
+
+function drawDebugBox(
+  ctx: CanvasRenderingContext2D,
+  wx: number,
+  wy: number,
+  size: number,
+  color: string,
+  label: string,
+  camX: number,
+  camY: number,
+): void {
+  const s = worldToScreen(wx, wy)
+  const x = s.x - camX
+  const y = s.y - camY
+  ctx.fillStyle = color
+  ctx.fillRect(x - size / 2, y - size, size, size)
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 1
+  ctx.strokeRect(x - size / 2, y - size, size, size)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = 'bold 10px monospace'
+  ctx.textAlign = 'center'
+  ctx.fillText(label, x, y - size - 4)
 }
 
 function flashAfter(m: import('./monsters').Monster, time: number): boolean {
