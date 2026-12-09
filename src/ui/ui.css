@@ -61,6 +61,17 @@ body {
   font-size: 4rem;
   color: var(--mc-accent);
   text-shadow: 0 0 24px rgba(168, 200, 255, 0.5);
+  animation: mc-glyph-pulse 2s ease-in-out infinite;
+}
+
+@keyframes mc-glyph-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15) rotate(4deg);
+  }
 }
 
 .mc-title h1 {

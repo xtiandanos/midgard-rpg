@@ -112,7 +112,7 @@ export default function SettingsPanel({
         <span>Mute everything</span>
       </label>
 
-      <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: v1.1.0</p>
+      <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: v1.2.0</p>
       <h3 className="mc-contracts-title">Save data</h3>
       <div className="mc-quest-row">
         <button

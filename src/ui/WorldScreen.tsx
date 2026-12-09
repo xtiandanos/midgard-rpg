@@ -327,7 +327,7 @@ export default function WorldScreen({
         </div>
       </div>
       <p className="mc-world-hint">
-        v1.1.0 · WASD/arrows walk · click ground to move · click monster to attack ·
+        v1.2.0 · WASD/arrows walk · click ground to move · click monster to attack ·
         left-side touch is a joystick · press R if you have fallen
       </p>
     </div>
