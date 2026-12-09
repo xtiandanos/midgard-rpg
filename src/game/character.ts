@@ -51,9 +51,10 @@ const SAVE_KEY = 'midgard-hero'
 
 const BASE_STATS: Stats = { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 }
 
-// a hero earns 5 stat points per base level gained
+// a hero earns ~2.5 stat points per base level (alternating 2/3 via the
+// computed pool) — careful budgeting, you can never max every stat
 export function totalStatPointsEarned(baseLv: number): number {
-  return Math.max(0, (baseLv - 1) * 5)
+  return Math.max(0, Math.round(2.5 * (baseLv - 1)))
 }
 
 export function initialStats(classId: string): Stats {

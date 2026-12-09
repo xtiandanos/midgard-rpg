@@ -374,9 +374,9 @@ test('imported under-allocated heroes get their pool balanced (bbb regression)',
   }
   const m = migrateCharacter(raw as never)
   assert.ok(m)
-  // smith initial: 35 total; spent = 55 - 35 = 20; earned = 120 -> pool 100
+  // smith initial: 35 total; spent = 55 - 35 = 20; earned = 60 -> pool 40
   assert.equal(spentStatPoints(m), 20)
-  assert.equal(m.statPoints, 100, 'import rebalances the pool')
+  assert.equal(m.statPoints, 40, 'import rebalances the pool')
 })
 
 test('level up via EXP rebalances the pool to earned-minus-spent', () => {
