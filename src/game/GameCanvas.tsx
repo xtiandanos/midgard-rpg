@@ -245,8 +245,10 @@ export default function GameCanvas({
       const viewW = canvas.clientWidth
       const viewH = canvas.clientHeight
       const pScreen = worldToScreen(g.player.x, g.player.y)
-      camX = pScreen.x - viewW / 2
-      camY = pScreen.y - viewH / 2
+      // round the CAMERA once: per-tile rounding makes adjacent tiles
+      // jitter against each other while walking (seams/flicker)
+      camX = Math.round(pScreen.x - viewW / 2)
+      camY = Math.round(pScreen.y - viewH / 2)
 
       render(ctx, g, canvas, textures, camX, camY, classColor, input)
     }
@@ -316,11 +318,7 @@ export function render(
       const variants = textures.get(kind) ?? textures.get('grass')!
       const variant = kind === 'water' ? (animFrame + tx + ty) % 3 : (tx * 7 + ty * 13) % 3
       const s = worldToScreen(tx + 0.5, ty + 0.5)
-      ctx.drawImage(
-        variants[variant],
-        Math.round(s.x - TILE_W / 2 - camX),
-        Math.round(s.y - TILE_H / 2 - camY),
-      )
+      ctx.drawImage(variants[variant], s.x - TILE_W / 2 - camX, s.y - TILE_H / 2 - camY)
     }
   }
 

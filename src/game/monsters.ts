@@ -2,6 +2,7 @@
 // and the spawn/respawn logic. AI behavior runs in engine.update.
 
 import type { Element } from './skills'
+import { getMap, isWalkable } from './maps'
 
 export type MonsterShape = 'slug' | 'wolf' | 'orb' | 'wraith' | 'troll' | 'giant'
 
@@ -223,8 +224,29 @@ export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: n
       const st = monsterStats(zone.kind, zone.lv)
       const a = rnd(i * 3 + zone.cx) * Math.PI * 2
       const dist = rnd(i * 7 + zone.cy) * zone.r
-      const x = zone.cx + Math.cos(a) * dist
-      const y = zone.cy + Math.sin(a) * dist
+      // clamp to a walkable tile: spread positions can land in walls/void
+      let x = zone.cx + Math.cos(a) * dist
+      let y = zone.cy + Math.sin(a) * dist
+      const map = getMap(mapId)
+      if (!isWalkable(map, Math.floor(x), Math.floor(y))) {
+        let found = false
+        for (let rr = 1; rr <= 6 && !found; rr++) {
+          for (let da = 0; da < 8 && !found; da++) {
+            const ang = (da / 8) * Math.PI * 2
+            const cx2 = Math.floor(x) + Math.round(Math.cos(ang) * rr)
+            const cy2 = Math.floor(y) + Math.round(Math.sin(ang) * rr)
+            if (isWalkable(map, cx2, cy2)) {
+              x = cx2 + 0.5
+              y = cy2 + 0.5
+              found = true
+            }
+          }
+        }
+        if (!found) {
+          x = zone.cx
+          y = zone.cy
+        }
+      }
       out.push({
         id: nextId.n++,
         kind: zone.kind,
