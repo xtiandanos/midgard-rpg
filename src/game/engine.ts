@@ -881,7 +881,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
     if (!playerAlive) m.aggro = false
 
     // leash: too far from home → give up and heal
-    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 26) {
+    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 40) {
       m.aggro = false
       m.hp = m.maxHp
     }
@@ -917,15 +917,15 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       } else {
         m.aggro = false
       }
-    } else if (t.aggressive && distP < 7 && playerAlive) {
+    } else if (t.aggressive && distP < 9 && playerAlive) {
       if (t.mvp && !m.aggro) g.sfx.push('boss')
       m.aggro = true
     } else {
       // roam around home
       if (g.t > m.roamAt) {
-        m.roamAt = g.t + 2 + Math.random() * 3
-        m.tx = m.homeX + (Math.random() - 0.5) * 4
-        m.ty = m.homeY + (Math.random() - 0.5) * 4
+        m.roamAt = g.t + 3 + Math.random() * 4
+        m.tx = m.homeX + (Math.random() - 0.5) * 24
+        m.ty = m.homeY + (Math.random() - 0.5) * 24
       }
       if (Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.2) {
         m.facing = m.tx - m.x - (m.ty - m.y) >= 0 ? 1 : -1

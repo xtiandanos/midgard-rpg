@@ -156,10 +156,10 @@ function zone(kind: string, lv: number, count: number, cx: number, cy: number, r
   return {
     kind,
     lv,
-    count: Math.round(count * 1.6),
+    count: Math.round(count * 2),
     cx: cx * SCALE + 1,
-    cy: cy * SCALE + 1,
-    r: r * SCALE,
+    cy: cy* SCALE + 1,
+    r: r * SCALE * 1.5,
   }
 }
 
