@@ -128,19 +128,6 @@ export default function WorldScreen({
           📖
         </button>
         <button
-          className="mc-btn"
-          title="Movement self-test: walks your hero 3 tiles east"
-          onClick={() => {
-            const g = gameRef.current
-            if (!g) return
-            setTarget(g, g.player.x + 3, g.player.y)
-            setNotice('Walk test: your hero should now walk right. Watch the x= number increase.')
-            setTimeout(() => setNotice(null), 3000)
-          }}
-        >
-          🧪 Walk test
-        </button>
-        <button
           className="mc-btn mc-auto-btn"
           data-on={(g?.autoAttack ?? true) || undefined}
           onClick={() => {
