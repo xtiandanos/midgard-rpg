@@ -109,12 +109,20 @@ export interface GameState {
 export function createGame(char: Character): GameState {
   // normalize: heroes from old saves or partial imports get their fields filled
   char = migrateCharacter(char) ?? createCharacterSafe(char)
+  const startMap = getMap('meadow')
   const g: GameState = {
     t: 0,
     tick: 0,
     mapId: 'meadow',
     char,
-    player: { x: 20.5, y: 34, tx: 20.5, ty: 34, moving: false, facing: 1 as 1 | -1 },
+    player: {
+      x: startMap.spawn.x,
+      y: startMap.spawn.y,
+      tx: startMap.spawn.x,
+      ty: startMap.spawn.y,
+      moving: false,
+      facing: 1 as 1 | -1,
+    },
     target: null,
     targetMonster: null,
     attackCd: 0,

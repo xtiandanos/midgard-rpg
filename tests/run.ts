@@ -487,6 +487,21 @@ test('player and monsters flip to face their movement (regression)', () => {
   assert.ok(m.facing === 1 || m.facing === -1)
 })
 
+test('spawn is the upscaled village plaza (regression: far-grass spawn)', () => {
+  const c = createCharacter('T', 'warden')
+  const g = createGame(c)
+  // the scaled village plaza is around (60-63, 100-104); the old bug
+  // spawned players at pre-3x (20.5, 34) — deep in the far grass
+  assert.ok(g.player.x > 55 && g.player.x < 70, `spawn x ${g.player.x}`)
+  assert.ok(g.player.y > 95 && g.player.y < 110, `spawn y ${g.player.y}`)
+  // respawn also lands at the plaza
+  c.dead = true
+  respawnPlayer(g)
+  assert.equal(g.mapId, 'meadow')
+  assert.ok(g.player.x > 55 && g.player.x < 70)
+  assert.ok(g.player.y > 95 && g.player.y < 110)
+})
+
 test('30-second full simulation never throws', () => {
   const c = createCharacter('Sim', 'warden')
   const g = createGame(c)
