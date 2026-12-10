@@ -469,6 +469,7 @@ test('tier-3 ascension: trial + base Lv 75 + multipliers + signature skill', () 
 test('player and monsters flip to face their movement (regression)', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
+  g.autoAttack = false // deterministic facing: no auto-chase during the walk
   // L-shaped walk along the carved corridors (clear route, no obstacles):
   // south down the lane to the intersection, then west along the row,
   // then east again — facing flips at each turn
