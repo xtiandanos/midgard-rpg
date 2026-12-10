@@ -168,21 +168,22 @@ export function ShopPanel({
           </button>
         </div>
 
+        <div className="mc-bulk-row">
+          <span>Quantity (consumables):</span>
+          {[1, 5, 10, 25].map((q) => (
+            <button
+              key={q}
+              className={`mc-tab${qty === q ? ' active' : ''}`}
+              onClick={() => setQty(q)}
+            >
+              ×{q}
+            </button>
+          ))}
+          <span className="mc-bulk-note">auto-limited by your silver</span>
+        </div>
+
         {tab === 'buy' && (
           <>
-          <div className="mc-bulk-row">
-            <span>Quantity (consumables):</span>
-            {[1, 5, 10, 25].map((q) => (
-              <button
-                key={q}
-                className={`mc-tab${qty === q ? ' active' : ''}`}
-                onClick={() => setQty(q)}
-              >
-                ×{q}
-              </button>
-            ))}
-            <span className="mc-bulk-note">auto-limited by your silver</span>
-          </div>
           {buyRows
             .filter((r) => filter === 'all' || r.filterKey === filter)
             .sort((a, b) => (priceSort === 'none' ? 0 : priceSort === 'asc' ? a.price - b.price : b.price - a.price))
