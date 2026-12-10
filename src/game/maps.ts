@@ -200,7 +200,7 @@ function genMeadow(): GameMap {
     { x: 17.5, y: 35, name: 'Quest Board', kind: 'board', color: '#8a6d3c' },
   ]
 
-  scatterTrees(b, 70, 100, [{ x: 20, y: 34 }, { x: 20, y: 20 }, { x: 32, y: 7 }])
+  scatterTrees(b, 45, 100, [{ x: 20, y: 34 }, { x: 20, y: 20 }, { x: 32, y: 7 }])
   scatterRocks(b, 16, 300)
 
   // portal north to the grove
