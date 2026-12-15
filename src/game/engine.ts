@@ -4,7 +4,7 @@
 
 import { MAX_DELTA, TICK_RATE } from './config'
 import { getMap, isWalkable, type GameMap } from './maps'
-import { MONSTER_TYPES, monsterStats, spawnMonstersForMap, type Monster } from './monsters'
+import { MONSTER_TYPES, monsterStats, randomZoneSpot, spawnMonstersForMap, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkillsFor, elemMult, type Skill, type BuffStat, type Element } from './skills'
 import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, type Character, type Buffs } from './character'
@@ -819,8 +819,13 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
         m.dead = false
         m.hp = m.maxHp
         m.aggro = false
-        m.x = m.homeX + (Math.random() - 0.5) * 2
-        m.y = m.homeY + (Math.random() - 0.5) * 2
+        // reappear anywhere inside the spawn zone, not at the same spot
+        const spot = randomZoneSpot(g.mapId, m)
+        m.x = spot.x
+        m.y = spot.y
+        m.tx = spot.x
+        m.ty = spot.y
+        m.roamAt = g.t + 1
       }
       continue
     }

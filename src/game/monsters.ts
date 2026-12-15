@@ -41,9 +41,9 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'passive', desc: 'Its dust heals small wounds — and stains your sleeves.',
   },
   ravenscar: {
-    id: 'ravenscar', name: 'Ravenscar', element: 'wind', shape: 'orb', color: '#4a3a6e',
+    id: 'ravenscar', name: 'Ravenscar', element: 'wind', shape: 'orb', color: '#3a4050',
     hpBase: 30, dmgBase: 4, speed: 2.4, aggressive: true, radius: 0.45,
-    personality: 'aggressive', desc: 'A crow-flock compressed into one angry sphere.',
+    personality: 'aggressive', desc: "One of Odin's ravens, gone feral — it remembers too much.",
   },
   fenrir: {
     id: 'fenrir', name: 'Fenrir Pup', element: 'neutral', shape: 'wolf', color: '#5a6e88',
@@ -139,6 +139,7 @@ export interface Monster {
   facing: 1 | -1 // screen-space facing for sprite mirroring
   enraged?: boolean
   summoned?: boolean
+  zoneR?: number // spawn-zone radius — respawns happen anywhere inside it
 }
 
 export interface SpawnZone {
@@ -217,6 +218,42 @@ function rnd(i: number): number {
   return x - Math.floor(x)
 }
 
+// clamp a spread position to a walkable tile: spots can land in walls/void
+function clampToWalkable(
+  mapId: string,
+  x: number,
+  y: number,
+  cx: number,
+  cy: number,
+): { x: number; y: number } {
+  const map = getMap(mapId)
+  if (!isWalkable(map, Math.floor(x), Math.floor(y))) {
+    for (let rr = 1; rr <= 6; rr++) {
+      for (let da = 0; da < 8; da++) {
+        const ang = (da / 8) * Math.PI * 2
+        const cx2 = Math.floor(x) + Math.round(Math.cos(ang) * rr)
+        const cy2 = Math.floor(y) + Math.round(Math.sin(ang) * rr)
+        if (isWalkable(map, cx2, cy2)) return { x: cx2 + 0.5, y: cy2 + 0.5 }
+      }
+    }
+    return { x: cx, y: cy }
+  }
+  return { x, y }
+}
+
+// a random walkable spot anywhere inside a monster's spawn zone — used on
+// respawn so camping one corner of a zone can't farm the whole spawn
+export function randomZoneSpot(
+  mapId: string,
+  m: { homeX: number; homeY: number; zoneR?: number },
+): { x: number; y: number } {
+  const r = m.zoneR ?? 2
+  const a = Math.random() * Math.PI * 2
+  const dist = Math.sqrt(Math.random()) * r // uniform over the disc
+  const spot = { x: m.homeX + Math.cos(a) * dist, y: m.homeY + Math.sin(a) * dist }
+  return clampToWalkable(mapId, spot.x, spot.y, m.homeX, m.homeY)
+}
+
 export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: number): Monster[] {
   const out: Monster[] = []
   for (const zone of ZONES[mapId] ?? []) {
@@ -224,29 +261,7 @@ export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: n
       const st = monsterStats(zone.kind, zone.lv)
       const a = rnd(i * 3 + zone.cx) * Math.PI * 2
       const dist = rnd(i * 7 + zone.cy) * zone.r
-      // clamp to a walkable tile: spread positions can land in walls/void
-      let x = zone.cx + Math.cos(a) * dist
-      let y = zone.cy + Math.sin(a) * dist
-      const map = getMap(mapId)
-      if (!isWalkable(map, Math.floor(x), Math.floor(y))) {
-        let found = false
-        for (let rr = 1; rr <= 6 && !found; rr++) {
-          for (let da = 0; da < 8 && !found; da++) {
-            const ang = (da / 8) * Math.PI * 2
-            const cx2 = Math.floor(x) + Math.round(Math.cos(ang) * rr)
-            const cy2 = Math.floor(y) + Math.round(Math.sin(ang) * rr)
-            if (isWalkable(map, cx2, cy2)) {
-              x = cx2 + 0.5
-              y = cy2 + 0.5
-              found = true
-            }
-          }
-        }
-        if (!found) {
-          x = zone.cx
-          y = zone.cy
-        }
-      }
+      const { x, y } = clampToWalkable(mapId, zone.cx + Math.cos(a) * dist, zone.cy + Math.sin(a) * dist, zone.cx, zone.cy)
       out.push({
         id: nextId.n++,
         kind: zone.kind,
@@ -254,6 +269,7 @@ export function spawnMonstersForMap(mapId: string, nextId: { n: number }, now: n
         radius: MONSTER_TYPES[zone.kind].radius,
         speed: MONSTER_TYPES[zone.kind].speed,
         facing: 1 as 1 | -1,
+        zoneR: zone.r,
         hp: st.maxHp,
         maxHp: st.maxHp,
         x,

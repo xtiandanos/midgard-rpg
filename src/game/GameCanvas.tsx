@@ -1153,7 +1153,8 @@ function drawMonster(
     case 'wolf': {
       const ice = m.kind === 'rimefang'
       const elder = m.kind === 'fenrir-elder'
-      const maned = ice || elder
+      const breaker = m.kind === 'fenrisbreaker'
+      const maned = ice || elder || breaker
 
       // -- tail: tapered, wagging
       const wag = Math.sin(time * 6 + m.id) * 4
@@ -1318,6 +1319,22 @@ function drawMonster(
           ctx.globalAlpha = 1
         }
       }
+      // the broken fetter Gleipnir, still clasped on the foreleg
+      if (elder || breaker) {
+        ctx.strokeStyle = '#9aa0ac'
+        ctx.lineWidth = 2
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath()
+          ctx.arc(10, -3 - i * 3.2, 2, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        // snapped end swinging free
+        const sw = Math.sin(time * 3 + m.id) * 2
+        ctx.beginPath()
+        ctx.moveTo(10, -10)
+        ctx.quadraticCurveTo(13, -8 + sw, 12, -4 + sw)
+        ctx.stroke()
+      }
       break
     }
     case 'orb': {
@@ -1356,52 +1373,85 @@ function drawMonster(
           ctx.lineTo(side * 4, -32 + hover)
           ctx.stroke()
         }
+      } else if (m.kind === 'ravenscar') {
+        // Huginn gone feral: a real raven — glossy dark plumage, beak,
+        // fanned tail, wings that actually flap
+        const hover = Math.sin(time * 3 + m.id) * 2.5
+        const flap = Math.sin(time * 11 + m.id) * 0.55
+        // fanned tail feathers
+        ctx.strokeStyle = '#1d2126'
+        ctx.lineWidth = 3
+        ctx.lineCap = 'round'
+        for (let i = -1; i <= 1; i++) {
+          ctx.beginPath()
+          ctx.moveTo(-8, -17 + hover)
+          ctx.quadraticCurveTo(-15, -15 + hover + i * 2.5, -21, -13 + hover + i * 4)
+          ctx.stroke()
+        }
+        // far wing, dimmed for depth
+        ctx.globalAlpha = 0.7
+        drawRavenWing(ctx, hover, flap)
+        ctx.globalAlpha = 1
+        // body + head
+        paintBody(ctx, 0, -18 + hover, 10.5, 7, body)
+        paintBody(ctx, 9, -24 + hover, 5.4, 4.6, body)
+        // near wing over the body
+        drawRavenWing(ctx, hover, flap)
+        // beak
+        ctx.fillStyle = '#3a3f4c'
+        ctx.beginPath()
+        ctx.moveTo(13.5, -24.5 + hover)
+        ctx.lineTo(21, -22.5 + hover)
+        ctx.lineTo(13.5, -21.5 + hover)
+        ctx.closePath()
+        ctx.fill()
+        // pale violet glint of an eye (it has seen too much)
+        ctx.fillStyle = '#cfc4ff'
+        ctx.beginPath()
+        ctx.arc(10.5, -25 + hover, 1.1, 0, Math.PI * 2)
+        ctx.fill()
+        // tucked claws
+        ctx.strokeStyle = '#3a3f4c'
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.moveTo(2, -11 + hover)
+        ctx.lineTo(5, -9 + hover)
+        ctx.stroke()
       } else {
-        // wisp core + orbiting shards
+        // icewisp: a faceted ice crystal with a cold glow and snow motes
         const hover = Math.sin(time * 2.6 + m.id) * 3
-        const core = m.kind === 'ravenscar' ? '#4a3a6e' : '#e6f7ff'
-        ctx.fillStyle = 'rgba(0,0,0,0.2)'
+        paintAura(ctx, 0, -20 + hover, 16, '#a8dcf0', 0.3 + Math.sin(time * 2.6) * 0.08)
+        const shard = (ox: number, oy: number, w: number, h: number, c1: string, c2: string) => {
+          const sg = ctx.createLinearGradient(ox, oy - h, ox, oy)
+          sg.addColorStop(0, c1)
+          sg.addColorStop(1, c2)
+          ctx.fillStyle = sg
+          ctx.beginPath()
+          ctx.moveTo(ox - w / 2, oy)
+          ctx.lineTo(ox - w * 0.22, oy - h)
+          ctx.lineTo(ox + w * 0.22, oy - h)
+          ctx.lineTo(ox + w / 2, oy)
+          ctx.closePath()
+          ctx.fill()
+        }
+        // side shards behind the main spike
+        shard(-7, -14 + hover, 5, 14, '#bfe2f2', '#6a94b8')
+        shard(7, -14 + hover, 5, 12, '#bfe2f2', '#6a94b8')
+        shard(0, -15 + hover, 8, 24, '#eef9ff', '#7aa8cc')
+        // frost highlight down the main facet
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'
+        ctx.lineWidth = 1
         ctx.beginPath()
-        ctx.ellipse(x0(x), y0(y), 8, 3.5, 0, 0, Math.PI * 2)
-        ctx.fill()
-        const glow = ctx.createRadialGradient(0, -22 + hover, 2, 0, -22 + hover, 18)
-        glow.addColorStop(0, '#ffffff')
-        glow.addColorStop(0.4, body)
-        glow.addColorStop(1, 'rgba(0,0,0,0)')
-        ctx.fillStyle = glow
-        ctx.beginPath()
-        ctx.arc(0, -22 + hover, 18, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = core
-        ctx.beginPath()
-        ctx.arc(0, -22 + hover, 5.5, 0, Math.PI * 2)
-        ctx.fill()
-        // inner sparkles
+        ctx.moveTo(0, -36 + hover)
+        ctx.lineTo(0, -18 + hover)
+        ctx.stroke()
+        // drifting snow motes
         ctx.fillStyle = 'rgba(255,255,255,0.9)'
         for (let i = 0; i < 3; i++) {
-          const a = time * 3 + (i / 3) * Math.PI * 2
+          const a = time * 2.2 + (i / 3) * Math.PI * 2
           ctx.beginPath()
-          ctx.arc(Math.cos(a) * 3, -22 + hover + Math.sin(a) * 3, 0.9, 0, Math.PI * 2)
+          ctx.arc(Math.cos(a) * 13, -20 + hover + Math.sin(a) * 8, 1, 0, Math.PI * 2)
           ctx.fill()
-        }
-        // orbiting shards / feathers
-        ctx.fillStyle = dark
-        for (let i = 0; i < 3; i++) {
-          const a = time * 2.4 + (i / 3) * Math.PI * 2
-          ctx.beginPath()
-          ctx.ellipse(Math.cos(a) * 13, -22 + hover + Math.sin(a) * 9, 3, 1.4, a, 0, Math.PI * 2)
-          ctx.fill()
-        }
-        // angry brow for ravenscar
-        if (m.kind === 'ravenscar') {
-          ctx.strokeStyle = '#ff7a6b'
-          ctx.lineWidth = 1.6
-          ctx.beginPath()
-          ctx.moveTo(-4, -26 + hover)
-          ctx.lineTo(-1, -24 + hover)
-          ctx.moveTo(4, -26 + hover)
-          ctx.lineTo(1, -24 + hover)
-          ctx.stroke()
         }
       }
       break
@@ -1416,7 +1466,7 @@ function drawMonster(
       const strike = Math.max(0, Math.min(1, (m.atkCd - 1.05) / 0.35))
 
       // cold aura + drifting frost motes
-      paintAura(ctx, 0, -16 + hover, 26, isKing ? '#8a5cd0' : '#5c3e8c', 0.22 + Math.sin(time * 2.4) * 0.06)
+      paintAura(ctx, 0, -16 + hover, 26, isKing ? '#8a5cd0' : isAcolyte ? '#5c3e8c' : '#4e8ea8', 0.22 + Math.sin(time * 2.4) * 0.06)
       for (let i = 0; i < 3; i++) {
         const a = time * 1.4 + (i / 3) * Math.PI * 2
         ctx.globalAlpha = 0.35
@@ -1550,7 +1600,7 @@ function drawMonster(
       ctx.arc(-2.6, -27 + hover, 2.2, 0, Math.PI * 2)
       ctx.arc(2.6, -27 + hover, 2.2, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = '#c07adf'
+      ctx.fillStyle = isAcolyte ? '#c07adf' : '#9fd8ff'
       ctx.beginPath()
       ctx.arc(-2.6, -27 + hover, 1.2 + Math.sin(time * 5) * 0.25, 0, Math.PI * 2)
       ctx.arc(2.6, -27 + hover, 1.2 + Math.sin(time * 5 + 1) * 0.25, 0, Math.PI * 2)
@@ -1575,6 +1625,28 @@ function drawMonster(
       ctx.quadraticCurveTo(-5, -27 + hover, -9, -22 + hover)
       ctx.closePath()
       ctx.fill()
+
+      // rusted barrow helm — the draugr were buried warriors, not wraiths
+      if (!isAcolyte && !isKing) {
+        ctx.fillStyle = '#5c5c58'
+        ctx.beginPath()
+        ctx.moveTo(-8, -33 + hover)
+        ctx.quadraticCurveTo(0, -44 + hover, 8, -33 + hover)
+        ctx.lineTo(8.6, -31 + hover)
+        ctx.lineTo(-8.6, -31 + hover)
+        ctx.closePath()
+        ctx.fill()
+        ctx.fillStyle = '#4e4e4a'
+        ctx.fillRect(-1, -33 + hover, 2, 6)
+        ctx.strokeStyle = 'rgba(190,110,80,0.55)'
+        ctx.lineWidth = 0.8
+        ctx.beginPath()
+        ctx.moveTo(-4, -37 + hover)
+        ctx.lineTo(-3.4, -32 + hover)
+        ctx.moveTo(4.5, -36 + hover)
+        ctx.lineTo(5, -32 + hover)
+        ctx.stroke()
+      }
 
       // hauntking crown above the hood
       if (isKing) {
@@ -1647,6 +1719,21 @@ function drawMonster(
 
       // body: painterly hulk
       paintBody(ctx, 0, -19, 17, 14, body)
+      // the sun-curse: grey stone creeping across the hide
+      ctx.fillStyle = 'rgba(118,122,132,0.55)'
+      ctx.beginPath()
+      ctx.ellipse(-8, -28, 5, 3.5, -0.4, 0, Math.PI * 2)
+      ctx.ellipse(9, -25, 4.2, 3, 0.3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(70,74,84,0.6)'
+      ctx.lineWidth = 0.9
+      ctx.beginPath()
+      ctx.moveTo(-10, -30)
+      ctx.lineTo(-7, -26)
+      ctx.lineTo(-9, -23)
+      ctx.moveTo(8, -27)
+      ctx.lineTo(11, -24)
+      ctx.stroke()
 
       // hanging moss strands from the arms (bog drapery)
       ctx.strokeStyle = 'rgba(90,140,70,0.7)'
@@ -1883,15 +1970,26 @@ function drawMonster(
       ctx.beginPath()
       ctx.arc(0, headY - 3, 9.5, Math.PI * 1.05, Math.PI * 1.95)
       ctx.fill()
+      // crest of upright ice shards — a jötunn wears rime, not bull horns
       ctx.fillStyle = '#c9ecff'
-      for (const side of [-1, 1]) {
+      for (const [ox, h] of [
+        [-7, 9],
+        [0, 13],
+        [7, 9],
+      ]) {
         ctx.beginPath()
-        ctx.moveTo(side * 8, headY - 8)
-        ctx.quadraticCurveTo(side * 15, headY - 14, side * 17, headY - 6)
-        ctx.quadraticCurveTo(side * 12, headY - 10, side * 8, headY - 6)
+        ctx.moveTo(ox - 2.4, headY - 10)
+        ctx.lineTo(ox, headY - 10 - h)
+        ctx.lineTo(ox + 2.4, headY - 10)
         ctx.closePath()
         ctx.fill()
       }
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'
+      ctx.lineWidth = 0.8
+      ctx.beginPath()
+      ctx.moveTo(0, headY - 23)
+      ctx.lineTo(0, headY - 11)
+      ctx.stroke()
       // frost breath
       for (let i = 0; i < 3; i++) {
         const bx = 6 + i * 5 + Math.sin(time * 3 + i) * 2
@@ -2004,12 +2102,27 @@ function shadeHex(hex: string, f: number): string {
   return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`
 }
 
-// local helpers for the orb branch
-function x0(x: number): number {
-  return 0
-}
-function y0(y: number): number {
-  return 0
+// one raven wing, pivoting at the shoulder; drawn far then near
+function drawRavenWing(ctx: CanvasRenderingContext2D, hover: number, flap: number): void {
+  ctx.save()
+  ctx.translate(-2, -19 + hover)
+  ctx.rotate(flap)
+  ctx.fillStyle = '#232a38'
+  ctx.beginPath()
+  ctx.moveTo(0, 0)
+  ctx.quadraticCurveTo(-8, -10, 6, -16)
+  ctx.quadraticCurveTo(3, -5, 0, 3)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(120,130,160,0.45)'
+  ctx.lineWidth = 0.8
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath()
+    ctx.moveTo(-1 + i * 2, -1 - i * 2)
+    ctx.quadraticCurveTo(-3 + i * 3, -5 - i * 3, 2 + i * 1.5, -12 - i * 1.5)
+    ctx.stroke()
+  }
+  ctx.restore()
 }
 
 function drawPortal(
@@ -2072,6 +2185,63 @@ function drawPortal(
   ctx.textAlign = 'center'
   ctx.fillText(label, x, y - 44)
   ctx.restore()
+}
+
+// Per-class Norse dress, loosely grounded in saga-era clothing: the
+// vanguard wears mail and a nasal helm, the warden a hooded hunting
+// tunic, the seiðr-worker a deep rune-robe, the völva a cat-skin shawl
+// and headband amulet, the smith a leather apron and beard, the
+// shadewalker a wolf-pelt hood over dark leather.
+interface HeroLook {
+  legs: string
+  boots: string
+  sleeves: string
+  torso: string
+  trim: string
+  belt: string
+  style: 'mail' | 'tunic' | 'robe'
+  head: 'nasal' | 'hood' | 'headband' | 'pelt' | 'topknot'
+  hood?: string
+  hair: string
+  beard?: string
+  cloak?: 'fur' | 'mantle' | 'shawl' | 'tattered'
+}
+
+const HERO_LOOKS: Record<string, HeroLook> = {
+  vanguard: {
+    legs: '#3a3f4c', boots: '#4e3424', sleeves: '#5a6474',
+    torso: '#6b7488', trim: '#8a92a0', belt: '#4e3424',
+    style: 'mail', head: 'nasal', hair: '#b98a4e', beard: '#b98a4e',
+    cloak: 'fur',
+  },
+  warden: {
+    legs: '#4a4436', boots: '#4e3424', sleeves: '#7a8a5c',
+    torso: '#5a6e42', trim: '#3c4a30', belt: '#3c3428',
+    style: 'tunic', head: 'hood', hood: '#4e5e3a', hair: '#6e4a2a',
+    cloak: 'mantle',
+  },
+  seidr: {
+    legs: '#2e2a40', boots: '#332e48', sleeves: '#4a4266',
+    torso: '#3c3456', trim: '#8a72c8', belt: '#2a2440',
+    style: 'robe', head: 'hood', hood: '#2e2a48', hair: '#9aa0ac', beard: '#9aa0ac',
+  },
+  volva: {
+    legs: '#4e3c2c', boots: '#4e3424', sleeves: '#a8783c',
+    torso: '#8a5c34', trim: '#c9a45c', belt: '#4e4034',
+    style: 'robe', head: 'headband', hair: '#d9d2c2',
+    cloak: 'shawl',
+  },
+  smith: {
+    legs: '#4a3a2c', boots: '#5c4630', sleeves: '#e8cba0',
+    torso: '#7a5636', trim: '#5c4630', belt: '#3e3226',
+    style: 'tunic', head: 'topknot', hair: '#7a4a2c', beard: '#7a4a2c',
+  },
+  shadewalker: {
+    legs: '#262e3c', boots: '#1e242e', sleeves: '#3e4a5e',
+    torso: '#333e4e', trim: '#8ab8ff', belt: '#1e242e',
+    style: 'tunic', head: 'pelt', hair: '#2a2620',
+    cloak: 'tattered',
+  },
 }
 
 function drawPlayer(
@@ -2142,53 +2312,264 @@ function drawPlayer(
   ctx.ellipse(x, y, 13, 6, 0, 0, Math.PI * 2)
   ctx.stroke()
 
-  // legs (animated)
-  ctx.fillStyle = '#2c3648'
+  const look = HERO_LOOKS[g.char.classId] ?? HERO_LOOKS.vanguard
+
+  // legs (animated) — wrapped cloth, tinted per class
+  ctx.fillStyle = look.legs
   ctx.beginPath()
   ctx.roundRect(-5.5 + legSwing, -9 + bob, 4.6, 10, 2)
   ctx.fill()
   ctx.beginPath()
   ctx.roundRect(1 - legSwing, -9 + bob, 4.6, 10, 2)
   ctx.fill()
-  // boots
-  ctx.fillStyle = '#4e3424'
+  // boots with a fur cuff
+  ctx.fillStyle = look.boots
   ctx.beginPath()
   ctx.roundRect(-6 + legSwing, -2 + bob, 5.4, 3.4, 1.4)
   ctx.fill()
   ctx.beginPath()
   ctx.roundRect(0.6 - legSwing, -2 + bob, 5.4, 3.4, 1.4)
   ctx.fill()
+  ctx.fillStyle = 'rgba(233,226,206,0.5)'
+  ctx.fillRect(-6 + legSwing, -2.6 + bob, 5.4, 1.2)
+  ctx.fillRect(0.6 - legSwing, -2.6 + bob, 5.4, 1.2)
+
+  // vanguard: painted round shield slung across the back
+  if (g.char.classId === 'vanguard') {
+    ctx.fillStyle = '#5a4632'
+    ctx.beginPath()
+    ctx.arc(-9, -17 + bob, 7, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#8a92a0'
+    ctx.lineWidth = 1.6
+    ctx.stroke()
+    // sun-wheel facing outward
+    ctx.fillStyle = '#c9d8f4'
+    ctx.beginPath()
+    ctx.arc(-9, -17 + bob, 2, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#c9d8f4'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(-9, -21.5 + bob)
+    ctx.lineTo(-9, -12.5 + bob)
+    ctx.moveTo(-13.5, -17 + bob)
+    ctx.lineTo(-4.5, -17 + bob)
+    ctx.stroke()
+  }
+  // warden: quiver with a few arrows behind the shoulder
+  if (g.char.classId === 'warden') {
+    ctx.fillStyle = '#5c4630'
+    ctx.beginPath()
+    ctx.roundRect(-15, -23 + bob, 4.5, 13, 2)
+    ctx.fill()
+    ctx.strokeStyle = '#8a6d3c'
+    ctx.lineWidth = 1.2
+    for (let i = 0; i < 3; i++) {
+      const ax = -14 + i * 1.6
+      ctx.beginPath()
+      ctx.moveTo(ax, -23 + bob)
+      ctx.lineTo(ax + 1, -29 + bob)
+      ctx.stroke()
+      ctx.fillStyle = '#d9d2c2'
+      ctx.beginPath()
+      ctx.arc(ax + 1, -29.6 + bob, 1.1, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
+  // class cloak, draped behind the torso (fur, shawl, mantle...)
+  if (look.cloak === 'fur') {
+    ctx.fillStyle = '#7d3c3c'
+    ctx.beginPath()
+    ctx.roundRect(-10, -27 + bob, 20, 16, 7)
+    ctx.fill()
+    // fur fringe along the collar
+    ctx.fillStyle = '#e8dcc0'
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath()
+      ctx.arc(-8 + i * 3.2, -27 + bob, 1.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else if (look.cloak === 'mantle') {
+    ctx.fillStyle = '#8a6d4a'
+    ctx.beginPath()
+    ctx.roundRect(-9, -26 + bob, 18, 8, 4)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(233,226,206,0.6)'
+    ctx.lineWidth = 1
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath()
+      ctx.moveTo(-7 + i * 3.6, -21 + bob)
+      ctx.lineTo(-6.4 + i * 3.6, -18.5 + bob)
+      ctx.stroke()
+    }
+  } else if (look.cloak === 'shawl') {
+    // völva's cat-skin shawl falling on both sides, striped
+    ctx.fillStyle = '#4e4034'
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.moveTo(side * 8, -24 + bob)
+      ctx.quadraticCurveTo(side * 12, -14 + bob, side * 10, -4 + bob)
+      ctx.lineTo(side * 4.5, -4 + bob)
+      ctx.quadraticCurveTo(side * 6.5, -14 + bob, side * 5.5, -22 + bob)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.strokeStyle = 'rgba(38,30,22,0.8)'
+    ctx.lineWidth = 1.1
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const sy = -20 + i * 4 + bob
+        ctx.beginPath()
+        ctx.moveTo(side * (7 + (1 - i) * 0.6), sy)
+        ctx.lineTo(side * (10.5 - i * 0.6), sy)
+        ctx.stroke()
+      }
+    }
+  } else if (look.cloak === 'tattered') {
+    ctx.fillStyle = 'rgba(38,46,60,0.92)'
+    ctx.beginPath()
+    ctx.moveTo(-9, -25 + bob)
+    ctx.lineTo(9, -25 + bob)
+    ctx.lineTo(9, -16 + bob)
+    ctx.lineTo(6, -10 + bob)
+    ctx.lineTo(3, -15 + bob)
+    ctx.lineTo(0, -9 + bob)
+    ctx.lineTo(-3, -15 + bob)
+    ctx.lineTo(-6, -10 + bob)
+    ctx.lineTo(-9, -16 + bob)
+    ctx.closePath()
+    ctx.fill()
+  }
 
   // back arm (behind torso)
-  ctx.fillStyle = '#33456e'
+  ctx.fillStyle = shadeHex(look.sleeves, -0.25)
   ctx.beginPath()
   ctx.roundRect(-9.5 + armSwing * 0.6, -22 + bob, 4, 12, 2)
   ctx.fill()
 
-  // torso: base + chest shading + belt
-  const body = armorDef ? '#3c507e' : '#4e6ec4'
-  ctx.fillStyle = body
-  ctx.beginPath()
-  ctx.roundRect(-7.5, -25 + bob + breathe * 0.4, 15, 17, 5)
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(12,18,30,0.55)'
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
-  ctx.stroke()
-  ctx.fillStyle = 'rgba(255,255,255,0.18)'
-  ctx.beginPath()
-  ctx.roundRect(-6, -24 + bob, 5.5, 14, 4)
-  ctx.fill()
-  if (armorDef) {
-    ctx.strokeStyle = RARITY_COLORS[armorDef.rarity]
-    ctx.lineWidth = 1.4
+  // torso: mail shirt, leather tunic, or flaring robe
+  const torsoColor = armorDef ? shadeHex(look.torso, -0.15) : look.torso
+  if (look.style === 'robe') {
+    ctx.fillStyle = torsoColor
+    ctx.beginPath()
+    ctx.moveTo(-6.5, -25 + bob)
+    ctx.lineTo(6.5, -25 + bob)
+    ctx.quadraticCurveTo(8.5, -13 + bob, 9.5, -2 + bob)
+    ctx.lineTo(-9.5, -2 + bob)
+    ctx.quadraticCurveTo(-8.5, -13 + bob, -6.5, -25 + bob)
+    ctx.closePath()
+    ctx.fill()
+    // hem band + woven trim down the chest with rune ticks
+    ctx.fillStyle = look.trim
+    ctx.beginPath()
+    ctx.moveTo(-9.5, -5.5 + bob)
+    ctx.lineTo(9.5, -5.5 + bob)
+    ctx.lineTo(9.1, -3 + bob)
+    ctx.lineTo(-9.1, -3 + bob)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = look.trim
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(0, -23 + bob)
+    ctx.lineTo(0, -7 + bob)
+    ctx.stroke()
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath()
+      ctx.moveTo(-1.8, -20 + i * 4 + bob)
+      ctx.lineTo(1.8, -19 + i * 4 + bob)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = 'rgba(12,18,30,0.55)'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(-6.5, -25 + bob)
+    ctx.lineTo(6.5, -25 + bob)
+    ctx.quadraticCurveTo(8.5, -13 + bob, 9.5, -2 + bob)
+    ctx.lineTo(-9.5, -2 + bob)
+    ctx.quadraticCurveTo(-8.5, -13 + bob, -6.5, -25 + bob)
+    ctx.closePath()
+    ctx.stroke()
+    if (armorDef) {
+      ctx.strokeStyle = RARITY_COLORS[armorDef.rarity]
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.moveTo(-6.5, -25 + bob)
+      ctx.lineTo(6.5, -25 + bob)
+      ctx.quadraticCurveTo(8.5, -13 + bob, 9.5, -2 + bob)
+      ctx.lineTo(-9.5, -2 + bob)
+      ctx.quadraticCurveTo(-8.5, -13 + bob, -6.5, -25 + bob)
+      ctx.closePath()
+      ctx.stroke()
+    }
+  } else {
+    ctx.fillStyle = torsoColor
+    ctx.beginPath()
+    ctx.roundRect(-7.5, -25 + bob + breathe * 0.4, 15, 17, 5)
+    ctx.fill()
+    if (look.style === 'mail') {
+      // mail shimmer: faint horizontal rings
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)'
+      ctx.lineWidth = 0.8
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath()
+        ctx.moveTo(-6.5, -21 + i * 4 + bob)
+        ctx.lineTo(6.5, -21.5 + i * 4 + bob)
+        ctx.stroke()
+      }
+    } else {
+      // tunic: crossed lacing on the chest
+      ctx.strokeStyle = look.trim
+      ctx.lineWidth = 1.1
+      ctx.beginPath()
+      ctx.moveTo(-1.5, -24 + bob)
+      ctx.lineTo(1.5, -12 + bob)
+      ctx.moveTo(1.5, -24 + bob)
+      ctx.lineTo(-1.5, -12 + bob)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = 'rgba(12,18,30,0.55)'
+    ctx.lineWidth = 1.2
     ctx.beginPath()
     ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
     ctx.stroke()
+    if (armorDef) {
+      ctx.strokeStyle = RARITY_COLORS[armorDef.rarity]
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.roundRect(-7.5, -25 + bob, 15, 17, 5)
+      ctx.stroke()
+    }
   }
-  // belt
-  ctx.fillStyle = '#6e4a2a'
+  // smith: heavy leather apron over the tunic
+  if (g.char.classId === 'smith') {
+    ctx.fillStyle = '#3e3226'
+    ctx.beginPath()
+    ctx.moveTo(-5.5, -22 + bob)
+    ctx.lineTo(5.5, -22 + bob)
+    ctx.lineTo(6.5, -8 + bob)
+    ctx.lineTo(-6.5, -8 + bob)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = '#5c4630'
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.moveTo(-5, -22 + bob)
+    ctx.lineTo(-3.5, -26.5 + bob)
+    ctx.moveTo(5, -22 + bob)
+    ctx.lineTo(3.5, -26.5 + bob)
+    ctx.stroke()
+    ctx.fillStyle = '#8a8f98'
+    ctx.fillRect(-1.6, -20.5 + bob, 3.2, 2.4)
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'
+  ctx.beginPath()
+  ctx.roundRect(-6, -24 + bob, 5.5, 14, 4)
+  ctx.fill()
+  // belt with a gold buckle
+  ctx.fillStyle = look.belt
   ctx.beginPath()
   ctx.roundRect(-7.5, -12 + bob, 15, 3.4, 1.5)
   ctx.fill()
@@ -2206,21 +2587,39 @@ function drawPlayer(
   }
 
   // front arm (swings, reaches for the weapon)
-  ctx.fillStyle = '#5d78b8'
+  ctx.fillStyle = look.sleeves
   ctx.beginPath()
   ctx.roundRect(4.5 - armSwing * 0.6, -22 + bob, 4.2, 12, 2)
   ctx.fill()
 
-  // cape for Tier 1+ (behind head)
+  // Tier 1: a gold brooch clasping the class cloak — classes without a
+  // cloak keep the classic cape so progression still reads
   if (tier >= 1) {
-    ctx.fillStyle = 'rgba(140,62,92,0.85)'
-    ctx.beginPath()
-    ctx.roundRect(-8, -24 + bob - legSwing * 0.3, 16, 12, 4)
-    ctx.fill()
+    if (look.cloak) {
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(6.5, -25 + bob, 1.9, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(120,80,20,0.8)'
+      ctx.lineWidth = 0.8
+      ctx.stroke()
+    } else {
+      ctx.fillStyle = 'rgba(140,62,92,0.85)'
+      ctx.beginPath()
+      ctx.roundRect(-8, -24 + bob - legSwing * 0.3, 16, 12, 4)
+      ctx.fill()
+    }
   }
 
-  // head: skin, shading, hair, face
+  // head: skin, shading, per-class headwear, face
   const hy = -31 + bob
+  // the völva's long hair falls behind the head
+  if (look.head === 'headband') {
+    ctx.fillStyle = look.hair
+    ctx.beginPath()
+    ctx.roundRect(-8, hy - 4, 16, 14, 6)
+    ctx.fill()
+  }
   ctx.fillStyle = '#e8cba0'
   ctx.beginPath()
   ctx.arc(0, hy, 6.4, 0, Math.PI * 2)
@@ -2234,19 +2633,163 @@ function drawPlayer(
   ctx.beginPath()
   ctx.arc(1.6, hy + 1.4, 4.6, 0, Math.PI * 2)
   ctx.fill()
-  // hair: swept top + fringe
-  ctx.fillStyle = '#3a2a1c'
-  ctx.beginPath()
-  ctx.arc(0, hy - 1.6, 6.4, Math.PI * 1.02, Math.PI * 1.98)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.roundRect(-6.4, hy - 3.4, 5.4, 3.2, 1.6)
-  ctx.fill()
+
+  switch (look.head) {
+    case 'nasal': {
+      // hair fringe peeking out under the helm
+      ctx.fillStyle = look.hair
+      ctx.beginPath()
+      ctx.roundRect(-6.4, hy - 3.4, 12.8, 2.6, 1.2)
+      ctx.fill()
+      // saga-era nasal helm: dome, brow rim, nose guard, rivets
+      ctx.fillStyle = '#7a828e'
+      ctx.beginPath()
+      ctx.arc(0, hy - 1.4, 6.8, Math.PI * 1.02, Math.PI * 1.98)
+      ctx.fill()
+      ctx.fillRect(-6.8, hy - 1.8, 13.6, 2)
+      ctx.fillRect(0.4, hy - 1.8, 2, 5.6)
+      ctx.fillStyle = '#4e545e'
+      ctx.beginPath()
+      ctx.arc(-4.6, hy - 4.6, 0.8, 0, Math.PI * 2)
+      ctx.arc(4.6, hy - 4.6, 0.8, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'hood': {
+      // deep hood; the face inside falls into shadow
+      ctx.fillStyle = look.hood ?? look.torso
+      ctx.beginPath()
+      ctx.moveTo(-9, hy + 6)
+      ctx.quadraticCurveTo(-10.5, hy - 9, 0, hy - 9.5)
+      ctx.quadraticCurveTo(10.5, hy - 9, 9, hy + 6)
+      ctx.quadraticCurveTo(5, hy + 8.5, 0, hy + 8)
+      ctx.quadraticCurveTo(-5, hy + 8.5, -9, hy + 6)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#d6b48c'
+      ctx.beginPath()
+      ctx.ellipse(0.6, hy + 1.4, 4.8, 5, 0, 0, Math.PI * 2)
+      ctx.fill()
+      // hood rim highlight
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(-8, hy + 4)
+      ctx.quadraticCurveTo(-9, hy - 7.5, 0, hy - 8)
+      ctx.stroke()
+      break
+    }
+    case 'headband': {
+      // swept-back hair + woven headband with a hanging amulet
+      ctx.fillStyle = look.hair
+      ctx.beginPath()
+      ctx.arc(0, hy - 1.4, 6.6, Math.PI * 1.0, Math.PI * 2.0)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.roundRect(-7.4, hy - 4, 5, 9, 2)
+      ctx.fill()
+      ctx.fillStyle = '#4e4034'
+      ctx.fillRect(-6.4, hy - 4.4, 12.8, 2)
+      ctx.strokeStyle = '#c9a45c'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(0, hy - 2.4)
+      ctx.lineTo(0, hy + 0.6)
+      ctx.stroke()
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(0, hy + 1.4, 1.3, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'pelt': {
+      // wolf-pelt hood: ears on top, fur tips along the rim
+      ctx.fillStyle = '#4e4452'
+      ctx.beginPath()
+      ctx.moveTo(-8.5, hy + 5)
+      ctx.quadraticCurveTo(-9.5, hy - 8, 0, hy - 9)
+      ctx.quadraticCurveTo(9.5, hy - 8, 8.5, hy + 5)
+      ctx.quadraticCurveTo(4, hy + 8, 0, hy + 7.5)
+      ctx.quadraticCurveTo(-4, hy + 8, -8.5, hy + 5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#5d5464'
+      ctx.beginPath()
+      ctx.moveTo(-6.5, hy - 6.5)
+      ctx.lineTo(-9, hy - 12.5)
+      ctx.lineTo(-3, hy - 8)
+      ctx.closePath()
+      ctx.moveTo(6.5, hy - 6.5)
+      ctx.lineTo(9, hy - 12.5)
+      ctx.lineTo(3, hy - 8)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(210,205,220,0.5)'
+      ctx.lineWidth = 1
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath()
+        ctx.moveTo(-7.5 + i * 5, hy + 4.5)
+        ctx.lineTo(-7 + i * 5, hy + 6.8)
+        ctx.stroke()
+      }
+      break
+    }
+    case 'topknot': {
+      // swept hair + topknot tied above
+      ctx.fillStyle = look.hair
+      ctx.beginPath()
+      ctx.arc(0, hy - 1.6, 6.4, Math.PI * 1.02, Math.PI * 1.98)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.roundRect(-6.4, hy - 3.4, 5.4, 3.2, 1.6)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(-1, hy - 9, 2.6, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(30,20,14,0.7)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(-3, hy - 7.6)
+      ctx.lineTo(1.4, hy - 7.9)
+      ctx.stroke()
+      break
+    }
+  }
+
   // eye
   ctx.fillStyle = '#1d2126'
   ctx.beginPath()
-  ctx.arc(2.6, hy + 0.2, 0.9, 0, Math.PI * 2)
+  ctx.arc(2.6, hy + 0.4, 0.9, 0, Math.PI * 2)
   ctx.fill()
+
+  // beards: braided chin beard, or a full beard across the jaw
+  if (look.beard) {
+    ctx.fillStyle = look.beard
+    if (look.head === 'nasal' || look.head === 'hood') {
+      ctx.beginPath()
+      ctx.moveTo(-1, hy + 4)
+      ctx.quadraticCurveTo(1, hy + 9.5, 4.5, hy + 8)
+      ctx.quadraticCurveTo(3, hy + 5.5, 4, hy + 3.5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(2.4, hy + 7.2, 0.9, 0, Math.PI * 2)
+      ctx.fill()
+    } else {
+      ctx.beginPath()
+      ctx.roundRect(-3.5, hy + 2.5, 10, 6.5, 3)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(30,20,14,0.5)'
+      ctx.lineWidth = 0.9
+      ctx.beginPath()
+      ctx.moveTo(0.5, hy + 3.5)
+      ctx.lineTo(0.5, hy + 8)
+      ctx.moveTo(3.5, hy + 3.5)
+      ctx.lineTo(3.5, hy + 7.5)
+      ctx.stroke()
+    }
+  }
 
   // headgear: dome + brim in the item's rarity color
   if (headDef) {
@@ -2331,8 +2874,38 @@ function drawHeroWeapon(
     ctx.lineTo(bowX + 15 - pull, bowY + 2)
     ctx.closePath()
     ctx.fill()
-  } else if (cls === 'seidr' || cls === 'volva') {
-    // staff with a glowing orb (class-colored)
+  } else if (cls === 'volva') {
+    // the völva's seiðr-staff: iron-black shaft crowned with brass knobs
+    const staffX = 9
+    ctx.strokeStyle = '#332e2a'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(staffX, 4)
+    ctx.lineTo(staffX, -26 + bob)
+    ctx.stroke()
+    ctx.fillStyle = '#c9a45c'
+    ctx.beginPath()
+    ctx.arc(staffX, -28 + bob, 3.4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#e8c877'
+    ctx.beginPath()
+    ctx.arc(staffX, -28 + bob, 1.6, 0, Math.PI * 2)
+    ctx.fill()
+    // small charm disks hung under the crown
+    ctx.lineWidth = 0.8
+    for (let i = -1; i <= 1; i++) {
+      const sway = Math.sin(g.t * 3 + i) * 0.8
+      ctx.beginPath()
+      ctx.moveTo(staffX + i * 2.2, -25 + bob)
+      ctx.lineTo(staffX + i * 2.2 + sway, -21 + bob)
+      ctx.stroke()
+      ctx.fillStyle = '#c9a45c'
+      ctx.beginPath()
+      ctx.arc(staffX + i * 2.2 + sway, -20.4 + bob, 1.1, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else if (cls === 'seidr') {
+    // carved gandr: rune marks down the shaft + glowing orb
     const staffX = 9
     ctx.strokeStyle = '#4a3a2c'
     ctx.lineWidth = 2.5
@@ -2340,9 +2913,16 @@ function drawHeroWeapon(
     ctx.moveTo(staffX, 4)
     ctx.lineTo(staffX, -26 + bob)
     ctx.stroke()
-    const orbColor = cls === 'seidr' ? '#b08cff' : '#ffe08a'
+    ctx.strokeStyle = 'rgba(176,140,255,0.8)'
+    ctx.lineWidth = 0.9
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath()
+      ctx.moveTo(staffX - 1.4, -8 + i * 6 + bob)
+      ctx.lineTo(staffX + 1.4, -7 + i * 6 + bob)
+      ctx.stroke()
+    }
     const glow = g.attackCd > 0 ? 1.6 : 1
-    ctx.fillStyle = orbColor
+    ctx.fillStyle = '#b08cff'
     ctx.beginPath()
     ctx.arc(staffX, -29 + bob, 3.2 * glow, 0, Math.PI * 2)
     ctx.fill()
@@ -2357,20 +2937,27 @@ function drawHeroWeapon(
     ctx.fillStyle = tint ?? '#6b7883'
     ctx.fillRect(11, -30 + bob, 11, 8)
   } else if (cls === 'shadewalker') {
-    // twin daggers
-    ctx.fillStyle = tint ?? '#cfd8e2'
-    ctx.beginPath()
-    ctx.moveTo(9, -14 + bob)
-    ctx.lineTo(17, -22 + bob - swing * 4)
-    ctx.lineTo(11, -10 + bob)
-    ctx.closePath()
-    ctx.fill()
-    ctx.beginPath()
-    ctx.moveTo(-9, -12 + bob)
-    ctx.lineTo(-16, -20 + bob - swing * 4)
-    ctx.lineTo(-11, -8 + bob)
-    ctx.closePath()
-    ctx.fill()
+    // seax: single-edged broken-back knives
+    const seax = (mx: number, my: number, dir: number) => {
+      ctx.fillStyle = '#4e3424'
+      ctx.fillRect(mx - 1.2, my + 2, 2.4, 4)
+      ctx.fillStyle = tint ?? '#cfd8e2'
+      ctx.beginPath()
+      ctx.moveTo(mx, my + 3)
+      ctx.lineTo(mx + dir * 9, my - 7 - swing * 4)
+      ctx.lineTo(mx + dir * 6.5, my - 5.5 - swing * 4)
+      ctx.lineTo(mx - dir * 1.5, my + 2)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'
+      ctx.lineWidth = 0.8
+      ctx.beginPath()
+      ctx.moveTo(mx + dir * 1.5, my + 1)
+      ctx.lineTo(mx + dir * 8, my - 6 - swing * 4)
+      ctx.stroke()
+    }
+    seax(9, -16 + bob, 1)
+    seax(-9, -14 + bob, -1)
   } else {
     // vanguard + default: sword and guard
     ctx.fillStyle = tint ?? '#cfd8e2'
