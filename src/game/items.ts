@@ -226,6 +226,23 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   'catacomb-guardian': [['troll-hide', 0.5], ['draugr-relic', 0.4], ['gem-diamond', 0.03]],
   'frost-revenant': [['relic-ice', 0.5], ['wisp-core', 0.3], ['gem-sapphire', 0.08]],
   'rime-jarl': [['jarl-signet', 0.7], ['relic-ice', 0.6], ['gem-diamond', 0.06]],
+  // WORLD BOSSES — big risk, big rewards
+  garmr: [
+    ['elder-fang', 1], ['wolf-fang', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
+    ['night-fang', 0.35], ['dragons-bane', 0.18], ['titans-verdict', 0.08],
+  ],
+  grendr: [
+    ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
+    ['carapace-cuirass', 0.4], ['dragonscale-mail', 0.18], ['aegis-of-jormun', 0.08],
+  ],
+  'draugr-jarl': [
+    ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
+    ['spiritsong-circlet', 0.3], ['allseer-helm', 0.15], ['vigrid-crown', 0.08],
+  ],
+  hrym: [
+    ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
+    ['draupnir-ring', 0.12], ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.08],
+  ],
   'jotun-king': [
     ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
     ['gem-starsilver', 0.3], ['gem-diamond', 0.3],

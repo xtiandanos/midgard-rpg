@@ -1026,7 +1026,8 @@ function drawMonster(
   const legA = Math.sin(walkT) * 0.5 // walking swing
   const bob = Math.sin(time * 4 + m.id) * 1.5
   const mvp = t.mvp
-  const scale = (mvp ? 1.55 : 1) * (m.radius / 0.55)
+  const boss = !!t.boss
+  const scale = (boss ? 1.35 : mvp ? 1.55 : 1) * (m.radius / 0.55)
 
   const flash = time - m.hitAt < 0.15
   const body = flash ? '#ffffff' : t.color
@@ -1039,7 +1040,22 @@ function drawMonster(
   ctx.ellipse(x, y, 15 * scale, 6 * scale, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  if (mvp) {
+  // world boss: pulsing blood-red aura ring
+  if (boss) {
+    paintAura(ctx, x, y - 10 * scale, 34 * scale, '#ff5c5c', 0.22 + Math.sin(time * 3) * 0.08)
+    ctx.strokeStyle = `rgba(255,92,92,${0.5 + Math.sin(time * 3) * 0.25})`
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.ellipse(x, y, 22 * scale, 9 * scale, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+
+  if (boss) {
+    ctx.font = 'bold 15px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ff7a6b'
+    ctx.fillText('☠ ' + t.name, x, y - (t.shape === 'giant' ? 92 : 62) * scale)
+  } else if (mvp) {
     ctx.font = 'bold 14px system-ui'
     ctx.textAlign = 'center'
     ctx.fillStyle = '#ffd76b'
@@ -2027,17 +2043,28 @@ function drawMonster(
 
   // hp bar + name
   const frac = Math.max(0, m.hp / m.maxHp)
-  const barW = mvp ? 46 : 32
-  const barY = y - (t.shape === 'giant' ? 74 : 52) * scale
+  const barW = boss ? 72 : mvp ? 46 : 32
+  const barTop = boss
+    ? t.shape === 'giant'
+      ? 84
+      : t.shape === 'troll'
+        ? 56
+        : t.shape === 'wraith'
+          ? 50
+          : 44
+    : t.shape === 'giant'
+      ? 74
+      : 52
+  const barY = y - barTop * scale
   ctx.fillStyle = 'rgba(8,12,20,0.75)'
   ctx.beginPath()
-  ctx.roundRect(x - barW / 2, barY, barW, 4.5, 2)
+  ctx.roundRect(x - barW / 2, barY, barW, boss ? 6 : 4.5, 2)
   ctx.fill()
-  ctx.fillStyle = mvp ? '#c07adf' : frac > 0.5 ? '#8fdc6a' : '#ff7a6b'
+  ctx.fillStyle = boss ? '#ff5c5c' : mvp ? '#c07adf' : frac > 0.5 ? '#8fdc6a' : '#ff7a6b'
   ctx.beginPath()
-  ctx.roundRect(x - barW / 2, barY, barW * frac, 4.5, 2)
+  ctx.roundRect(x - barW / 2, barY, barW * frac, boss ? 6 : 4.5, 2)
   ctx.fill()
-  ctx.font = mvp ? 'bold 11px system-ui' : '9px system-ui'
+  ctx.font = boss ? 'bold 11px system-ui' : mvp ? 'bold 11px system-ui' : '9px system-ui'
   ctx.textAlign = 'center'
   ctx.fillStyle = m.aggro ? '#ff9e94' : '#c9d8f4'
   ctx.fillText(`${t.name} Lv${m.lv}`, x, barY - 4)

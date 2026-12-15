@@ -45,9 +45,9 @@ const canvasStub = {
 // ---- imports (after stubs)
 import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
 import { EQUIPMENT, socketCount } from '../src/game/items'
-import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
+import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
 import { getMap } from '../src/game/maps'
-import { spawnMonstersForMap, ZONES } from '../src/game/monsters'
+import { spawnMonstersForMap, bossAnchor, MONSTER_TYPES, ZONES } from '../src/game/monsters'
 import { getSkillsFor } from '../src/game/skills'
 import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
@@ -246,6 +246,45 @@ test('buy/sell/equip loop mutates the canonical character', () => {
   assert.equal(c.equipment.weapon, undefined)
   assert.ok(refineEquip(c, inst.instId).ok || c.silver > 0) // may fail by chance — either way state is sane
   assert.ok(sellEquip(c, inst.instId))
+})
+
+test('world boss: random spawn window, brutal stats, long respawn', () => {
+  const c = createCharacter('T', 'vanguard')
+  const g = createGame(c)
+  loadMap(g, 'meadow', { x: 20.5, y: 34 })
+  advance(g, 0.05) // scheduler state is created lazily on the first tick
+  const wb = g.worldBoss['meadow']!
+  assert.ok(wb.nextAt > g.t, 'initial spawn is delayed — bosses are rare')
+
+  // pull the trigger: force the spawn window open
+  wb.nextAt = g.t
+  advance(g, 0.05)
+  const boss = g.monsters.find((m) => MONSTER_TYPES[m.kind]?.boss)!
+  assert.equal(boss.kind, 'garmr')
+  const anchor = bossAnchor('meadow')!
+  assert.ok(Math.hypot(boss.x - anchor.wx, boss.y - anchor.wy) <= anchor.wr + 1, 'spawns inside its roam area')
+
+  // brutal: several times tankier and harder-hitting than anything else around
+  const regular = g.monsters.filter((m) => !MONSTER_TYPES[m.kind].boss && !m.dead)
+  assert.ok(boss.maxHp > Math.max(...regular.map((m) => m.maxHp)) * 1.5, 'boss HP dwarfs regular mobs')
+  assert.ok(boss.atk > Math.max(...regular.map((m) => m.atk)), 'boss hits harder')
+
+  // slay it: rewards flow, corpse vanishes, respawn pushed far out
+  const silver0 = c.silver
+  killMonster(g, boss)
+  assert.ok(c.silver > silver0, 'boss pays out silver')
+  assert.ok((c.bestiary.garmr?.kills ?? 0) === 1)
+  advance(g, 0.05)
+  assert.ok(!g.monsters.some((m) => MONSTER_TYPES[m.kind]?.boss), 'boss corpse removed')
+  assert.ok(g.worldBoss['meadow'].nextAt >= g.t + 400, 'long cooldown after a kill')
+
+  // despawn path: a live boss withdraws when nobody fights it
+  g.worldBoss['meadow'].nextAt = g.t
+  advance(g, 0.05)
+  assert.ok(g.monsters.some((m) => MONSTER_TYPES[m.kind]?.boss), 'boss can appear again on schedule')
+  g.worldBoss['meadow'].despawnAt = g.t
+  advance(g, 0.05)
+  assert.ok(!g.monsters.some((m) => MONSTER_TYPES[m.kind]?.boss), 'ignored boss departs')
 })
 
 test('gem sockets: one gem per item, slot-typed, removable and transferable', () => {

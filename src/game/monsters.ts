@@ -21,6 +21,7 @@ export interface MonsterType {
   radius: number
   personality: Personality // assist = pack AI: kin aggro when one is hit
   mvp?: boolean // mini-boss: 5x HP, 2x rewards, crown render
+  boss?: boolean // world boss: random spawn windows, brutal stats, huge rewards
   desc: string
 }
 
@@ -138,6 +139,30 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', mvp: true,
     desc: 'MVP: king of Jötunhold. His crown shards buy kingdoms.',
   },
+  garmr: {
+    id: 'garmr', name: 'Garmr, Hound of Hel', element: 'shadow', shape: 'wolf', color: '#4a2c3e',
+    hpBase: 130, dmgBase: 14, speed: 2.4, aggressive: true, radius: 1.5,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the blood-stained hound that breaks chains at Ragnarök.',
+  },
+  grendr: {
+    id: 'grendr', name: 'Grendr of the Mire', element: 'shadow', shape: 'troll', color: '#3e4a3a',
+    hpBase: 160, dmgBase: 16, speed: 1.4, aggressive: true, radius: 1.6,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the mire itself, risen and hungry.',
+  },
+  'draugr-jarl': {
+    id: 'draugr-jarl', name: 'Draugr-Jarl of Helheim', element: 'shadow', shape: 'wraith', color: '#2c3648',
+    hpBase: 150, dmgBase: 18, speed: 1.9, aggressive: true, radius: 1.3,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the first dead king. His court never ended.',
+  },
+  hrym: {
+    id: 'hrym', name: 'Hrym, Frost-Thane', element: 'ice', shape: 'giant', color: '#3e5e80',
+    hpBase: 210, dmgBase: 22, speed: 1.2, aggressive: true, radius: 1.6,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the jotun who will steer the ship of nails at Ragnarök.',
+  },
   'fenrir-elder': {
     id: 'fenrir-elder', name: 'Fenrir Elder', element: 'neutral', shape: 'wolf', color: '#3c4c66',
     hpBase: 150, dmgBase: 9, speed: 2.0, aggressive: true, radius: 0.95,
@@ -252,14 +277,47 @@ export const ZONES: Record<string, SpawnZone[]> = {
 export function monsterStats(kind: string, lv: number) {
   const t = MONSTER_TYPES[kind]
   const mvp = t.mvp ? 5 : 1
+  const boss = t.boss ? 8 : 1 // world bosses: brutal HP, hurt hard
+  const reward = t.boss ? 10 : t.mvp ? 2 : 1 // ...and pay like it
   return {
-    maxHp: Math.round(t.hpBase * Math.pow(lv, 1.3) * mvp),
-    atk: Math.round((t.dmgBase + lv * 1.4) * (t.mvp ? 1.3 : 1)),
-    def: Math.round(lv * 0.7),
-    exp: Math.round(7 * Math.pow(lv, 1.15) * (t.mvp ? 2 : 1)),
-    jobExp: Math.round(4 * Math.pow(lv, 1.15) * (t.mvp ? 2 : 1)),
-    silver: Math.round((2 + lv * 2) * (t.mvp ? 2 : 1)),
+    maxHp: Math.round(t.hpBase * Math.pow(lv, 1.3) * mvp * boss),
+    atk: Math.round((t.dmgBase + lv * 1.4) * (t.mvp ? 1.3 : 1) * (t.boss ? 1.5 : 1)),
+    def: Math.round(lv * 0.7 * (t.boss ? 1.5 : 1)),
+    exp: Math.round(7 * Math.pow(lv, 1.15) * reward),
+    jobExp: Math.round(4 * Math.pow(lv, 1.15) * reward),
+    silver: Math.round((2 + lv * 2) * reward),
   }
+}
+
+// ---------------------------------------------------------------- world bosses
+
+// each map hosts one world boss that spawns at random times inside its
+// roam area, stays a while, and — if slain — takes a long time to return
+export interface BossRoam {
+  kind: string
+  lv: number
+  cx: number
+  cy: number
+  r: number
+}
+
+const BOSS_ROAMS_RAW: Record<string, BossRoam> = {
+  meadow: { kind: 'garmr', lv: 15, cx: 30, cy: 14, r: 5 },
+  grove: { kind: 'grendr', lv: 26, cx: 15, cy: 15, r: 5 },
+  catacombs: { kind: 'draugr-jarl', lv: 32, cx: 18, cy: 18, r: 5 },
+  jotunhold: { kind: 'hrym', lv: 42, cx: 20, cy: 22, r: 5 },
+}
+
+// world coordinates (same 3x scaling as spawn zones)
+export function bossAnchor(mapId: string): (BossRoam & { wx: number; wy: number; wr: number }) | null {
+  const b = BOSS_ROAMS_RAW[mapId]
+  if (!b) return null
+  return { ...b, wx: b.cx * SCALE + 1, wy: b.cy * SCALE + 1, wr: b.r * SCALE * 1.5 }
+}
+
+// every map that hosts a world boss
+export function bossMapIds(): string[] {
+  return Object.keys(BOSS_ROAMS_RAW)
 }
 
 function rnd(i: number): number {
