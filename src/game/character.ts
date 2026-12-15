@@ -2,7 +2,7 @@
 // derived combat stats, death/respawn, local save/load. No React.
 
 import { CLASSES } from './classes'
-import { EQUIPMENT, ITEMS, statKeyOf, socketCount, socketedItems, type EquipInst, type EquipSlot, type EquipBonus } from './items'
+import { EQUIPMENT, ITEMS, statKeyOf, gemFits, socketCount, socketedItems, type EquipInst, type EquipSlot, type EquipBonus } from './items'
 import type { BuffStat } from './skills'
 import { JOBS, type JobDef } from './jobs'
 import { emptyQuests } from './quests'
@@ -451,8 +451,9 @@ export function refineEquip(hero: Character, instId: string): { ok: boolean; plu
   return { ok: false, plus: inst.plus, msg: `Failed — dropped to +${inst.plus}` }
 }
 
-// socket a rune or gem into an equipment instance (equipped or in the bag);
-// the stone is consumed — there is no unsocketing
+// socket a rune or gem into an equipment instance (equipped or in the bag).
+// One gem per equipment; gems are slot-typed and can be removed again at
+// the forge (unsocketGem) to be transferred elsewhere.
 export function socketGem(hero: Character, instId: string, gemItemId: string): { ok: boolean; msg: string } {
   const inst =
     hero.equipBag.find((e) => e.instId === instId) ??
@@ -460,11 +461,10 @@ export function socketGem(hero: Character, instId: string, gemItemId: string): {
   if (!inst) return { ok: false, msg: 'Not found' }
   const def = EQUIPMENT[inst.defId]
   if (!def) return { ok: false, msg: 'Not found' }
-  const used = socketedItems(inst).length
-  const cap = socketCount(def)
-  if (used >= cap) return { ok: false, msg: `All ${cap} sockets full` }
+  if (socketedItems(inst).length >= socketCount(def)) return { ok: false, msg: 'Socket already filled' }
   const gem = ITEMS[gemItemId]
   if (!gem?.bonus) return { ok: false, msg: 'Not a socketable stone' }
+  if (!gemFits(gem, def.slot)) return { ok: false, msg: `${gem.name} does not fit ${def.slot} — it fits ${gem.fits?.join('/')}` }
   if ((hero.inventory[gemItemId] ?? 0) < 1) return { ok: false, msg: 'You do not have that stone' }
   hero.inventory[gemItemId]--
   if (hero.inventory[gemItemId] <= 0) delete hero.inventory[gemItemId]
@@ -474,7 +474,27 @@ export function socketGem(hero: Character, instId: string, gemItemId: string): {
     delete inst.rune
   }
   inst.gems.push(gemItemId)
-  return { ok: true, msg: `${gem.name} socketed (${used + 1}/${cap})` }
+  return { ok: true, msg: `${gem.name} socketed` }
+}
+
+// remove a socketed gem/rune from an instance — it goes back to the bag,
+// free to be socketed into other equipment
+export function unsocketGem(hero: Character, instId: string, gemIndex = 0): { ok: boolean; msg: string } {
+  const inst =
+    hero.equipBag.find((e) => e.instId === instId) ??
+    Object.values(hero.equipment).find((e) => e?.instId === instId)
+  if (!inst) return { ok: false, msg: 'Not found' }
+  // migrate the legacy single-rune field into gems as we go
+  if (!inst.gems) {
+    inst.gems = inst.rune ? [inst.rune] : []
+    delete inst.rune
+  }
+  if (gemIndex < 0 || gemIndex >= inst.gems.length) return { ok: false, msg: 'Empty socket' }
+  const [gemId] = inst.gems.splice(gemIndex, 1)
+  if (inst.gems.length === 0) delete inst.gems
+  const gem = ITEMS[gemId]
+  hero.inventory[gemId] = (hero.inventory[gemId] ?? 0) + 1
+  return { ok: true, msg: `${gem?.name ?? gemId} removed — back in your bag` }
 }
 
 export function buyItem(hero: Character, itemId: string, price: number, count = 1): boolean {
@@ -516,6 +536,10 @@ export function sellEquip(hero: Character, instId: string): boolean {
   if (i < 0) return false
   const inst = hero.equipBag[i]
   const def = EQUIPMENT[inst.defId]
+  // socketed gems go back to the bag instead of vanishing with the item
+  for (const gemId of socketedItems(inst)) {
+    hero.inventory[gemId] = (hero.inventory[gemId] ?? 0) + 1
+  }
   hero.equipBag.splice(i, 1)
   hero.silver += Math.round((def?.value ?? 20) * 0.5 * (1 + inst.plus * 0.25))
   return true

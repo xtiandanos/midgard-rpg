@@ -5,6 +5,7 @@ import {
   ITEMS,
   RARITY_COLORS,
   SHOP_STOCK,
+  gemFits,
   socketCount,
   socketedItems,
   type EquipInst,
@@ -18,6 +19,7 @@ import {
   refineChance,
   refineEquip,
   socketGem,
+  unsocketGem,
   type Character,
 } from '../game/character'
 
@@ -274,6 +276,11 @@ export function SmithPanel({
     setMsg(r.msg)
     onUpdate({ ...hero })
   }
+  const doUnsocket = (instId: string, gemIndex: number) => {
+    const r = unsocketGem(hero, instId, gemIndex)
+    setMsg(r.msg)
+    onUpdate({ ...hero })
+  }
 
   return (
     <div className="mc-sheet">
@@ -292,6 +299,7 @@ export function SmithPanel({
           const socketed = socketedItems(inst)
           const cap = socketCount(def)
           const full = socketed.length >= cap
+          const fitting = stones.filter((s) => gemFits(ITEMS[s], def.slot))
           return (
             <div className="mc-shop-row forge" key={inst.instId}>
               <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
@@ -304,22 +312,35 @@ export function SmithPanel({
                 </strong>
                 <small>
                   Refine +{inst.plus + 1}: {refineCost(inst)}g ({Math.round(refineChance(inst) * 100)}% —
-                  fail drops a level) · Sockets {socketed.length}/{cap}
+                  fail drops a level) · {cap === 0 ? 'No gem socket (rare+ gear)' : socketed.length > 0 ? 'Socket filled — Remove to swap' : 'Socket: empty'}
                 </small>
                 <div className="mc-runes">
-                  {cap === 0 ? (
-                    <em className="mc-rune-socketed">No gem sockets (rare+ gear only)</em>
-                  ) : socketed.length > 0 && (
-                    <em className="mc-rune-socketed">
-                      {socketed.map((id) => ITEMS[id]?.name ?? id).join(', ')}
-                    </em>
-                  )}
-                  {!full &&
-                    stones.map((s) => (
-                      <button key={s} className="mc-btn mc-rune-btn" onClick={() => doSocket(inst.instId, s)}>
+                  {socketed.map((id, gi) => (
+                    <span key={id + gi} className="mc-rune-socketed">
+                      {ITEMS[id]?.icon} {ITEMS[id]?.name ?? id}{' '}
+                      <button
+                        className="mc-btn mc-rune-btn"
+                        title="Remove the gem — it goes back to your bag"
+                        onClick={() => doUnsocket(inst.instId, gi)}
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                  {!full && fitting.length > 0 &&
+                    fitting.map((s) => (
+                      <button
+                        key={s}
+                        className="mc-btn mc-rune-btn"
+                        title={`${ITEMS[s].desc}${ITEMS[s].fits ? ` — fits: ${ITEMS[s].fits.join('/')}` : ''}`}
+                        onClick={() => doSocket(inst.instId, s)}
+                      >
                         Socket {ITEMS[s].icon} ({hero.inventory[s]})
                       </button>
                     ))}
+                  {!full && fitting.length === 0 && (
+                    <em className="mc-rune-socketed">No fitting gems in your bag for {def.slot}s</em>
+                  )}
                 </div>
               </div>
               <button

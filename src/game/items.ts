@@ -41,6 +41,8 @@ export interface ItemDef {
   desc: string
   // socketable rune/gem: flat bonuses when socketed into gear
   bonus?: EquipBonus
+  // gem only: which equipment slots accept it — omitted fits anywhere
+  fits?: EquipSlot[]
   // consumable: one-time buff when used
   buff?: { stat: BuffStat; pct: number; dur: number }
   heal?: number // fraction of maxHp restored
@@ -70,15 +72,15 @@ export const ITEMS: Record<string, ItemDef> = {
   'rune-wrath': { id: 'rune-wrath', name: 'Rune of Wrath', icon: 'ᚦ', kind: 'rune', value: 60, desc: 'Socket: +6 ATK', bonus: { atk: 6 } },
   'rune-ward': { id: 'rune-ward', name: 'Rune of Ward', icon: 'ᛉ', kind: 'rune', value: 55, desc: 'Socket: +5 DEF, +15 HP', bonus: { def: 5, hp: 15 } },
   'rune-luck': { id: 'rune-luck', name: 'Rune of Luck', icon: 'ᛚ', kind: 'rune', value: 65, desc: 'Socket: +3 LUK', bonus: { luk: 3 } },
-  // gems — the pricey cut stones for high-tier sockets
-  'gem-ruby': { id: 'gem-ruby', name: 'Blood Ruby', icon: '♦️', kind: 'gem', value: 180, desc: 'Socket: +10 ATK', bonus: { atk: 10 } },
-  'gem-sapphire': { id: 'gem-sapphire', name: 'Seidr Sapphire', icon: '🔹', kind: 'gem', value: 190, desc: 'Socket: +12 MATK', bonus: { matk: 12 } },
-  'gem-emerald': { id: 'gem-emerald', name: 'Jötun Emerald', icon: '💚', kind: 'gem', value: 200, desc: 'Socket: +8 DEF, +60 HP', bonus: { def: 8, hp: 60 } },
-  'gem-topaz': { id: 'gem-topaz', name: 'Dawn Topaz', icon: '🔶', kind: 'gem', value: 210, desc: 'Socket: +5 DEX, +4% ASPD', bonus: { dex: 5, aspdPct: 4 } },
-  'gem-amethyst': { id: 'gem-amethyst', name: 'Night Amethyst', icon: '🟣', kind: 'gem', value: 220, desc: 'Socket: +5 INT, +40 SP', bonus: { int: 5, sp: 40 } },
-  'gem-garnet': { id: 'gem-garnet', name: 'Heart Garnet', icon: '❤️‍🔥', kind: 'gem', value: 350, desc: 'Socket: +2.5 HP and +1.5 SP regen', bonus: { regenHp: 2.5, regenSp: 1.5 } },
-  'gem-diamond': { id: 'gem-diamond', name: 'Norn Diamond', icon: '💎', kind: 'gem', value: 700, desc: 'Socket: +3 to every stat', bonus: { str: 3, agi: 3, vit: 3, int: 3, dex: 3, luk: 3 } },
-  'gem-starsilver': { id: 'gem-starsilver', name: 'Starsilver Opal', icon: '🌠', kind: 'gem', value: 900, desc: 'Socket: +14 ATK, +14 MATK, +4 LUK', bonus: { atk: 14, matk: 14, luk: 4 } },
+  // gems — each cut for one kind of equipment; removed freely at the forge
+  'gem-ruby': { id: 'gem-ruby', name: 'Blood Ruby', icon: '♦️', kind: 'gem', value: 180, fits: ['weapon'], desc: 'Weapon gem: +10 ATK', bonus: { atk: 10 } },
+  'gem-sapphire': { id: 'gem-sapphire', name: 'Seidr Sapphire', icon: '🔹', kind: 'gem', value: 190, fits: ['weapon'], desc: 'Weapon gem: +12 MATK', bonus: { matk: 12 } },
+  'gem-emerald': { id: 'gem-emerald', name: 'Jötun Emerald', icon: '💚', kind: 'gem', value: 200, fits: ['armor'], desc: 'Armor gem: +8 DEF, +60 HP', bonus: { def: 8, hp: 60 } },
+  'gem-topaz': { id: 'gem-topaz', name: 'Dawn Topaz', icon: '🔶', kind: 'gem', value: 210, fits: ['headgear'], desc: 'Headgear gem: +5 DEX, +4% ASPD', bonus: { dex: 5, aspdPct: 4 } },
+  'gem-amethyst': { id: 'gem-amethyst', name: 'Night Amethyst', icon: '🟣', kind: 'gem', value: 220, fits: ['headgear'], desc: 'Headgear gem: +5 INT, +40 SP', bonus: { int: 5, sp: 40 } },
+  'gem-garnet': { id: 'gem-garnet', name: 'Heart Garnet', icon: '❤️‍🔥', kind: 'gem', value: 350, fits: ['armor'], desc: 'Armor gem: +2.5 HP and +1.5 SP regen', bonus: { regenHp: 2.5, regenSp: 1.5 } },
+  'gem-diamond': { id: 'gem-diamond', name: 'Norn Diamond', icon: '💎', kind: 'gem', value: 700, fits: ['accessory'], desc: 'Accessory gem: +3 to every stat', bonus: { str: 3, agi: 3, vit: 3, int: 3, dex: 3, luk: 3 } },
+  'gem-starsilver': { id: 'gem-starsilver', name: 'Starsilver Opal', icon: '🌠', kind: 'gem', value: 900, fits: ['weapon'], desc: 'Weapon gem: +14 ATK, +14 MATK, +4 LUK', bonus: { atk: 14, matk: 14, luk: 4 } },
   // consumables
   potion: { id: 'potion', name: 'Healing Potion', icon: '🧪', kind: 'consumable', value: 30, desc: 'Restores 45% max HP.', heal: 0.45 },
   'sp-potion': { id: 'sp-potion', name: 'SP Potion', icon: '💧', kind: 'consumable', value: 30, desc: 'Restores 50% max SP.', healSp: 0.5 },
@@ -105,11 +107,16 @@ export interface EquipDef {
   sockets?: number // gem sockets; defaults by rarity via socketCount()
 }
 
-// gem sockets per item: explicit count wins, else rarity decides —
-// rare 1, epic 2, legendary 3, mythic 4, common/fine none
+// gem sockets per item: one gem per equipment — rare and above have a
+// socket, common/fine do not. `sockets` overrides for special items.
 export function socketCount(def: EquipDef): number {
   if (def.sockets !== undefined) return def.sockets
-  return def.rarity === 'mythic' ? 4 : def.rarity === 'legendary' ? 3 : def.rarity === 'epic' ? 2 : def.rarity === 'rare' ? 1 : 0
+  return def.rarity === 'mythic' || def.rarity === 'legendary' || def.rarity === 'epic' || def.rarity === 'rare' ? 1 : 0
+}
+
+// does this gem item fit the given equipment slot? gems without `fits` fit anywhere
+export function gemFits(gem: ItemDef, slot: EquipSlot): boolean {
+  return !gem.fits || gem.fits.includes(slot)
 }
 
 export const EQUIPMENT: Record<string, EquipDef> = {
