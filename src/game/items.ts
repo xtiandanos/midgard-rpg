@@ -4,7 +4,7 @@
 import type { BuffStat } from './skills'
 import type { StatKey } from './character'
 
-export type Rarity = 'common' | 'fine' | 'rare' | 'epic' | 'legendary'
+export type Rarity = 'common' | 'fine' | 'rare' | 'epic' | 'legendary' | 'mythic'
 
 export const RARITY_COLORS: Record<Rarity, string> = {
   common: '#c9d8f4',
@@ -12,6 +12,7 @@ export const RARITY_COLORS: Record<Rarity, string> = {
   rare: '#6ab8f0',
   epic: '#c07adf',
   legendary: '#ffd76b',
+  mythic: '#7df0d8',
 }
 
 export interface EquipBonus {
@@ -35,10 +36,10 @@ export interface ItemDef {
   id: string
   name: string
   icon: string
-  kind: 'mat' | 'rune' | 'consumable'
+  kind: 'mat' | 'rune' | 'gem' | 'consumable'
   value: number
   desc: string
-  // socketable rune: flat bonuses when socketed into gear
+  // socketable rune/gem: flat bonuses when socketed into gear
   bonus?: EquipBonus
   // consumable: one-time buff when used
   buff?: { stat: BuffStat; pct: number; dur: number }
@@ -58,10 +59,26 @@ export const ITEMS: Record<string, ItemDef> = {
   'rune-frag': { id: 'rune-frag', name: 'Rune Fragment', icon: 'ᚱ', kind: 'mat', value: 40, desc: 'A shard of the old script. Enchanters covet these.' },
   'elder-fang': { id: 'elder-fang', name: "Elder's Fang", icon: '🐾', kind: 'mat', value: 90, desc: 'Dropped by the pack father himself.' },
   'mossheart-seed': { id: 'mossheart-seed', name: 'Mossheart Seed', icon: '🌱', kind: 'mat', value: 120, desc: 'Plant it? Bury it? The sagas disagree.' },
+  'storm-feather': { id: 'storm-feather', name: 'Storm Feather', icon: '🪶', kind: 'mat', value: 26, desc: 'Still crackling with borrowed thunder.' },
+  'wight-shroud': { id: 'wight-shroud', name: 'Wight Shroud', icon: '🧣', kind: 'mat', value: 30, desc: 'Woven from barrow mist and patience.' },
+  'thorn-sap': { id: 'thorn-sap', name: 'Thorn Sap', icon: '🩸', kind: 'mat', value: 24, desc: 'Stings going in and coming out.' },
+  'dirge-scroll': { id: 'dirge-scroll', name: 'Dirge Scroll', icon: '📜', kind: 'mat', value: 36, desc: 'The mourning never stops.' },
+  'relic-ice': { id: 'relic-ice', name: 'Relic Ice', icon: '🧊', kind: 'mat', value: 45, desc: 'Never melts. Slightly judgmental.' },
+  'jarl-signet': { id: 'jarl-signet', name: 'Rime-Jarl Signet', icon: '💠', kind: 'mat', value: 110, desc: 'Authority, frozen solid.' },
+  'kings-crown-shard': { id: 'kings-crown-shard', name: "King's Crown Shard", icon: '👑', kind: 'mat', value: 400, desc: "Thrym's crown, one shard at a time." },
   // socketable runes (consumed on socket)
   'rune-wrath': { id: 'rune-wrath', name: 'Rune of Wrath', icon: 'ᚦ', kind: 'rune', value: 60, desc: 'Socket: +6 ATK', bonus: { atk: 6 } },
   'rune-ward': { id: 'rune-ward', name: 'Rune of Ward', icon: 'ᛉ', kind: 'rune', value: 55, desc: 'Socket: +5 DEF, +15 HP', bonus: { def: 5, hp: 15 } },
   'rune-luck': { id: 'rune-luck', name: 'Rune of Luck', icon: 'ᛚ', kind: 'rune', value: 65, desc: 'Socket: +3 LUK', bonus: { luk: 3 } },
+  // gems — the pricey cut stones for high-tier sockets
+  'gem-ruby': { id: 'gem-ruby', name: 'Blood Ruby', icon: '♦️', kind: 'gem', value: 180, desc: 'Socket: +10 ATK', bonus: { atk: 10 } },
+  'gem-sapphire': { id: 'gem-sapphire', name: 'Seidr Sapphire', icon: '🔹', kind: 'gem', value: 190, desc: 'Socket: +12 MATK', bonus: { matk: 12 } },
+  'gem-emerald': { id: 'gem-emerald', name: 'Jötun Emerald', icon: '💚', kind: 'gem', value: 200, desc: 'Socket: +8 DEF, +60 HP', bonus: { def: 8, hp: 60 } },
+  'gem-topaz': { id: 'gem-topaz', name: 'Dawn Topaz', icon: '🔶', kind: 'gem', value: 210, desc: 'Socket: +5 DEX, +4% ASPD', bonus: { dex: 5, aspdPct: 4 } },
+  'gem-amethyst': { id: 'gem-amethyst', name: 'Night Amethyst', icon: '🟣', kind: 'gem', value: 220, desc: 'Socket: +5 INT, +40 SP', bonus: { int: 5, sp: 40 } },
+  'gem-garnet': { id: 'gem-garnet', name: 'Heart Garnet', icon: '❤️‍🔥', kind: 'gem', value: 350, desc: 'Socket: +2.5 HP and +1.5 SP regen', bonus: { regenHp: 2.5, regenSp: 1.5 } },
+  'gem-diamond': { id: 'gem-diamond', name: 'Norn Diamond', icon: '💎', kind: 'gem', value: 700, desc: 'Socket: +3 to every stat', bonus: { str: 3, agi: 3, vit: 3, int: 3, dex: 3, luk: 3 } },
+  'gem-starsilver': { id: 'gem-starsilver', name: 'Starsilver Opal', icon: '🌠', kind: 'gem', value: 900, desc: 'Socket: +14 ATK, +14 MATK, +4 LUK', bonus: { atk: 14, matk: 14, luk: 4 } },
   // consumables
   potion: { id: 'potion', name: 'Healing Potion', icon: '🧪', kind: 'consumable', value: 30, desc: 'Restores 45% max HP.', heal: 0.45 },
   'sp-potion': { id: 'sp-potion', name: 'SP Potion', icon: '💧', kind: 'consumable', value: 30, desc: 'Restores 50% max SP.', healSp: 0.5 },
@@ -85,6 +102,14 @@ export interface EquipDef {
   value: number
   desc: string
   bonus: EquipBonus
+  sockets?: number // gem sockets; defaults by rarity via socketCount()
+}
+
+// gem sockets per item: explicit count wins, else rarity decides —
+// rare 1, epic 2, legendary 3, mythic 4, common/fine none
+export function socketCount(def: EquipDef): number {
+  if (def.sockets !== undefined) return def.sockets
+  return def.rarity === 'mythic' ? 4 : def.rarity === 'legendary' ? 3 : def.rarity === 'epic' ? 2 : def.rarity === 'rare' ? 1 : 0
 }
 
 export const EQUIPMENT: Record<string, EquipDef> = {
@@ -141,13 +166,32 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'allseer-helm': { id: 'allseer-helm', name: 'Allseer Helm', icon: '👁', slot: 'headgear', rarity: 'legendary', value: 3000, desc: 'Sees all. Judges all.', bonus: { def: 8, int: 6, dex: 4, regenSp: 1.5 } },
   'nornstone-amulet': { id: 'nornstone-amulet', name: 'Nornstone Amulet', icon: '🔮', slot: 'accessory', rarity: 'legendary', value: 3500, desc: 'Three fates in one stone.', bonus: { luk: 8, dex: 4 } },
   'heart-of-the-grove': { id: 'heart-of-the-grove', name: 'Heart of the Grove', icon: '💚', slot: 'accessory', rarity: 'legendary', value: 3800, desc: 'It beats for you.', bonus: { regenHp: 4, regenSp: 2, vit: 4 } },
+  // MYTHIC tier — god-forged relics, each a small fortune in silver
+  'gungnir-shard': { id: 'gungnir-shard', name: 'Gungnir Shard', icon: '🔱', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 14000, desc: "A splinter of the spear that never misses. It doesn't.", bonus: { atk: 55, str: 10, dex: 5, aspdPct: 8 } },
+  'skidbladnir-bow': { id: 'skidbladnir-bow', name: 'Skíðblaðnir Bow', icon: '🌈', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14000, desc: 'Folds flat, shoots across all nine realms.', bonus: { atk: 50, dex: 13, luk: 6, aspdPct: 10 } },
+  'galdra-staff': { id: 'galdra-staff', name: 'Gáldra Staff', icon: '🌩', slot: 'weapon', rarity: 'mythic', classId: 'seidr', value: 14500, desc: 'Every word carved on it is still shouting.', bonus: { matk: 62, int: 12, sp: 80, regenSp: 2 } },
+  'freyja-tear': { id: 'freyja-tear', name: "Freyja's Tear", icon: '💧', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14300, desc: 'She cried gold; this crystallized.', bonus: { matk: 50, int: 10, vit: 8, regenHp: 2.5, regenSp: 3 } },
+  'svart-anvil': { id: 'svart-anvil', name: 'Svartálfr Anvil', icon: '⚒️', slot: 'weapon', rarity: 'mythic', classId: 'smith', value: 14000, desc: 'The dwarf-forgers swear it has no equal. Or edge.', bonus: { atk: 52, str: 13, luk: 5, def: 8 } },
+  'skugg-blade': { id: 'skugg-blade', name: 'Skuggja Blade', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14200, desc: "The shadow moves before you do. So does the blade.", bonus: { atk: 48, agi: 13, luk: 10, aspdPct: 12 } },
+  'himinbjorg-plate': { id: 'himinbjorg-plate', name: 'Himinbjörg Plate', icon: '🏰', slot: 'armor', rarity: 'mythic', value: 18000, desc: "Heimdall's watch-post, reforged into a wardrobe.", bonus: { def: 36, hp: 450, vit: 9, regenHp: 2.5 } },
+  'vigrid-crown': { id: 'vigrid-crown', name: 'Vígríðr Crown', icon: '👑', slot: 'headgear', rarity: 'mythic', value: 13000, desc: 'Worn on the last day. Try not to need it.', bonus: { def: 12, luk: 6, int: 5, dex: 5, regenSp: 2.5 } },
+  'draupnir-ring': { id: 'draupnir-ring', name: 'Draupnir Ring', icon: '💫', slot: 'accessory', rarity: 'mythic', value: 15500, desc: 'Drops eight copies of itself every ninth night. This one stays.', bonus: { luk: 12, str: 5, dex: 5, atk: 8, regenHp: 1.5 } },
 }
 
 export type EquipInst = {
   instId: string
   defId: string
   plus: number // refinement +0..+10
-  rune?: string // socketed rune item id
+  gems?: string[] // socketed gem/rune item ids, up to socketCount(def)
+  rune?: string // legacy single socket from older saves; read as gems[0]
+}
+
+// all socketed items on an instance: legacy rune first, then gems
+export function socketedItems(inst: { gems?: string[]; rune?: string }): string[] {
+  const out: string[] = []
+  if (inst.rune) out.push(inst.rune)
+  if (inst.gems) out.push(...inst.gems)
+  return out
 }
 
 export type EquipSlots = Partial<Record<EquipSlot, EquipInst>>
@@ -166,8 +210,22 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   rimefang: [['wolf-fang', 0.45], ['wisp-core', 0.3], ['rune-wrath', 0.04]],
   acolyte: [['draugr-relic', 0.5], ['rune-ward', 0.04]],
   bogtroll: [['troll-hide', 0.6], ['rune-luck', 0.04]],
-  'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5], ['gale-bow', 0.15], ['night-fang', 0.15]],
-  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2]],
+  'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5], ['gale-bow', 0.15], ['night-fang', 0.15], ['gem-ruby', 0.15]],
+  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2], ['gem-emerald', 0.15]],
+  'storm-hawk': [['storm-feather', 0.5], ['moth-dust', 0.3], ['gem-topaz', 0.06]],
+  venomthorn: [['thorn-sap', 0.5], ['moss-clump', 0.3], ['gem-amethyst', 0.06]],
+  'barrow-wight': [['wight-shroud', 0.45], ['draugr-relic', 0.35], ['gem-sapphire', 0.06]],
+  chorister: [['dirge-scroll', 0.45], ['draugr-relic', 0.4], ['gem-garnet', 0.05]],
+  'catacomb-guardian': [['troll-hide', 0.5], ['draugr-relic', 0.4], ['gem-diamond', 0.03]],
+  'frost-revenant': [['relic-ice', 0.5], ['wisp-core', 0.3], ['gem-sapphire', 0.08]],
+  'rime-jarl': [['jarl-signet', 0.7], ['relic-ice', 0.6], ['gem-diamond', 0.06]],
+  'jotun-king': [
+    ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
+    ['gem-starsilver', 0.3], ['gem-diamond', 0.3],
+    ['gungnir-shard', 0.06], ['skidbladnir-bow', 0.06], ['galdra-staff', 0.06], ['freyja-tear', 0.06],
+    ['svart-anvil', 0.06], ['skugg-blade', 0.06],
+    ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
+  ],
 }
 
 export function rollDrops(kind: string): string[] {
@@ -243,6 +301,25 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'allseer-helm', kind: 'equip', price: 3000 },
   { id: 'nornstone-amulet', kind: 'equip', price: 3500 },
   { id: 'heart-of-the-grove', kind: 'equip', price: 3800 },
+  // gems — pricey cut stones for high-tier sockets
+  { id: 'gem-ruby', kind: 'item', price: 180 },
+  { id: 'gem-sapphire', kind: 'item', price: 190 },
+  { id: 'gem-emerald', kind: 'item', price: 200 },
+  { id: 'gem-topaz', kind: 'item', price: 210 },
+  { id: 'gem-amethyst', kind: 'item', price: 220 },
+  { id: 'gem-garnet', kind: 'item', price: 350 },
+  { id: 'gem-diamond', kind: 'item', price: 700 },
+  { id: 'gem-starsilver', kind: 'item', price: 900 },
+  // MYTHIC — god-forged relics for the truly wealthy
+  { id: 'gungnir-shard', kind: 'equip', price: 14000 },
+  { id: 'skidbladnir-bow', kind: 'equip', price: 14000 },
+  { id: 'galdra-staff', kind: 'equip', price: 14500 },
+  { id: 'freyja-tear', kind: 'equip', price: 14300 },
+  { id: 'svart-anvil', kind: 'equip', price: 14000 },
+  { id: 'skugg-blade', kind: 'equip', price: 14200 },
+  { id: 'himinbjorg-plate', kind: 'equip', price: 18000 },
+  { id: 'vigrid-crown', kind: 'equip', price: 13000 },
+  { id: 'draupnir-ring', kind: 'equip', price: 15500 },
 ]
 
 export function statKeyOf(k: string): StatKey | null {

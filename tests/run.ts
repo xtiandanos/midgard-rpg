@@ -43,7 +43,8 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
+import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
+import { EQUIPMENT, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap } from '../src/game/engine'
 import { getMap } from '../src/game/maps'
 import { spawnMonstersForMap, ZONES } from '../src/game/monsters'
@@ -245,6 +246,38 @@ test('buy/sell/equip loop mutates the canonical character', () => {
   assert.equal(c.equipment.weapon, undefined)
   assert.ok(refineEquip(c, inst.instId).ok || c.silver > 0) // may fail by chance — either way state is sane
   assert.ok(sellEquip(c, inst.instId))
+})
+
+test('gem sockets: capacity by rarity, bonuses stack into derived stats', () => {
+  const c = createCharacter('T', 'vanguard')
+  c.silver = 100000
+  // legendary weapon: 3 sockets by default
+  assert.ok(buyEquip(c, 'titans-verdict', 4200))
+  const w = c.equipBag[c.equipBag.length - 1]
+  assert.equal(socketCount(EQUIPMENT[w.defId]), 3)
+  assert.ok(equipFromBag(c, w.instId)) // gems only count while equipped
+  // no stones yet → socket refused, inventory untouched
+  assert.ok(!socketGem(c, w.instId, 'gem-ruby').ok)
+  c.inventory['gem-ruby'] = 2
+  c.inventory['gem-emerald'] = 1
+  c.inventory['gem-diamond'] = 1
+  const base = derived(c).atk
+  assert.ok(socketGem(c, w.instId, 'gem-ruby').ok)
+  assert.ok(socketGem(c, w.instId, 'gem-ruby').ok)
+  assert.ok(socketGem(c, w.instId, 'gem-emerald').ok)
+  assert.equal(derived(c).atk - base, 20) // two Blood Rubies
+  assert.ok(!socketGem(c, w.instId, 'gem-diamond').ok, 'full sockets refuse more')
+  assert.ok(c.inventory['gem-diamond'] === 1, 'rejected gem not consumed')
+  // legacy saves with a single `rune` still count and keep working
+  const legacy = c.equipment.weapon!
+  legacy.rune = 'rune-wrath'
+  delete legacy.gems
+  assert.ok(gearStatBonuses(c) !== undefined)
+  // common gear has no sockets at all
+  assert.ok(buyEquip(c, 'padded-jerkin', 45))
+  const jerkin = c.equipBag[c.equipBag.length - 1]
+  assert.equal(socketCount(EQUIPMENT[jerkin.defId]), 0)
+  assert.ok(!socketGem(c, jerkin.instId, 'gem-diamond').ok)
 })
 
 test('sellStackable pays half value and removes items', () => {

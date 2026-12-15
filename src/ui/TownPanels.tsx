@@ -5,6 +5,8 @@ import {
   ITEMS,
   RARITY_COLORS,
   SHOP_STOCK,
+  socketCount,
+  socketedItems,
   type EquipInst,
 } from '../game/items'
 import {
@@ -15,7 +17,7 @@ import {
   refineCost,
   refineChance,
   refineEquip,
-  socketRune,
+  socketGem,
   type Character,
 } from '../game/character'
 
@@ -258,15 +260,17 @@ export function SmithPanel({
     ...Object.values(hero.equipment).filter((e): e is EquipInst => !!e),
     ...hero.equipBag,
   ]
-  const runes = Object.keys(hero.inventory).filter((id) => ITEMS[id]?.kind === 'rune' && ITEMS[id]?.bonus)
+  const stones = Object.keys(hero.inventory).filter(
+    (id) => (ITEMS[id]?.kind === 'rune' || ITEMS[id]?.kind === 'gem') && ITEMS[id]?.bonus,
+  )
 
   const doRefine = (instId: string) => {
     const r = refineEquip(hero, instId)
     setMsg(r.msg)
     onUpdate({ ...hero })
   }
-  const doSocket = (instId: string, runeId: string) => {
-    const r = socketRune(hero, instId, runeId)
+  const doSocket = (instId: string, gemId: string) => {
+    const r = socketGem(hero, instId, gemId)
     setMsg(r.msg)
     onUpdate({ ...hero })
   }
@@ -285,6 +289,9 @@ export function SmithPanel({
         {all.map((inst) => {
           const def = EQUIPMENT[inst.defId]
           if (!def) return null
+          const socketed = socketedItems(inst)
+          const cap = socketCount(def)
+          const full = socketed.length >= cap
           return (
             <div className="mc-shop-row forge" key={inst.instId}>
               <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
@@ -293,22 +300,26 @@ export function SmithPanel({
               <div className="mc-shop-info">
                 <strong style={{ color: RARITY_COLORS[def.rarity] }}>
                   {def.name} {plusLabel(inst)}
-                  {inst.rune && ` 🔹${ITEMS[inst.rune]?.name}`}
+                  {socketed.length > 0 && ` 🔹${socketed.map((id) => ITEMS[id]?.icon ?? '🔹').join('')}`}
                 </strong>
                 <small>
                   Refine +{inst.plus + 1}: {refineCost(inst)}g ({Math.round(refineChance(inst) * 100)}% —
-                  fail drops a level)
+                  fail drops a level) · Sockets {socketed.length}/{cap}
                 </small>
                 <div className="mc-runes">
-                  {inst.rune ? (
-                    <em className="mc-rune-socketed">Rune socketed</em>
-                  ) : (
-                    runes.map((r) => (
-                      <button key={r} className="mc-btn mc-rune-btn" onClick={() => doSocket(inst.instId, r)}>
-                        Socket {ITEMS[r].icon} ({hero.inventory[r]})
-                      </button>
-                    ))
+                  {cap === 0 ? (
+                    <em className="mc-rune-socketed">No gem sockets (rare+ gear only)</em>
+                  ) : socketed.length > 0 && (
+                    <em className="mc-rune-socketed">
+                      {socketed.map((id) => ITEMS[id]?.name ?? id).join(', ')}
+                    </em>
                   )}
+                  {!full &&
+                    stones.map((s) => (
+                      <button key={s} className="mc-btn mc-rune-btn" onClick={() => doSocket(inst.instId, s)}>
+                        Socket {ITEMS[s].icon} ({hero.inventory[s]})
+                      </button>
+                    ))}
                 </div>
               </div>
               <button

@@ -1,4 +1,4 @@
-import { EQUIPMENT, RARITY_COLORS, type EquipSlot } from '../game/items'
+import { EQUIPMENT, ITEMS, RARITY_COLORS, socketCount, socketedItems, type EquipSlot } from '../game/items'
 import {
   equipFromBag,
   unequipSlot,
@@ -18,7 +18,8 @@ const SLOTS: { slot: EquipSlot; label: string; icon: string }[] = [
 function bonusText(b: import('../game/items').EquipBonus): string {
   const labels: Record<string, string> = {
     str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT', dex: 'DEX', luk: 'LUK',
-    atk: 'ATK', matk: 'MATK', def: 'DEF', hp: 'HP', aspdPct: 'ASPD%',
+    atk: 'ATK', matk: 'MATK', def: 'DEF', hp: 'HP', sp: 'SP',
+    aspdPct: 'ASPD%', regenHp: 'HP/s', regenSp: 'SP/s',
   }
   return (
     Object.entries(b)
@@ -77,9 +78,13 @@ export default function GearPanel({
                         {inst.plus > 0 ? ` +${inst.plus}` : ''}
                       </strong>
                       <small>{bonusText(def.bonus)}</small>
-                      {inst.rune && (
-                        <small className="mc-job-skill">🔹 Rune socketed</small>
-                      )}
+                      <small className="mc-job-skill">
+                        {socketedItems(inst).length > 0
+                          ? `🔹 ${socketedItems(inst).map((id) => ITEMS[id]?.name ?? id).join(', ')}`
+                          : socketCount(def) > 0
+                            ? `Sockets: ${socketCount(def)} (set at Brom's forge)`
+                            : ''}
+                      </small>
                     </div>
                     <button
                       className="mc-btn"

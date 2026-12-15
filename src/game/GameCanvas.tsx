@@ -1141,6 +1141,25 @@ function drawMonster(
         ctx.beginPath()
         ctx.arc(0, -16, 1.6, 0, Math.PI * 2)
         ctx.fill()
+      } else if (m.kind === 'venomthorn') {
+        // venomous thorns bristling along the back
+        ctx.fillStyle = '#3e5c2a'
+        for (let i = 0; i < 5; i++) {
+          const tx = -9 + i * 4.5
+          ctx.beginPath()
+          ctx.moveTo(tx - 1.8, -14)
+          ctx.lineTo(tx, -23 - Math.sin(i * 2.2) * 2)
+          ctx.lineTo(tx + 1.8, -14)
+          ctx.closePath()
+          ctx.fill()
+        }
+        ctx.fillStyle = '#8fce5a'
+        for (let i = 0; i < 5; i++) {
+          const tx = -9 + i * 4.5
+          ctx.beginPath()
+          ctx.arc(tx, -21 - Math.sin(i * 2.2) * 2, 1.2, 0, Math.PI * 2)
+          ctx.fill()
+        }
       } else {
         // mossling: leaf sprout on the back
         ctx.fillStyle = '#5a9e3e'
@@ -1373,9 +1392,9 @@ function drawMonster(
           ctx.lineTo(side * 4, -32 + hover)
           ctx.stroke()
         }
-      } else if (m.kind === 'ravenscar') {
-        // Huginn gone feral: a real raven — glossy dark plumage, beak,
-        // fanned tail, wings that actually flap
+      } else if (m.kind === 'ravenscar' || m.kind === 'storm-hawk') {
+        // a real bird of prey — glossy plumage, beak, fanned tail,
+        // wings that actually flap (ravenscar / storm-hawk)
         const hover = Math.sin(time * 3 + m.id) * 2.5
         const flap = Math.sin(time * 11 + m.id) * 0.55
         // fanned tail feathers

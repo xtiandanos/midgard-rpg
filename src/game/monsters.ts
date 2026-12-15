@@ -97,6 +97,47 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', mvp: true,
     desc: 'MVP: the wolf that hunts giants. Enrages below half health.',
   },
+  'storm-hawk': {
+    id: 'storm-hawk', name: 'Storm Hawk', element: 'wind', shape: 'orb', color: '#8a94b8',
+    hpBase: 32, dmgBase: 5, speed: 2.8, aggressive: true, radius: 0.5,
+    personality: 'aggressive', desc: 'Rides the gale with borrowed thunder under its wings.',
+  },
+  venomthorn: {
+    id: 'venomthorn', name: 'Venomthorn', element: 'shadow', shape: 'slug', color: '#5c7a3c',
+    hpBase: 40, dmgBase: 7, speed: 1.2, aggressive: true, radius: 0.6,
+    personality: 'aggressive', desc: 'The moss grew thorns and an attitude.',
+  },
+  'barrow-wight': {
+    id: 'barrow-wight', name: 'Barrow Wight', element: 'shadow', shape: 'wraith', color: '#4a4258',
+    hpBase: 44, dmgBase: 8, speed: 1.5, aggressive: false, radius: 0.6,
+    personality: 'assist', desc: 'Guards a barrow that nobody remembers digging.',
+  },
+  chorister: {
+    id: 'chorister', name: 'Catacomb Chorister', element: 'shadow', shape: 'wraith', color: '#5a3a4e',
+    hpBase: 48, dmgBase: 9, speed: 1.6, aggressive: false, radius: 0.55,
+    personality: 'assist', desc: 'Sings the dirge of the deep. Do not learn the words.',
+  },
+  'catacomb-guardian': {
+    id: 'catacomb-guardian', name: 'Catacomb Guardian', element: 'shadow', shape: 'troll', color: '#565a68',
+    hpBase: 70, dmgBase: 10, speed: 1.1, aggressive: true, radius: 0.85,
+    personality: 'aggressive', desc: 'Half troll, half gravestone, entirely unhappy.',
+  },
+  'frost-revenant': {
+    id: 'frost-revenant', name: 'Frost Revenant', element: 'ice', shape: 'wraith', color: '#3e6a8c',
+    hpBase: 60, dmgBase: 12, speed: 1.8, aggressive: true, radius: 0.6,
+    personality: 'aggressive', desc: 'The cold that kept, kept everything else.',
+  },
+  'rime-jarl': {
+    id: 'rime-jarl', name: 'Rime-Jarl', element: 'ice', shape: 'giant', color: '#6a92b4',
+    hpBase: 110, dmgBase: 15, speed: 1.0, aggressive: false, radius: 1.05,
+    personality: 'assist', desc: 'A frost noble. Its court follows when it is struck.',
+  },
+  'jotun-king': {
+    id: 'jotun-king', name: 'Thrym, Jotun King', element: 'ice', shape: 'giant', color: '#4e7aa4',
+    hpBase: 160, dmgBase: 18, speed: 1.0, aggressive: true, radius: 1.2,
+    personality: 'aggressive', mvp: true,
+    desc: 'MVP: king of Jötunhold. His crown shards buy kingdoms.',
+  },
   'fenrir-elder': {
     id: 'fenrir-elder', name: 'Fenrir Elder', element: 'neutral', shape: 'wolf', color: '#3c4c66',
     hpBase: 150, dmgBase: 9, speed: 2.0, aggressive: true, radius: 0.95,
@@ -175,6 +216,7 @@ export const ZONES: Record<string, SpawnZone[]> = {
     // aggressive packs far from the village and off the main paths
     zone('ravenscar', 5, 3, 34, 6, 4),
     zone('fenrir', 7, 3, 35, 22, 4),
+    zone('storm-hawk', 9, 3, 30, 30, 4),
     zone('fenrir-elder', 12, 1, 36, 35, 2),
   ],
   grove: [
@@ -182,7 +224,9 @@ export const ZONES: Record<string, SpawnZone[]> = {
     zone('gravebloom', 15, 4, 24, 7, 5),
     zone('draugr', 16, 5, 22, 20, 6),
     zone('rimefang', 17, 3, 6, 20, 5),
+    zone('venomthorn', 18, 4, 12, 26, 5),
     zone('acolyte', 19, 3, 25, 25, 4),
+    zone('barrow-wight', 21, 3, 30, 8, 4),
     zone('bogtroll', 18, 2, 14, 6, 4),
     zone('mossheart', 22, 1, 26, 12, 2),
   ],
@@ -190,13 +234,18 @@ export const ZONES: Record<string, SpawnZone[]> = {
     zone('draugr', 22, 6, 17, 17, 8),
     zone('acolyte', 24, 5, 6, 28, 5),
     zone('gravebloom', 23, 4, 28, 6, 5),
+    zone('chorister', 25, 3, 8, 8, 4),
+    zone('catacomb-guardian', 27, 2, 22, 28, 4),
     zone('hauntking', 26, 1, 28, 28, 2),
   ],
   jotunhold: [
     zone('rimefang', 28, 6, 12, 12, 8),
     zone('jotun', 30, 3, 30, 26, 6),
     zone('bogtroll', 28, 3, 6, 28, 4),
+    zone('frost-revenant', 31, 4, 8, 20, 5),
+    zone('rime-jarl', 33, 2, 24, 10, 4),
     zone('fenrisbreaker', 35, 1, 20, 6, 2),
+    zone('jotun-king', 38, 1, 32, 32, 2),
   ],
 }
 

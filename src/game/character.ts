@@ -2,7 +2,7 @@
 // derived combat stats, death/respawn, local save/load. No React.
 
 import { CLASSES } from './classes'
-import { EQUIPMENT, ITEMS, statKeyOf, type EquipInst, type EquipSlot, type EquipBonus } from './items'
+import { EQUIPMENT, ITEMS, statKeyOf, socketCount, socketedItems, type EquipInst, type EquipSlot, type EquipBonus } from './items'
 import type { BuffStat } from './skills'
 import { JOBS, type JobDef } from './jobs'
 import { emptyQuests } from './quests'
@@ -167,7 +167,7 @@ export interface Derived {
 export function gearStatBonuses(c: Character): Stats {
   const gear: Stats = { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }
   if (!c || !c.equipment) return gear
-  const slots = (c.equipment ?? {}) as Record<string, { defId: string; plus: number; rune?: string }>
+  const slots = (c.equipment ?? {}) as Record<string, { defId: string; plus: number; gems?: string[]; rune?: string }>
   for (const inst of Object.values(slots)) {
     if (!inst) continue
     const def = EQUIPMENT[inst.defId]
@@ -181,9 +181,9 @@ export function gearStatBonuses(c: Character): Stats {
       }
     }
     add(def.bonus)
-    if (inst.rune) {
-      const rune = ITEMS[inst.rune]
-      if (rune?.bonus) add(rune.bonus)
+    for (const id of socketedItems(inst)) {
+      const gem = ITEMS[id]
+      if (gem?.bonus) add(gem.bonus)
     }
   }
   return gear
@@ -234,9 +234,9 @@ export function derived(c: Character): Derived {
       }
     }
     addBonus(def.bonus)
-    if (inst.rune) {
-      const rune = ITEMS[inst.rune]
-      if (rune?.bonus) addBonus(rune.bonus)
+    for (const id of socketedItems(inst)) {
+      const gem = ITEMS[id]
+      if (gem?.bonus) addBonus(gem.bonus)
     }
   }
   const tank = c.classId === 'vanguard' ? 1.15 : 1
@@ -451,19 +451,30 @@ export function refineEquip(hero: Character, instId: string): { ok: boolean; plu
   return { ok: false, plus: inst.plus, msg: `Failed — dropped to +${inst.plus}` }
 }
 
-export function socketRune(hero: Character, instId: string, runeItemId: string): { ok: boolean; msg: string } {
+// socket a rune or gem into an equipment instance (equipped or in the bag);
+// the stone is consumed — there is no unsocketing
+export function socketGem(hero: Character, instId: string, gemItemId: string): { ok: boolean; msg: string } {
   const inst =
     hero.equipBag.find((e) => e.instId === instId) ??
     Object.values(hero.equipment).find((e) => e?.instId === instId)
   if (!inst) return { ok: false, msg: 'Not found' }
-  if (inst.rune) return { ok: false, msg: 'Already has a rune' }
-  const rune = ITEMS[runeItemId]
-  if (!rune?.bonus) return { ok: false, msg: 'Not a socketable rune' }
-  if ((hero.inventory[runeItemId] ?? 0) < 1) return { ok: false, msg: 'You do not have that rune' }
-  hero.inventory[runeItemId]--
-  if (hero.inventory[runeItemId] <= 0) delete hero.inventory[runeItemId]
-  inst.rune = runeItemId
-  return { ok: true, msg: `${rune.name} socketed` }
+  const def = EQUIPMENT[inst.defId]
+  if (!def) return { ok: false, msg: 'Not found' }
+  const used = socketedItems(inst).length
+  const cap = socketCount(def)
+  if (used >= cap) return { ok: false, msg: `All ${cap} sockets full` }
+  const gem = ITEMS[gemItemId]
+  if (!gem?.bonus) return { ok: false, msg: 'Not a socketable stone' }
+  if ((hero.inventory[gemItemId] ?? 0) < 1) return { ok: false, msg: 'You do not have that stone' }
+  hero.inventory[gemItemId]--
+  if (hero.inventory[gemItemId] <= 0) delete hero.inventory[gemItemId]
+  // migrate the legacy single-rune field into gems as we go
+  if (!inst.gems) {
+    inst.gems = inst.rune ? [inst.rune] : []
+    delete inst.rune
+  }
+  inst.gems.push(gemItemId)
+  return { ok: true, msg: `${gem.name} socketed (${used + 1}/${cap})` }
 }
 
 export function buyItem(hero: Character, itemId: string, price: number, count = 1): boolean {
