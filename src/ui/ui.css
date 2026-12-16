@@ -1163,7 +1163,7 @@ body {
 
 .ro-grid {
   display: grid;
-  grid-template-columns: 1fr minmax(96px, 130px) 1fr;
+  grid-template-columns: 1fr minmax(150px, 190px) 1fr;
   gap: 8px;
   align-items: stretch;
 }
@@ -1396,7 +1396,7 @@ body {
 
 /* paper-doll avatar: live-rendered hero with equipped gear */
 .ro-hero-avatar {
-  width: 116px;
-  height: 128px;
+  width: 160px;
+  height: 190px;
   background: radial-gradient(ellipse at 50% 78%, #6e6754 0%, transparent 62%);
 }

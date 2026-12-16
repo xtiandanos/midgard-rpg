@@ -62,12 +62,13 @@ export default function GearPanel({
     const cv = avatarRef.current
     if (!cv) return
     const dpr = 2
-    const w = 116
-    const h = 128
+    const scale = 2 // big paper-doll
+    const w = 160
+    const h = 190
     cv.width = w * dpr
     cv.height = h * dpr
     const ctx = cv.getContext('2d')!
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0)
     ctx.clearRect(0, 0, w, h)
     const fake = {
       t: 0.4,
@@ -76,7 +77,7 @@ export default function GearPanel({
       attackCd: 0,
     } as unknown as Parameters<typeof drawPlayer>[1]
     // hero feet land at world-screen (0,0); shift the camera to center them
-    drawPlayer(ctx, fake, clsColor, -w / 2, -(h - 14))
+    drawPlayer(ctx, fake, clsColor, -(w / 2) / scale, -(h - 22) / scale)
   }, [hero, clsColor])
   const gear = gearStatBonuses(hero)
   const d = derived(hero)
