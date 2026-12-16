@@ -145,11 +145,35 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', boss: true,
     desc: 'WORLD BOSS: the blood-stained hound that breaks chains at Ragnarök.',
   },
+  vidofnir: {
+    id: 'vidofnir', name: 'Víðofnir, Tree-Topped', element: 'wind', shape: 'orb', color: '#d9b86a',
+    hpBase: 110, dmgBase: 12, speed: 2.6, aggressive: true, radius: 1.4,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the golden eagle coiled around the top of the World Tree.',
+  },
+  mokkurkalfi: {
+    id: 'mokkurkalfi', name: 'Mökkurkálfi the Clay', element: 'neutral', shape: 'troll', color: '#7a6a58',
+    hpBase: 140, dmgBase: 15, speed: 1.1, aggressive: true, radius: 1.6,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: a giant baked from clay to frighten Thor. It is frightened itself.',
+  },
   grendr: {
     id: 'grendr', name: 'Grendr of the Mire', element: 'shadow', shape: 'troll', color: '#3e4a3a',
     hpBase: 160, dmgBase: 16, speed: 1.4, aggressive: true, radius: 1.6,
     personality: 'aggressive', boss: true,
     desc: 'WORLD BOSS: the mire itself, risen and hungry.',
+  },
+  skogsra: {
+    id: 'skogsra', name: 'Skogsrå of the Pines', element: 'neutral', shape: 'wraith', color: '#3e5e3e',
+    hpBase: 120, dmgBase: 15, speed: 1.6, aggressive: false, radius: 1.3,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the forest herself, wearing a hood. Hunters pay her toll.',
+  },
+  hildisvini: {
+    id: 'hildisvini', name: 'Hildisvíni Run-Wild', element: 'neutral', shape: 'wolf', color: '#6e4a3c',
+    hpBase: 130, dmgBase: 16, speed: 2.2, aggressive: true, radius: 1.4,
+    personality: 'aggressive', boss: true,
+    desc: "WORLD BOSS: Freyja's battle-boar, loose from the saddle and furious about it.",
   },
   'draugr-jarl': {
     id: 'draugr-jarl', name: 'Draugr-Jarl of Helheim', element: 'shadow', shape: 'wraith', color: '#2c3648',
@@ -157,11 +181,29 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', boss: true,
     desc: 'WORLD BOSS: the first dead king. His court never ended.',
   },
+  nidthogg: {
+    id: 'nidthogg', name: 'Níðhöggr the Corpse-Sower', element: 'shadow', shape: 'slug', color: '#4a5e3c',
+    hpBase: 170, dmgBase: 20, speed: 1.2, aggressive: true, radius: 1.7,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the serpent that gnaws the roots of the world, and everything else.',
+  },
   hrym: {
     id: 'hrym', name: 'Hrym, Frost-Thane', element: 'ice', shape: 'giant', color: '#3e5e80',
     hpBase: 210, dmgBase: 22, speed: 1.2, aggressive: true, radius: 1.6,
     personality: 'aggressive', boss: true,
     desc: 'WORLD BOSS: the jotun who will steer the ship of nails at Ragnarök.',
+  },
+  hrungnir: {
+    id: 'hrungnir', name: 'Hrungnir Stone-Heart', element: 'ice', shape: 'troll', color: '#5e6a78',
+    hpBase: 190, dmgBase: 24, speed: 1.1, aggressive: true, radius: 1.7,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: a grindstone for a heart, and no mercy in the rest of him.',
+  },
+  geri: {
+    id: 'geri', name: 'Geri the Starved', element: 'ice', shape: 'wolf', color: '#4e5e7e',
+    hpBase: 150, dmgBase: 20, speed: 2.5, aggressive: true, radius: 1.5,
+    personality: 'aggressive', boss: true,
+    desc: "WORLD BOSS: one of Odin's wolves, starved into something past hunger.",
   },
   'fenrir-elder': {
     id: 'fenrir-elder', name: 'Fenrir Elder', element: 'neutral', shape: 'wolf', color: '#3c4c66',
@@ -291,8 +333,10 @@ export function monsterStats(kind: string, lv: number) {
 
 // ---------------------------------------------------------------- world bosses
 
-// each map hosts one world boss that spawns at random times inside its
-// roam area, stays a while, and — if slain — takes a long time to return
+// every map hosts 2-3 world boss types. Each type exists as exactly ONE
+// instance: it appears at a random moment inside its roam area, then just
+// wanders its grounds forever — only being slain sends it away, on a long
+// respawn cooldown.
 export interface BossRoam {
   kind: string
   lv: number
@@ -301,18 +345,38 @@ export interface BossRoam {
   r: number
 }
 
-const BOSS_ROAMS_RAW: Record<string, BossRoam> = {
-  meadow: { kind: 'garmr', lv: 15, cx: 30, cy: 14, r: 5 },
-  grove: { kind: 'grendr', lv: 26, cx: 15, cy: 15, r: 5 },
-  catacombs: { kind: 'draugr-jarl', lv: 32, cx: 18, cy: 18, r: 5 },
-  jotunhold: { kind: 'hrym', lv: 42, cx: 20, cy: 22, r: 5 },
+const BOSS_ROAMS_RAW: Record<string, BossRoam[]> = {
+  meadow: [
+    { kind: 'garmr', lv: 15, cx: 30, cy: 14, r: 5 },
+    { kind: 'vidofnir', lv: 13, cx: 10, cy: 8, r: 5 },
+    { kind: 'mokkurkalfi', lv: 14, cx: 28, cy: 26, r: 4 },
+  ],
+  grove: [
+    { kind: 'grendr', lv: 26, cx: 15, cy: 15, r: 5 },
+    { kind: 'skogsra', lv: 24, cx: 6, cy: 6, r: 4 },
+    { kind: 'hildisvini', lv: 25, cx: 24, cy: 24, r: 4 },
+  ],
+  catacombs: [
+    { kind: 'draugr-jarl', lv: 32, cx: 18, cy: 18, r: 5 },
+    { kind: 'nidthogg', lv: 33, cx: 6, cy: 17, r: 4 },
+  ],
+  jotunhold: [
+    { kind: 'hrym', lv: 42, cx: 20, cy: 22, r: 5 },
+    { kind: 'hrungnir', lv: 40, cx: 30, cy: 26, r: 4 },
+    { kind: 'geri', lv: 38, cx: 10, cy: 10, r: 4 },
+  ],
 }
 
 // world coordinates (same 3x scaling as spawn zones)
-export function bossAnchor(mapId: string): (BossRoam & { wx: number; wy: number; wr: number }) | null {
-  const b = BOSS_ROAMS_RAW[mapId]
-  if (!b) return null
-  return { ...b, wx: b.cx * SCALE + 1, wy: b.cy * SCALE + 1, wr: b.r * SCALE * 1.5 }
+export function bossAnchors(
+  mapId: string,
+): (BossRoam & { wx: number; wy: number; wr: number })[] {
+  return (BOSS_ROAMS_RAW[mapId] ?? []).map((b) => ({
+    ...b,
+    wx: b.cx * SCALE + 1,
+    wy: b.cy * SCALE + 1,
+    wr: b.r * SCALE * 1.5,
+  }))
 }
 
 // every map that hosts a world boss

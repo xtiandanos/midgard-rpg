@@ -92,7 +92,7 @@ export const ITEMS: Record<string, ItemDef> = {
 
 // ---------------------------------------------------------------- equipment
 
-export type EquipSlot = 'weapon' | 'armor' | 'headgear' | 'accessory'
+export type EquipSlot = 'weapon' | 'armor' | 'headgear' | 'accessory' | 'boots'
 
 export interface EquipDef {
   id: string
@@ -173,6 +173,11 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'allseer-helm': { id: 'allseer-helm', name: 'Allseer Helm', icon: '👁', slot: 'headgear', rarity: 'legendary', value: 3000, desc: 'Sees all. Judges all.', bonus: { def: 8, int: 6, dex: 4, regenSp: 1.5 } },
   'nornstone-amulet': { id: 'nornstone-amulet', name: 'Nornstone Amulet', icon: '🔮', slot: 'accessory', rarity: 'legendary', value: 3500, desc: 'Three fates in one stone.', bonus: { luk: 8, dex: 4 } },
   'heart-of-the-grove': { id: 'heart-of-the-grove', name: 'Heart of the Grove', icon: '💚', slot: 'accessory', rarity: 'legendary', value: 3800, desc: 'It beats for you.', bonus: { regenHp: 4, regenSp: 2, vit: 4 } },
+  // boots — speed of foot, guard of shin
+  'leather-boots': { id: 'leather-boots', name: 'Leather Boots', icon: '🥾', slot: 'boots', rarity: 'fine', value: 95, desc: 'Broken in by someone else. Comfortable anyway.', bonus: { def: 2, agi: 1 } },
+  'wolves-paw-boots': { id: 'wolves-paw-boots', name: "Wolf's-Paw Boots", icon: '🐾', slot: 'boots', rarity: 'rare', value: 330, desc: 'Sized for a wolf. Mysteriously fits.', bonus: { def: 4, agi: 3 } },
+  'stormstride-boots': { id: 'stormstride-boots', name: 'Stormstride Boots', icon: '⚡', slot: 'boots', rarity: 'epic', value: 700, desc: 'Thunder follows about half a step behind you.', bonus: { def: 7, agi: 5, aspdPct: 3 } },
+  'hermod-boots': { id: 'hermod-boots', name: "Hermod's Riding Boots", icon: '🌫', slot: 'boots', rarity: 'mythic', value: 12000, desc: 'Rode to Hel and back. The boots still know the way.', bonus: { def: 12, agi: 10, aspdPct: 12, luk: 4 } },
   // MYTHIC tier — god-forged relics, each a small fortune in silver
   'gungnir-shard': { id: 'gungnir-shard', name: 'Gungnir Shard', icon: '🔱', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 14000, desc: "A splinter of the spear that never misses. It doesn't.", bonus: { atk: 55, str: 10, dex: 5, aspdPct: 8 } },
   'skidbladnir-bow': { id: 'skidbladnir-bow', name: 'Skíðblaðnir Bow', icon: '🌈', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14000, desc: 'Folds flat, shoots across all nine realms.', bonus: { atk: 50, dex: 13, luk: 6, aspdPct: 10 } },
@@ -230,18 +235,57 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   garmr: [
     ['elder-fang', 1], ['wolf-fang', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['night-fang', 0.35], ['dragons-bane', 0.18], ['titans-verdict', 0.08],
+    ['wolves-paw-boots', 0.05],
+  ],
+  vidofnir: [
+    ['moth-dust', 1], ['storm-feather', 0.8], ['gem-topaz', 0.9], ['rune-luck', 0.5],
+    ['storm-longbow', 0.12], ['skidbladnir-bow', 0.06], ['vigrid-crown', 0.1],
+    ['wolves-paw-boots', 0.05],
+  ],
+  mokkurkalfi: [
+    ['troll-hide', 1], ['rune-frag', 0.6], ['gem-emerald', 0.9], ['rune-ward', 0.6],
+    ['carapace-cuirass', 0.3], ['jotun-hide-coat', 0.15], ['titan-maul', 0.1],
+    ['wolves-paw-boots', 0.05],
   ],
   grendr: [
     ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
     ['carapace-cuirass', 0.4], ['dragonscale-mail', 0.18], ['aegis-of-jormun', 0.08],
+    ['stormstride-boots', 0.05],
+  ],
+  skogsra: [
+    ['grave-petal', 1], ['wight-shroud', 0.8], ['gem-garnet', 0.7], ['rune-luck', 0.4],
+    ['moss-weave-robe', 0.35], ['heart-of-the-grove', 0.1], ['nornweave-staff', 0.08],
+    ['stormstride-boots', 0.05],
+  ],
+  hildisvini: [
+    ['wolf-fang', 1], ['elder-fang', 0.5], ['gem-ruby', 0.9], ['gem-emerald', 0.5],
+    ['gale-bow', 0.35], ['starfall-longbow', 0.1], ['freyja-tear', 0.06],
+    ['stormstride-boots', 0.05],
   ],
   'draugr-jarl': [
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
     ['spiritsong-circlet', 0.3], ['allseer-helm', 0.15], ['vigrid-crown', 0.08],
+    ['stormstride-boots', 0.05],
+  ],
+  nidthogg: [
+    ['thorn-sap', 1], ['gloom-spore', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5],
+    ['spiritsong-circlet', 0.2], ['void-edge', 0.12], ['duskrender', 0.08],
+    ['stormstride-boots', 0.05],
   ],
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
     ['draupnir-ring', 0.12], ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.08],
+    ['hermod-boots', 0.05],
+  ],
+  hrungnir: [
+    ['troll-hide', 1], ['relic-ice', 0.8], ['gem-diamond', 0.5], ['gem-starsilver', 0.4],
+    ['titan-maul', 0.2], ['svart-anvil', 0.08], ['world-anvil-maul', 0.06],
+    ['hermod-boots', 0.05],
+  ],
+  geri: [
+    ['wolf-fang', 1], ['relic-ice', 0.7], ['gem-starsilver', 0.5], ['gem-sapphire', 0.8],
+    ['night-fang', 0.2], ['duskrender', 0.08], ['skugg-blade', 0.06],
+    ['hermod-boots', 0.05],
   ],
   'jotun-king': [
     ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
@@ -274,6 +318,7 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'bread', kind: 'item', price: 15 },
   // starter / fine tier
   { id: 'wool-cap', kind: 'equip', price: 25 },
+  { id: 'leather-boots', kind: 'equip', price: 95 },
   { id: 'padded-jerkin', kind: 'equip', price: 45 },
   { id: 'hunters-hood', kind: 'equip', price: 75 },
   { id: 'vitality-amulet', kind: 'equip', price: 85 },
@@ -294,6 +339,8 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'master-maul', kind: 'equip', price: 315 },
   { id: 'night-fang', kind: 'equip', price: 320 },
   { id: 'carapace-cuirass', kind: 'equip', price: 360 },
+  { id: 'wolves-paw-boots', kind: 'equip', price: 330 },
+  { id: 'stormstride-boots', kind: 'equip', price: 700 },
   { id: 'bone-charm', kind: 'equip', price: 290 },
   // epic tier
   { id: 'dragons-bane', kind: 'equip', price: 680 },

@@ -1295,7 +1295,7 @@ function drawMonster(
         ctx.beginPath()
         ctx.arc(0, -16, 1.6, 0, Math.PI * 2)
         ctx.fill()
-      } else if (m.kind === 'venomthorn') {
+      } else if (m.kind === 'venomthorn' || m.kind === 'nidthogg') {
         // venomous thorns bristling along the back
         ctx.fillStyle = '#3e5c2a'
         for (let i = 0; i < 5; i++) {
@@ -1546,9 +1546,9 @@ function drawMonster(
           ctx.lineTo(side * 4, -32 + hover)
           ctx.stroke()
         }
-      } else if (m.kind === 'ravenscar' || m.kind === 'storm-hawk') {
+      } else if (m.kind === 'ravenscar' || m.kind === 'storm-hawk' || m.kind === 'vidofnir') {
         // a real bird of prey — glossy plumage, beak, fanned tail,
-        // wings that actually flap (ravenscar / storm-hawk)
+        // wings that actually flap (ravenscar / storm-hawk / vidofnir)
         const hover = Math.sin(time * 3 + m.id) * 2.5
         const flap = Math.sin(time * 11 + m.id) * 0.55
         // fanned tail feathers
@@ -2453,6 +2453,7 @@ function drawPlayer(
   const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
   const headDef = equip.headgear ? EQUIPMENT[equip.headgear.defId] : null
   const accDef = equip.accessory ? EQUIPMENT[equip.accessory.defId] : null
+  const bootsDef = equip.boots ? EQUIPMENT[equip.boots.defId] : null
   const tier = g.char.jobTier
 
   // Tier-2 aura; Tier-3: golden-glow ascendance (behind everything)
@@ -2514,7 +2515,8 @@ function drawPlayer(
   ctx.beginPath()
   ctx.roundRect(0.6 - legSwing, -2 + bob, 5.4, 3.4, 1.4)
   ctx.fill()
-  ctx.fillStyle = 'rgba(233,226,206,0.5)'
+  // fur cuffs — tinted by equipped boots when present
+  ctx.fillStyle = bootsDef ? RARITY_COLORS[bootsDef.rarity] : 'rgba(233,226,206,0.5)'
   ctx.fillRect(-6 + legSwing, -2.6 + bob, 5.4, 1.2)
   ctx.fillRect(0.6 - legSwing, -2.6 + bob, 5.4, 1.2)
 

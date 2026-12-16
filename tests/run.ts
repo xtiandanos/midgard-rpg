@@ -43,11 +43,11 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
-import { EQUIPMENT, socketCount } from '../src/game/items'
+import { MAX_BASE_LV, adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
+import { DROP_TABLES, EQUIPMENT, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
 import { getMap, isWalkable } from '../src/game/maps'
-import { spawnMonstersForMap, bossAnchor, MONSTER_TYPES, ZONES } from '../src/game/monsters'
+import { spawnMonstersForMap, bossAnchors, bossMapIds, MONSTER_TYPES, ZONES } from '../src/game/monsters'
 import { getSkillsFor } from '../src/game/skills'
 import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
@@ -273,20 +273,25 @@ test('every portal teleport target lands on walkable ground', () => {
   )
 })
 
-test('world boss: random spawn window, brutal stats, long respawn', () => {
+test('world bosses: one per type, roams until slain, every map hosts 2-3', () => {
+  // every map hosts at least two boss types (never more than three)
+  for (const id of bossMapIds()) {
+    const n = bossAnchors(id).length
+    assert.ok(n >= 2 && n <= 3, `${id} hosts ${n} boss types`)
+  }
+
   const c = createCharacter('T', 'vanguard')
   const g = createGame(c)
   loadMap(g, 'meadow', { x: 20.5, y: 34 })
   advance(g, 0.05) // scheduler state is created lazily on the first tick
-  const wb = g.worldBoss['meadow']!
+  const wb = g.worldBoss['garmr']!
   assert.ok(wb.nextAt > g.t, 'initial spawn is delayed — bosses are rare')
 
   // pull the trigger: force the spawn window open
   wb.nextAt = g.t
   advance(g, 0.05)
-  const boss = g.monsters.find((m) => MONSTER_TYPES[m.kind]?.boss)!
-  assert.equal(boss.kind, 'garmr')
-  const anchor = bossAnchor('meadow')!
+  const boss = g.monsters.find((m) => m.kind === 'garmr')!
+  const anchor = bossAnchors('meadow').find((a) => a.kind === 'garmr')!
   assert.ok(Math.hypot(boss.x - anchor.wx, boss.y - anchor.wy) <= anchor.wr + 1, 'spawns inside its roam area')
 
   // brutal: several times tankier and harder-hitting than anything else around
@@ -294,22 +299,50 @@ test('world boss: random spawn window, brutal stats, long respawn', () => {
   assert.ok(boss.maxHp > Math.max(...regular.map((m) => m.maxHp)) * 1.5, 'boss HP dwarfs regular mobs')
   assert.ok(boss.atk > Math.max(...regular.map((m) => m.atk)), 'boss hits harder')
 
+  // a live boss NEVER duplicates, no matter how often its window reopens
+  g.worldBoss['garmr']!.nextAt = g.t
+  advance(g, 0.05)
+  advance(g, 0.05)
+  assert.equal(g.monsters.filter((m) => m.kind === 'garmr').length, 1, 'exactly one garmr exists')
+
   // slay it: rewards flow, corpse vanishes, respawn pushed far out
   const silver0 = c.silver
   killMonster(g, boss)
   assert.ok(c.silver > silver0, 'boss pays out silver')
   assert.ok((c.bestiary.garmr?.kills ?? 0) === 1)
   advance(g, 0.05)
-  assert.ok(!g.monsters.some((m) => MONSTER_TYPES[m.kind]?.boss), 'boss corpse removed')
-  assert.ok(g.worldBoss['meadow'].nextAt >= g.t + 400, 'long cooldown after a kill')
+  assert.ok(!g.monsters.some((m) => m.kind === 'garmr'), 'boss corpse removed')
+  assert.ok(g.worldBoss['garmr']!.nextAt >= g.t + 400, 'respawns only after a long post-death cooldown')
 
-  // despawn path: a live boss withdraws when nobody fights it
-  g.worldBoss['meadow'].nextAt = g.t
+  // dead bosses DO return when their (forced) window reopens
+  g.worldBoss['garmr']!.nextAt = g.t
   advance(g, 0.05)
-  assert.ok(g.monsters.some((m) => MONSTER_TYPES[m.kind]?.boss), 'boss can appear again on schedule')
-  g.worldBoss['meadow'].despawnAt = g.t
-  advance(g, 0.05)
-  assert.ok(!g.monsters.some((m) => MONSTER_TYPES[m.kind]?.boss), 'ignored boss departs')
+  assert.equal(g.monsters.filter((m) => m.kind === 'garmr').length, 1, 'boss returns after death')
+})
+
+test('level 200 cap with stat points stopping at 120', () => {
+  assert.equal(MAX_BASE_LV, 200)
+  assert.ok(totalStatPointsEarned(120) > totalStatPointsEarned(119), 'points accrue below the cap')
+  assert.equal(totalStatPointsEarned(200), totalStatPointsEarned(120), 'no points past lv 120')
+  assert.ok(totalStatPointsEarned(150) === totalStatPointsEarned(120), 'flat between 120 and 200')
+})
+
+test('boots: equippable slot with bonuses; every boss drops boots at 5%', () => {
+  const c = createCharacter('T', 'vanguard')
+  c.silver = 1000
+  assert.ok(buyEquip(c, 'wolves-paw-boots', 330))
+  const b = c.equipBag[c.equipBag.length - 1]
+  assert.equal(EQUIPMENT[b.defId].slot, 'boots')
+  const baseDef = derived(c).def
+  assert.ok(equipFromBag(c, b.instId))
+  assert.equal(derived(c).def - baseDef, 4)
+  assert.ok(unequipSlot(c, 'boots'))
+  // each boss table carries exactly one 5% boots drop
+  for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri']) {
+    const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id, chance]) => EQUIPMENT[id]?.slot === 'boots')
+    assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
+    assert.equal(bootsDrops[0][1], 0.05, `${boss} boots drop at 5%`)
+  }
 })
 
 test('gem sockets: one gem per item, slot-typed, removable and transferable', () => {

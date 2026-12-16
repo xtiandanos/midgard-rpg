@@ -44,7 +44,9 @@ export interface Character {
   quests: ReturnType<typeof emptyQuests>
 }
 
-export const MAX_BASE_LV = 100
+export const MAX_BASE_LV = 200
+// stat points stop accruing past this level — 120+ is pure bragging rights
+export const STAT_POINT_CAP_LV = 120
 export const MAX_JOB_LV = 50
 export const MAX_STAT = 99
 const SAVE_KEY = 'midgard-hero'
@@ -52,9 +54,10 @@ const SAVE_KEY = 'midgard-hero'
 const BASE_STATS: Stats = { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 }
 
 // a hero earns ~2.5 stat points per base level (alternating 2/3 via the
-// computed pool) — careful budgeting, you can never max every stat
+// computed pool), but only up to the stat-point cap level — careful
+// budgeting, you can never max every stat
 export function totalStatPointsEarned(baseLv: number): number {
-  return Math.max(0, Math.round(2.5 * (baseLv - 1)))
+  return Math.max(0, Math.round(2.5 * (Math.min(baseLv, STAT_POINT_CAP_LV) - 1)))
 }
 
 export function initialStats(classId: string): Stats {
@@ -122,8 +125,8 @@ export function createCharacter(name: string, classId: string): Character {
   return c
 }
 
-// curves tuned for the Lv 100 cap at 3x grind depth: early levels still
-// quick, the road to 100 is a long climb (approx 59k for the final level)
+// curves tuned for the Lv 200 cap at 3x grind depth: early levels still
+// quick, the road to 200 is a long climb (approx 170k for the final level)
 export function expToNext(baseLv: number): number {
   return Math.max(60, Math.round(60 * Math.pow(baseLv, 1.5)))
 }

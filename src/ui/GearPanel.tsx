@@ -13,6 +13,7 @@ const SLOTS: { slot: EquipSlot; label: string; icon: string }[] = [
   { slot: 'armor', label: 'Armor', icon: '🧥' },
   { slot: 'headgear', label: 'Headgear', icon: '🧢' },
   { slot: 'accessory', label: 'Accessory', icon: '💍' },
+  { slot: 'boots', label: 'Boots', icon: '🥾' },
 ]
 
 function bonusText(b: import('../game/items').EquipBonus): string {

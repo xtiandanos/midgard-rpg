@@ -4,7 +4,7 @@
 
 import { MAX_DELTA, TICK_RATE } from './config'
 import { getMap, isWalkable, type GameMap } from './maps'
-import { MONSTER_TYPES, monsterStats, randomZoneSpot, spawnMonstersForMap, bossAnchor, bossMapIds, type Monster } from './monsters'
+import { MONSTER_TYPES, monsterStats, randomZoneSpot, spawnMonstersForMap, bossAnchors, bossMapIds, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkillsFor, elemMult, type Skill, type BuffStat, type Element } from './skills'
 import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, type Character, type Buffs } from './character'
@@ -105,7 +105,7 @@ export interface GameState {
   areaTitle: { text: string; t0: number } | null
   sfx: string[]
   bossFlags: Record<number, { enraged?: boolean; summoned?: boolean }>
-  worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number; despawnAt?: number }>
+  worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number }>
 }
 
 export function createGame(char: Character): GameState {
@@ -162,11 +162,11 @@ export function currentMap(g: GameState): GameMap {
 }
 
 export function loadMap(g: GameState, id: string, spawn: { x: number; y: number }): void {
-  // leaving a map whose world boss is materialized: forget the instance —
-  // if it is still within its spawn window it will re-materialize on return
-  const prevBoss = g.worldBoss?.[g.mapId]
-  if (prevBoss?.id != null) {
-    prevBoss.id = undefined
+  // leaving a map whose world bosses are materialized: forget the
+  // instances — they re-materialize on return (alive bosses never respawn)
+  for (const anchor of bossAnchors(g.mapId)) {
+    const wb = g.worldBoss?.[anchor.kind]
+    if (wb?.id != null) wb.id = undefined
   }
   g.mapId = id
   // snap the arrival point to walkable ground — a bad spawn coordinate
@@ -562,10 +562,9 @@ export function killMonster(g: GameState, m: Monster): void {
   // cooldown (7–12 min) before it can stir again. Announced worldwide.
   if (MONSTER_TYPES[m.kind]?.boss) {
     m.respawnAt = Number.POSITIVE_INFINITY
-    const wb = (g.worldBoss[g.mapId] ??= { nextAt: g.t })
+    const wb = (g.worldBoss[m.kind] ??= { nextAt: g.t })
     wb.spawned = false
     wb.id = undefined
-    wb.despawnAt = undefined
     wb.nextAt = g.t + 420 + Math.random() * 300
     g.sfx.push('roar')
     g.sfx.push('levelup')
@@ -840,71 +839,61 @@ export function update(g: GameState, dt: number): void {
 }
 
 // world boss scheduler — runs for ALL maps, not just the one the hero is
-// on: bosses appear at random moments in their roam areas, stay a few
-// minutes, and every spawn/slay is announced wherever the hero happens to
-// be. Only the map the hero is currently on materializes the actual monster.
+// on. Each boss TYPE exists as exactly one instance: it stirs at a random
+// moment, materializes when its map is loaded, and then simply roams its
+// grounds forever. Only death sends it away, on a long cooldown. Spawns
+// and slayings are announced worldwide.
 function updateWorldBoss(g: GameState): void {
   for (const mapId of bossMapIds()) {
-    const anchor = bossAnchor(mapId)!
-    const wb = (g.worldBoss[mapId] ??= { nextAt: g.t + 75 + Math.random() * 135 })
+    for (const anchor of bossAnchors(mapId)) {
+      const wb = (g.worldBoss[anchor.kind] ??= { nextAt: g.t + 75 + Math.random() * 135 })
 
-    if (!wb.spawned && g.t >= wb.nextAt) {
-      wb.spawned = true
-      wb.despawnAt = g.t + 240 // a 4-minute window to slay it
-      wb.id = undefined
-      g.sfx.push('boss')
-      g.toast = {
-        text: `☠ A world boss stirs: ${MONSTER_TYPES[anchor.kind].name} — ${getMap(mapId).name}!`,
-        t0: g.t,
+      if (!wb.spawned && g.t >= wb.nextAt) {
+        wb.spawned = true
+        wb.id = undefined
+        g.sfx.push('boss')
+        g.toast = {
+          text: `☠ A world boss stirs: ${MONSTER_TYPES[anchor.kind].name} — ${getMap(mapId).name}!`,
+          t0: g.t,
+        }
       }
-    }
-    if (wb.spawned && g.t >= (wb.despawnAt ?? 0)) {
-      // nobody took the challenge — it withdraws, sooner try again
-      wb.spawned = false
-      wb.nextAt = g.t + 90 + Math.random() * 120
-      const boss = wb.id != null ? g.monsters.find((m) => m.id === wb.id) : undefined
-      if (boss) {
-        addFloat(g, boss.x, boss.y, 'The boss departs...', '#c9d8f4')
-        g.monsters = g.monsters.filter((m) => m !== boss)
+      if (wb.spawned && mapId === g.mapId && wb.id == null) {
+        // the boss's map is loaded and it has not materialized yet — spawn it
+        const st = monsterStats(anchor.kind, anchor.lv)
+        const spot = randomZoneSpot(mapId, { homeX: anchor.wx, homeY: anchor.wy, zoneR: anchor.wr })
+        const m: Monster = {
+          id: g.nextId.n++,
+          kind: anchor.kind,
+          lv: anchor.lv,
+          radius: MONSTER_TYPES[anchor.kind].radius,
+          speed: MONSTER_TYPES[anchor.kind].speed,
+          facing: 1 as 1 | -1,
+          hp: st.maxHp,
+          maxHp: st.maxHp,
+          x: spot.x,
+          y: spot.y,
+          homeX: spot.x,
+          homeY: spot.y,
+          tx: spot.x,
+          ty: spot.y,
+          roamAt: g.t + 2,
+          aggro: false,
+          atkCd: 0,
+          hitAt: -99,
+          dead: false,
+          respawnAt: 0,
+          exp: st.exp,
+          jobExp: st.jobExp,
+          silver: st.silver,
+          atk: st.atk,
+          def: st.def,
+          enraged: false,
+          summoned: false,
+        }
+        g.monsters.push(m)
+        wb.id = m.id
+        addFloat(g, m.x, m.y, '☠ WORLD BOSS', '#ff7a6b')
       }
-      wb.id = undefined
-    }
-    if (wb.spawned && mapId === g.mapId && wb.id == null) {
-      // the boss's map is loaded and it has not materialized yet — spawn it
-      const st = monsterStats(anchor.kind, anchor.lv)
-      const spot = randomZoneSpot(mapId, { homeX: anchor.wx, homeY: anchor.wy, zoneR: anchor.wr })
-      const m: Monster = {
-        id: g.nextId.n++,
-        kind: anchor.kind,
-        lv: anchor.lv,
-        radius: MONSTER_TYPES[anchor.kind].radius,
-        speed: MONSTER_TYPES[anchor.kind].speed,
-        facing: 1 as 1 | -1,
-        hp: st.maxHp,
-        maxHp: st.maxHp,
-        x: spot.x,
-        y: spot.y,
-        homeX: spot.x,
-        homeY: spot.y,
-        tx: spot.x,
-        ty: spot.y,
-        roamAt: g.t + 2,
-        aggro: false,
-        atkCd: 0,
-        hitAt: -99,
-        dead: false,
-        respawnAt: 0,
-        exp: st.exp,
-        jobExp: st.jobExp,
-        silver: st.silver,
-        atk: st.atk,
-        def: st.def,
-        enraged: false,
-        summoned: false,
-      }
-      g.monsters.push(m)
-      wb.id = m.id
-      addFloat(g, m.x, m.y, '☠ WORLD BOSS', '#ff7a6b')
     }
   }
 }
