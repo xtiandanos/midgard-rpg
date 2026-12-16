@@ -690,6 +690,12 @@ export function update(g: GameState, dt: number): void {
 
   const d = derived(g.char)
 
+  // ---- natural regen (base vit/int plus gear, e.g. Heart Garnet gems)
+  if (alive) {
+    if (g.char.hp < d.maxHp) g.char.hp = Math.min(d.maxHp, g.char.hp + d.regenHp * dt)
+    if (g.char.sp < d.maxSp) g.char.sp = Math.min(d.maxSp, g.char.sp + d.regenSp * dt)
+  }
+
   // ---- movement
   if (alive && p.moving) {
     const dx = p.tx - p.x

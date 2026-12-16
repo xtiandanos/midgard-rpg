@@ -214,6 +214,7 @@ export function derived(c: Character): Derived {
   let gearMatk = 0
   let gearDef = 0
   let gearHp = 0
+  let gearSp = 0
   let gearAspd = 1
   let gearRegenHp = 0
   let gearRegenSp = 0
@@ -231,6 +232,7 @@ export function derived(c: Character): Derived {
         else if (k === 'matk') gearMatk += v * mult
         else if (k === 'def') gearDef += v * mult
         else if (k === 'hp') gearHp += v * mult
+        else if (k === 'sp') gearSp += v * mult
         else if (k === 'regenHp') gearRegenHp += v * mult
         else if (k === 'regenSp') gearRegenSp += v * mult
         else if (k === 'aspdPct') gearAspd += v / 100 * mult
@@ -246,7 +248,7 @@ export function derived(c: Character): Derived {
   const job = JOBS[c.jobId]
   return {
     maxHp: Math.round((60 + (c.baseLv - 1) * 14 + eff.vit * 7 + gearHp) * tank * (1 + (job?.hpPct ?? 0))),
-    maxSp: 20 + (c.baseLv - 1) * 5 + eff.int * 3,
+    maxSp: 20 + (c.baseLv - 1) * 5 + eff.int * 3 + gearSp,
     atk: Math.round((6 + eff.str * 2 + c.baseLv + gearAtk) * (1 + (job?.atkPct ?? 0))),
     matk: Math.round((6 + eff.int * 2.2 + c.baseLv + gearMatk) * (1 + (job?.matkPct ?? 0))),
     def: Math.round((eff.vit * 0.8 + gearDef) * (1 + (job?.defPct ?? 0))),

@@ -105,6 +105,8 @@ export default function GearPanel({
     ['Hit', String(d.hit)],
     ['Critical', `${Math.round(d.crit * 100)}%`],
     ['Aspd', String(Math.round(d.aspd * 100))],
+    ['HP Regen', `${Math.round(d.regenHp * 10) / 10}/s`],
+    ['SP Regen', `${Math.round(d.regenSp * 10) / 10}/s`],
     ['Status Point', String(hero.statPoints)],
   ]
 
