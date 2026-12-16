@@ -1,10 +1,11 @@
+import { CLASSES } from '../game/classes'
 import { EQUIPMENT, ITEMS, RARITY_COLORS, socketCount, socketedItems, type EquipSlot } from '../game/items'
 import {
+  derived,
   equipFromBag,
-  unequipSlot,
+  gearStatBonuses,
   sellEquip,
-  refineCost,
-  refineChance,
+  unequipSlot,
   type Character,
 } from '../game/character'
 
@@ -15,6 +16,191 @@ const SLOTS: { slot: EquipSlot; label: string; icon: string }[] = [
   { slot: 'accessory', label: 'Accessory', icon: '💍' },
   { slot: 'boots', label: 'Boots', icon: '🥾' },
 ]
+
+// classic-RO style equip window: slot boxes flanking the character,
+// status table with blue "+gear" values underneath
+export default function GearPanel({
+  hero,
+  onUpdate,
+  onClose,
+}: {
+  hero: Character
+  onUpdate: (c: Character) => void
+  onClose: () => void
+}) {
+  const apply = (fn: (c: Character) => boolean) => {
+    if (fn(hero)) onUpdate({ ...hero })
+  }
+  const gear = gearStatBonuses(hero)
+  const d = derived(hero)
+  const cls = CLASSES.find((c) => c.id === hero.classId)
+  const slot = (s: EquipSlot) => ({ s, inst: hero.equipment[s] })
+
+  const leftSlots = [slot('headgear'), slot('accessory')]
+  const rightSlots = [slot('armor'), slot('weapon'), slot('boots')]
+
+  const statRows: [string, number, number][] = (
+    [
+      ['Str', 'str'],
+      ['Agi', 'agi'],
+      ['Vit', 'vit'],
+      ['Int', 'int'],
+      ['Dex', 'dex'],
+      ['Luk', 'luk'],
+    ] as const
+  ).map(([label, k]) => [label, hero.stats[k], gear[k]])
+
+  const combatRows: [string, string][] = [
+    ['Atk', String(d.atk)],
+    ['Matk', String(d.matk)],
+    ['Def', String(d.def)],
+    ['Flee', String(d.flee)],
+    ['Hit', String(d.hit)],
+    ['Critical', `${Math.round(d.crit * 100)}%`],
+    ['Aspd', String(Math.round(d.aspd * 100))],
+    ['Status Point', String(hero.statPoints)],
+  ]
+
+  return (
+    <div className="mc-sheet ro-skin">
+      <div className="ro-titlebar">
+        <strong>Equip</strong>
+        <span className="ro-tab active">General</span>
+        <span className="ro-tab" title="Not yet">Costume</span>
+        <button className="mc-btn ro-close" onClick={onClose}>
+          ✕
+        </button>
+      </div>
+
+      <div className="ro-grid">
+        <div className="ro-col">
+          {leftSlots.map(({ s, inst }) => (
+            <SlotBox key={s} label={SLOTS.find((x) => x.slot === s)!.label} inst={inst} onRemove={() => apply((c) => unequipSlot(c, s))} />
+          ))}
+        </div>
+        <div className="ro-hero">
+          <div className="ro-hero-glyph">{cls?.glyph ?? '🛡️'}</div>
+          <div className="ro-hero-name">{hero.name}</div>
+          <div className="ro-hero-sub">
+            {cls?.name} · Lv {hero.baseLv}
+          </div>
+          <div className="ro-hero-sub">Job Lv {hero.jobLv}</div>
+        </div>
+        <div className="ro-col">
+          {rightSlots.map(({ s, inst }) => (
+            <SlotBox key={s} label={SLOTS.find((x) => x.slot === s)!.label} inst={inst} onRemove={() => apply((c) => unequipSlot(c, s))} />
+          ))}
+        </div>
+      </div>
+
+      <div className="ro-status">
+        <div className="ro-status-col">
+          {statRows.map(([label, base, bonus]) => (
+            <div className="ro-status-row" key={label}>
+              <span className="ro-status-label">{label}</span>
+              <span className="ro-status-value">
+                {base}
+                {bonus > 0 && <em> +{bonus}</em>}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="ro-status-col">
+          {combatRows.map(([label, value]) => (
+            <div className="ro-status-row" key={label}>
+              <span className="ro-status-label">{label}</span>
+              <span className="ro-status-value">{value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="ro-bag-title">Item List — click Equip to wear</div>
+      <div className="ro-bag">
+        {hero.equipBag.length === 0 && <p className="ro-bag-empty">Bag is empty. Sigrid sells starter gear.</p>}
+        {hero.equipBag.map((inst) => {
+          const def = EQUIPMENT[inst.defId]
+          if (!def) return null
+          const wrongClass = def.classId && def.classId !== hero.classId
+          const gems = socketedItems(inst)
+          return (
+            <div className="ro-slot bag" key={inst.instId}>
+              <div className="ro-slot-name">
+                {def.name}
+                {inst.plus > 0 ? ` +${inst.plus}` : ''}
+                {gems.length > 0 && (
+                  <span className="ro-slot-gems" title={gems.map((id) => ITEMS[id]?.name ?? id).join(', ')}>
+                    {' '}
+                    {gems.map((id) => ITEMS[id]?.icon ?? '🔹').join('')}
+                  </span>
+                )}
+                <small className="ro-slot-sub">
+                  {def.slot} · {bonusText(def.bonus)}
+                  {socketCount(def) > 0 ? ` · socket ${gems.length}/${socketCount(def)}` : ''}
+                  {wrongClass ? ' · wrong class!' : ''}
+                </small>
+              </div>
+              <div className="ro-slot-actions">
+                <button className="ro-btn" disabled={!!wrongClass} onClick={() => apply((c) => equipFromBag(c, inst.instId))}>
+                  Equip
+                </button>
+                <button className="ro-btn" title="Sell to Sigrid at half value" onClick={() => apply((c) => sellEquip(c, inst.instId))}>
+                  Sell
+                </button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <p className="ro-tip">
+        Tip: refine gear at Brom's forge (+1..+10) — each level boosts the item's bonuses by 12%. Gems are
+        socketed at the forge too.
+      </p>
+    </div>
+  )
+}
+
+function SlotBox({
+  label,
+  inst,
+  onRemove,
+}: {
+  label: string
+  inst?: { instId: string; defId: string; plus: number; gems?: string[]; rune?: string }
+  onRemove: () => void
+}) {
+  const def = inst && EQUIPMENT[inst.defId]
+  if (!inst || !def) {
+    return (
+      <div className="ro-slot empty">
+        <div className="ro-slot-name dim">{label}</div>
+        <div className="ro-slot-icon dim">·</div>
+      </div>
+    )
+  }
+  const gems = socketedItems(inst)
+  return (
+    <div className="ro-slot filled">
+      <div className="ro-slot-name">
+        {def.name}
+        {inst.plus > 0 ? ` +${inst.plus}` : ''}
+        {gems.length > 0 && (
+          <span className="ro-slot-gems" title={gems.map((id) => ITEMS[id]?.name ?? id).join(', ')}>
+            {' '}
+            {gems.map((id) => ITEMS[id]?.icon ?? '🔹').join('')}
+          </span>
+        )}
+      </div>
+      <div className="ro-slot-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
+        {def.icon}
+      </div>
+      <button className="ro-slot-x" title="Move to bag" onClick={onRemove}>
+        ✕
+      </button>
+    </div>
+  )
+}
 
 function bonusText(b: import('../game/items').EquipBonus): string {
   const labels: Record<string, string> = {
@@ -29,133 +215,3 @@ function bonusText(b: import('../game/items').EquipBonus): string {
       .join(', ') || 'no bonuses'
   )
 }
-
-function instLabel(inst: { defId: string; plus: number; rune?: string }): string {
-  const def = EQUIPMENT[inst.defId]
-  return `${def?.name ?? inst.defId}${inst.plus > 0 ? ` +${inst.plus}` : ''}${inst.rune ? ' 🔹 socketed' : ''}`
-}
-
-// GearPanel — view and edit everything the hero is wearing.
-export default function GearPanel({
-  hero,
-  onUpdate,
-  onClose,
-}: {
-  hero: Character
-  onUpdate: (c: Character) => void
-  onClose: () => void
-}) {
-  const apply = (fn: (c: Character) => boolean) => {
-    if (fn(hero)) onUpdate({ ...hero })
-  }
-
-  const unequipped = SLOTS.map((s) => ({ ...s, inst: hero.equipment[s.slot] }))
-
-  return (
-    <div className="mc-sheet">
-      <div className="mc-sheet-head">
-        <h2>🛡️ Gear</h2>
-        <span className="mc-sheet-class">Equipment</span>
-        <button className="mc-btn mc-sheet-close" onClick={onClose}>
-          ✕
-        </button>
-      </div>
-
-      <h3 className="mc-contracts-title">Equipped</h3>
-      <div className="mc-shop-list">
-        {unequipped.map(({ slot, label, icon, inst }) => (
-          <div className="mc-shop-row" key={slot}>
-            {inst && EQUIPMENT[inst.defId] ? (
-              (() => {
-                const def = EQUIPMENT[inst.defId]
-                return (
-                  <>
-                    <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
-                      {def.icon}
-                    </span>
-                    <div className="mc-shop-info">
-                      <strong style={{ color: RARITY_COLORS[def.rarity] }}>
-                        {def.name}
-                        {inst.plus > 0 ? ` +${inst.plus}` : ''}
-                      </strong>
-                      <small>{bonusText(def.bonus)}</small>
-                      <small className="mc-job-skill">
-                        {socketedItems(inst).length > 0
-                          ? `🔹 ${socketedItems(inst).map((id) => ITEMS[id]?.name ?? id).join(', ')}`
-                          : socketCount(def) > 0
-                            ? `Sockets: ${socketCount(def)} (set at Brom's forge)`
-                            : ''}
-                      </small>
-                    </div>
-                    <button
-                      className="mc-btn"
-                      onClick={() => apply((c) => unequipSlot(c, slot))}
-                      title="Move to bag"
-                    >
-                      Remove
-                    </button>
-                  </>
-                )
-              })()
-            ) : (
-              <div className="mc-shop-info">
-                <strong style={{ color: 'var(--mc-dim)' }}>Empty {label}</strong>
-                <small>Buy gear from Sigrid, then equip it from the bag below.</small>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <h3 className="mc-contracts-title">Bag — click Equip to wear</h3>
-      <div className="mc-shop-list">
-        {hero.equipBag.length === 0 && (
-          <p className="mc-inv-empty">Bag is empty. Sigrid sells starter gear.</p>
-        )}
-        {hero.equipBag.map((inst) => {
-          const def = EQUIPMENT[inst.defId]
-          if (!def) return null
-          const wrongClass = def.classId && def.classId !== hero.classId
-          return (
-            <div className="mc-shop-row" key={inst.instId}>
-              <span className="mc-shop-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
-                {def.icon}
-              </span>
-              <div className="mc-shop-info">
-                <strong style={{ color: RARITY_COLORS[def.rarity] }}>
-                  {def.name}
-                  {inst.plus > 0 ? ` +${inst.plus}` : ''}
-                </strong>
-                <small>
-                  {def.slot} · {bonusText(def.bonus)}
-                  {wrongClass ? ' · wrong class!' : ''}
-                </small>
-              </div>
-              <div className="mc-quest-row">
-                <button
-                  className="mc-btn"
-                  disabled={!!wrongClass}
-                  onClick={() => apply((c) => equipFromBag(c, inst.instId))}
-                >
-                  Equip
-                </button>
-                <button
-                  className="mc-btn mc-sell"
-                  title="Sell to Sigrid at half value"
-                  onClick={() => apply((c) => sellEquip(c, inst.instId))}
-                >
-                  Sell
-                </button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      <p className="mc-inv-empty">
-        Tip: refine gear at Brom's forge (+1..+10) — each level boosts the item's bonuses by 12%.
-      </p>
-    </div>
-  )
-}
-

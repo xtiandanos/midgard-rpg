@@ -1114,3 +1114,256 @@ body {
   color: var(--mc-dim);
   font-style: italic;
 }
+
+/* classic-RO style equip window (GearPanel ro-skin) */
+
+.mc-sheet.ro-skin {
+  background: linear-gradient(#c6bfae, #b3ac9c);
+  border-color: #6b6456;
+  color: #2e2a22;
+  max-width: 560px;
+  margin: 0 auto;
+  gap: 8px;
+}
+
+.ro-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #57503f;
+  border: 1px solid #3e3a30;
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: #f0ead8;
+  font-size: 0.9rem;
+}
+
+.ro-tab {
+  background: #6e6754;
+  border: 1px solid #3e3a30;
+  border-radius: 3px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  color: #cfc8b4;
+}
+.ro-tab.active {
+  background: #8a8168;
+  color: #fff;
+  font-weight: 700;
+}
+
+.ro-close {
+  margin-left: auto;
+  min-width: 32px;
+  padding: 2px 8px;
+  background: #7a3530;
+  border-color: #3e2a26;
+  color: #f0ead8;
+}
+
+.ro-grid {
+  display: grid;
+  grid-template-columns: 1fr minmax(96px, 130px) 1fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ro-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ro-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
+  background: #ddd6c6;
+  border: 1px solid #988e74;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ro-slot.empty {
+  background: #c4bda9;
+  border-style: dashed;
+}
+.ro-slot.filled {
+  box-shadow: inset 0 0 0 1px rgba(122, 102, 60, 0.35);
+}
+
+.ro-slot-name {
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: #2a4fc0;
+  line-height: 1.15;
+  min-width: 0;
+  overflow: hidden;
+}
+.ro-slot.empty .ro-slot-name,
+.ro-slot-name.dim {
+  color: #857c66;
+  font-weight: 400;
+}
+.ro-slot-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 0.62rem;
+  color: #6b6454;
+}
+
+.ro-slot-icon {
+  margin-left: auto;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.ro-slot-gems {
+  font-size: 0.66rem;
+}
+
+.ro-slot-x {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: transparent;
+  border: none;
+  color: #8a3530;
+  font-size: 0.7rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.ro-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: #57503f;
+  border: 1px solid #3e3a30;
+  border-radius: 6px;
+  padding: 12px 6px;
+  text-align: center;
+}
+.ro-hero-glyph {
+  font-size: 2rem;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+.ro-hero-name {
+  color: #f0ead8;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.ro-hero-sub {
+  color: #b5ac96;
+  font-size: 0.66rem;
+}
+
+.ro-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #37332c;
+  border: 1px solid #57503f;
+  border-radius: 6px;
+  padding: 6px;
+}
+
+.ro-status-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ro-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 1px 6px;
+  border-bottom: 1px solid rgba(87, 80, 63, 0.6);
+}
+
+.ro-status-label {
+  color: #d8d2c2;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.ro-status-value {
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.ro-status-value em {
+  font-style: normal;
+  color: #6fa8ff;
+}
+
+.ro-bag-title {
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: #4a4438;
+  margin-top: 2px;
+}
+
+.ro-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 220px;
+  overflow: auto;
+}
+.ro-bag-empty {
+  color: #6b6454;
+  font-size: 0.72rem;
+  font-style: italic;
+  margin: 0;
+}
+.ro-slot.bag {
+  flex-wrap: wrap;
+}
+.ro-slot.bag .ro-slot-name {
+  flex: 1 1 60%;
+}
+.ro-slot-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.ro-btn {
+  background: #8a8168;
+  border: 1px solid #57503f;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.ro-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ro-tip {
+  font-size: 0.66rem;
+  font-style: italic;
+  color: #6b6454;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .ro-grid {
+    grid-template-columns: 1fr;
+  }
+  .ro-hero {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 8px;
+    gap: 10px;
+  }
+}
