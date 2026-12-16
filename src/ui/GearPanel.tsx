@@ -19,6 +19,15 @@ const RO_NAME_COLORS: Record<Rarity, string> = {
   mythic: '#0e9e86',
 }
 
+// type icon per equipment slot, shown before the item name
+const TYPE_ICONS: Record<EquipSlot, string> = {
+  weapon: '⚔️',
+  armor: '🧥',
+  headgear: '🧢',
+  accessory: '💍',
+  boots: '🥾',
+}
+
 const SLOTS: { slot: EquipSlot; label: string; icon: string }[] = [
   { slot: 'weapon', label: 'Weapon', icon: '⚔️' },
   { slot: 'armor', label: 'Armor', icon: '🧥' },
@@ -136,6 +145,9 @@ export default function GearPanel({
           return (
             <div className="ro-slot bag" key={inst.instId}>
               <div className="ro-slot-name" style={{ color: RO_NAME_COLORS[def.rarity] }}>
+                <span className="ro-slot-type" title={def.slot}>
+                  {TYPE_ICONS[def.slot]}
+                </span>
                 {def.name}
                 {inst.plus > 0 ? ` +${inst.plus}` : ''}
                 <span className={`ro-slot-rarity ro-rar-${def.rarity}`}>{def.rarity}</span>
@@ -194,6 +206,9 @@ function SlotBox({
   return (
     <div className="ro-slot filled">
       <div className="ro-slot-name" style={{ color: RO_NAME_COLORS[def.rarity] }}>
+        <span className="ro-slot-type" title={def.slot}>
+          {TYPE_ICONS[def.slot]}
+        </span>
         {def.name}
         {inst.plus > 0 ? ` +${inst.plus}` : ''}
         {gems.length > 0 && (
