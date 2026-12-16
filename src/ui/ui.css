@@ -1393,3 +1393,10 @@ body {
   font-size: 0.7rem;
   opacity: 0.75;
 }
+
+/* paper-doll avatar: live-rendered hero with equipped gear */
+.ro-hero-avatar {
+  width: 116px;
+  height: 128px;
+  background: radial-gradient(ellipse at 50% 78%, #6e6754 0%, transparent 62%);
+}

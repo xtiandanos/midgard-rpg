@@ -2428,7 +2428,7 @@ const HERO_LOOKS: Record<string, HeroLook> = {
   },
 }
 
-function drawPlayer(
+export function drawPlayer(
   ctx: CanvasRenderingContext2D,
   g: GameState,
   classColor: string,

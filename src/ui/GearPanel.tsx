@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { CLASSES } from '../game/classes'
 import { EQUIPMENT, ITEMS, RARITY_COLORS, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
 import {
@@ -8,6 +9,8 @@ import {
   unequipSlot,
   type Character,
 } from '../game/character'
+import { drawPlayer } from '../game/GameCanvas'
+import { worldToScreen } from '../game/iso'
 
 // same rarity hues as the game's palette, darkened for the beige RO skin
 const RO_NAME_COLORS: Record<Rarity, string> = {
@@ -50,9 +53,33 @@ export default function GearPanel({
   const apply = (fn: (c: Character) => boolean) => {
     if (fn(hero)) onUpdate({ ...hero })
   }
+
+  // paper-doll: the real hero renderer, so equipped gear shows on the body
+  const avatarRef = useRef<HTMLCanvasElement>(null)
+  const cls = CLASSES.find((c) => c.id === hero.classId)
+  const clsColor = cls?.color ?? '#4e6ec4'
+  useEffect(() => {
+    const cv = avatarRef.current
+    if (!cv) return
+    const dpr = 2
+    const w = 116
+    const h = 128
+    cv.width = w * dpr
+    cv.height = h * dpr
+    const ctx = cv.getContext('2d')!
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+    const fake = {
+      t: 0.4,
+      player: { x: 0, y: 0, tx: 0, ty: 0, moving: false, facing: 1 as 1 | -1 },
+      char: hero,
+      attackCd: 0,
+    } as unknown as Parameters<typeof drawPlayer>[1]
+    // hero feet land at world-screen (0,0); shift the camera to center them
+    drawPlayer(ctx, fake, clsColor, -w / 2, -(h - 14))
+  }, [hero, clsColor])
   const gear = gearStatBonuses(hero)
   const d = derived(hero)
-  const cls = CLASSES.find((c) => c.id === hero.classId)
   const slot = (s: EquipSlot) => ({ s, inst: hero.equipment[s] })
 
   const leftSlots = [slot('headgear'), slot('accessory')]
@@ -98,7 +125,7 @@ export default function GearPanel({
           ))}
         </div>
         <div className="ro-hero">
-          <div className="ro-hero-glyph">{cls?.glyph ?? '🛡️'}</div>
+          <canvas ref={avatarRef} className="ro-hero-avatar" />
           <div className="ro-hero-name">{hero.name}</div>
           <div className="ro-hero-sub">
             {cls?.name} · Lv {hero.baseLv}
