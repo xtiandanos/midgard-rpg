@@ -46,7 +46,7 @@ const canvasStub = {
 import { adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
 import { EQUIPMENT, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
-import { getMap } from '../src/game/maps'
+import { getMap, isWalkable } from '../src/game/maps'
 import { spawnMonstersForMap, bossAnchor, MONSTER_TYPES, ZONES } from '../src/game/monsters'
 import { getSkillsFor } from '../src/game/skills'
 import { tier1Options, tier3Options } from '../src/game/jobs'
@@ -246,6 +246,31 @@ test('buy/sell/equip loop mutates the canonical character', () => {
   assert.equal(c.equipment.weapon, undefined)
   assert.ok(refineEquip(c, inst.instId).ok || c.silver > 0) // may fail by chance — either way state is sane
   assert.ok(sellEquip(c, inst.instId))
+})
+
+test('every portal teleport target lands on walkable ground', () => {
+  for (const id of ['meadow', 'grove', 'catacombs', 'jotunhold']) {
+    const map = getMap(id)
+    assert.ok(map.portals.length > 0, `${id} has portals`)
+    for (const p of map.portals) {
+      const dest = getMap(p.to)
+      const tx = Math.floor(p.spawn.x)
+      const ty = Math.floor(p.spawn.y)
+      assert.ok(
+        isWalkable(dest, tx, ty),
+        `portal '${p.label}' on ${id} spawns into solid ground at (${tx},${ty}) on ${p.to}`,
+      )
+    }
+  }
+  // regression: the old catacombs arrival embedded the hero in rock —
+  // loadMap must snap any unwalkable arrival to open ground
+  const c = createCharacter('T', 'warden')
+  const g = createGame(c)
+  loadMap(g, 'catacombs', { x: 17, y: 8 })
+  assert.ok(
+    isWalkable(currentMap(g), Math.floor(g.player.x), Math.floor(g.player.y)),
+    'hero never materializes inside rock',
+  )
 })
 
 test('world boss: random spawn window, brutal stats, long respawn', () => {

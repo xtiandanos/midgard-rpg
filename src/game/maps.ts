@@ -287,6 +287,8 @@ function genJotunhold(): GameMap {
   path(b, 20, 4, 20, 34, 3)
   path(b, 6, 20, 34, 20, 3)
   map.spawn = { x: 20, y: 34 }
+  // way back out — without this the deeps are a one-way trap
+  map.portals.push({ x: 20, y: 32, r: 1.5, label: 'Back to the Catacombs', to: 'catacombs', spawn: { x: 28, y: 27 } })
 
   // frozen dressing: glowing ice crystals, snow mounds, frozen bones
   scatterDecor(b, 16, 1200, ['crystal', 'rubble', 'bones'], [T_ICE, T_STONE], [{ x: 20, y: 34 }])
@@ -312,7 +314,15 @@ function upscale(map: GameMap, factor: number): GameMap {
     h,
     tiles,
     decor: map.decor.map((d) => ({ ...d, x: s(d.x), y: s(d.y) })),
-    portals: map.portals.map((pt) => ({ ...pt, x: s(pt.x), y: s(pt.y), r: pt.r * factor })),
+    portals: map.portals.map((pt) => ({
+      ...pt,
+      x: s(pt.x),
+      y: s(pt.y),
+      r: pt.r * factor,
+      // the teleport target must scale too — otherwise arrivals land in
+      // raw tile coords of the big map, which is often solid rock
+      spawn: { x: s(pt.spawn.x), y: s(pt.spawn.y) },
+    })),
     spawn: { x: s(map.spawn.x), y: s(map.spawn.y) },
     npcs: map.npcs.map((n) => ({ ...n, x: s(n.x), y: s(n.y) })),
   }

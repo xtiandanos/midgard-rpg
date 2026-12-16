@@ -169,11 +169,35 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
     prevBoss.id = undefined
   }
   g.mapId = id
-  g.player.x = spawn.x
+  // snap the arrival point to walkable ground — a bad spawn coordinate
+  // used to embed the hero in rock with nowhere to go
+  const dest = getMap(id)
+  let sx = spawn.x
+  let sy = spawn.y
+  if (!isWalkable(dest, Math.floor(sx), Math.floor(sy))) {
+    let found = false
+    for (let rr = 1; rr <= 12 && !found; rr++) {
+      for (let da = 0; da < 16 && !found; da++) {
+        const ang = (da / 16) * Math.PI * 2
+        const nx = Math.floor(sx) + Math.round(Math.cos(ang) * rr)
+        const ny = Math.floor(sy) + Math.round(Math.sin(ang) * rr)
+        if (isWalkable(dest, nx, ny)) {
+          sx = nx + 0.5
+          sy = ny + 0.5
+          found = true
+        }
+      }
+    }
+    if (!found) {
+      sx = dest.spawn.x
+      sy = dest.spawn.y
+    }
+  }
+  g.player.x = sx
   g.areaTitle = { text: getMap(id).name, t0: g.t }
-  g.player.y = spawn.y
-  g.player.tx = spawn.x
-  g.player.ty = spawn.y
+  g.player.y = sy
+  g.player.tx = sx
+  g.player.ty = sy
   g.player.moving = false
   g.target = null
   g.targetMonster = null
