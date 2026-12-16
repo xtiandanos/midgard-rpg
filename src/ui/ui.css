@@ -1367,3 +1367,22 @@ body {
     gap: 10px;
   }
 }
+
+/* rarity tag on RO-skin item names */
+.ro-slot-rarity {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.56rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #f4efe2;
+  background: #857c66;
+  vertical-align: 1px;
+}
+.ro-slot-rarity.ro-rar-rare { background: #2a6ab8; }
+.ro-slot-rarity.ro-rar-epic { background: #a44ad0; }
+.ro-slot-rarity.ro-rar-legendary { background: #b8860b; }
+.ro-slot-rarity.ro-rar-mythic { background: #0e9e86; }

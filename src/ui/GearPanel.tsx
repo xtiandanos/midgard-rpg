@@ -1,5 +1,5 @@
 import { CLASSES } from '../game/classes'
-import { EQUIPMENT, ITEMS, RARITY_COLORS, socketCount, socketedItems, type EquipSlot } from '../game/items'
+import { EQUIPMENT, ITEMS, RARITY_COLORS, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
 import {
   derived,
   equipFromBag,
@@ -8,6 +8,16 @@ import {
   unequipSlot,
   type Character,
 } from '../game/character'
+
+// same rarity hues as the game's palette, darkened for the beige RO skin
+const RO_NAME_COLORS: Record<Rarity, string> = {
+  common: '#5a6474',
+  fine: '#3e7a2a',
+  rare: '#2a6ab8',
+  epic: '#a44ad0',
+  legendary: '#b8860b',
+  mythic: '#0e9e86',
+}
 
 const SLOTS: { slot: EquipSlot; label: string; icon: string }[] = [
   { slot: 'weapon', label: 'Weapon', icon: '⚔️' },
@@ -125,9 +135,10 @@ export default function GearPanel({
           const gems = socketedItems(inst)
           return (
             <div className="ro-slot bag" key={inst.instId}>
-              <div className="ro-slot-name">
+              <div className="ro-slot-name" style={{ color: RO_NAME_COLORS[def.rarity] }}>
                 {def.name}
                 {inst.plus > 0 ? ` +${inst.plus}` : ''}
+                <span className={`ro-slot-rarity ro-rar-${def.rarity}`}>{def.rarity}</span>
                 {gems.length > 0 && (
                   <span className="ro-slot-gems" title={gems.map((id) => ITEMS[id]?.name ?? id).join(', ')}>
                     {' '}
@@ -182,7 +193,7 @@ function SlotBox({
   const gems = socketedItems(inst)
   return (
     <div className="ro-slot filled">
-      <div className="ro-slot-name">
+      <div className="ro-slot-name" style={{ color: RO_NAME_COLORS[def.rarity] }}>
         {def.name}
         {inst.plus > 0 ? ` +${inst.plus}` : ''}
         {gems.length > 0 && (
@@ -191,6 +202,7 @@ function SlotBox({
             {gems.map((id) => ITEMS[id]?.icon ?? '🔹').join('')}
           </span>
         )}
+        <span className={`ro-slot-rarity ro-rar-${def.rarity}`}>{def.rarity}</span>
       </div>
       <div className="ro-slot-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
         {def.icon}
