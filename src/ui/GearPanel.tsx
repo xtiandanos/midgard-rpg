@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CLASSES } from '../game/classes'
-import { EQUIPMENT, ITEMS, RARITY_COLORS, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
+import { EQUIPMENT, ITEMS, RARITY_COLORS, bonusText, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
 import {
   derived,
   equipFromBag,
@@ -180,13 +180,18 @@ export default function GearPanel({
                 {inst.plus > 0 ? ` +${inst.plus}` : ''}
                 <span className={`ro-slot-rarity ro-rar-${def.rarity}`}>{def.rarity}</span>
                 {gems.length > 0 && (
-                  <span className="ro-slot-gems" title={gems.map((id) => ITEMS[id]?.name ?? id).join(', ')}>
+                  <span
+                    className="ro-slot-gems"
+                    title={gems.map((id) => `${ITEMS[id]?.name ?? id} — ${bonusText(ITEMS[id]?.bonus ?? {})}`).join('\n')}
+                  >
                     {' '}
                     {gems.map((id) => ITEMS[id]?.icon ?? '🔹').join('')}
                   </span>
                 )}
                 <small className="ro-slot-sub">
                   {def.slot} · {bonusText(def.bonus)}
+                  {gems.length > 0 &&
+                    ` · ${gems.map((id) => bonusText(ITEMS[id]?.bonus ?? {})).join(' + ')}`}
                   {socketCount(def) > 0 ? ` · socket ${gems.length}/${socketCount(def)}` : ''}
                   {wrongClass ? ' · wrong class!' : ''}
                 </small>
@@ -240,7 +245,10 @@ function SlotBox({
         {def.name}
         {inst.plus > 0 ? ` +${inst.plus}` : ''}
         {gems.length > 0 && (
-          <span className="ro-slot-gems" title={gems.map((id) => ITEMS[id]?.name ?? id).join(', ')}>
+          <span
+            className="ro-slot-gems"
+            title={gems.map((id) => `${ITEMS[id]?.name ?? id} — ${bonusText(ITEMS[id]?.bonus ?? {})}`).join('\n')}
+          >
             {' '}
             {gems.map((id) => ITEMS[id]?.icon ?? '🔹').join('')}
           </span>
@@ -257,16 +265,3 @@ function SlotBox({
   )
 }
 
-function bonusText(b: import('../game/items').EquipBonus): string {
-  const labels: Record<string, string> = {
-    str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT', dex: 'DEX', luk: 'LUK',
-    atk: 'ATK', matk: 'MATK', def: 'DEF', hp: 'HP', sp: 'SP',
-    aspdPct: 'ASPD%', regenHp: 'HP/s', regenSp: 'SP/s',
-  }
-  return (
-    Object.entries(b)
-      .filter(([, v]) => v)
-      .map(([k, v]) => `+${v} ${labels[k] ?? k}`)
-      .join(', ') || 'no bonuses'
-  )
-}

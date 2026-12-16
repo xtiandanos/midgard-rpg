@@ -32,6 +32,21 @@ export interface EquipBonus {
   regenSp?: number // SP restored per second
 }
 
+// human-readable "+10 ATK, +60 HP" style text for an EquipBonus
+export function bonusText(b: EquipBonus): string {
+  const labels: Record<string, string> = {
+    str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT', dex: 'DEX', luk: 'LUK',
+    atk: 'ATK', matk: 'MATK', def: 'DEF', hp: 'HP', sp: 'SP',
+    aspdPct: 'ASPD%', regenHp: 'HP/s', regenSp: 'SP/s',
+  }
+  return (
+    Object.entries(b)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `+${v} ${labels[k] ?? k}`)
+      .join(', ') || 'no bonuses'
+  )
+}
+
 export interface ItemDef {
   id: string
   name: string

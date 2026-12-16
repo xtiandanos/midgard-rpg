@@ -5,6 +5,7 @@ import {
   ITEMS,
   RARITY_COLORS,
   SHOP_STOCK,
+  bonusText,
   gemFits,
   socketCount,
   socketedItems,
@@ -316,8 +317,12 @@ export function SmithPanel({
                 </small>
                 <div className="mc-runes">
                   {socketed.map((id, gi) => (
-                    <span key={id + gi} className="mc-rune-socketed">
-                      {ITEMS[id]?.icon} {ITEMS[id]?.name ?? id}{' '}
+                    <span
+                      key={id + gi}
+                      className="mc-rune-socketed"
+                      title={`${ITEMS[id]?.desc ?? ''}${ITEMS[id]?.fits ? ` — fits: ${ITEMS[id]?.fits.join('/')}` : ''}`}
+                    >
+                      {ITEMS[id]?.icon} {ITEMS[id]?.name ?? id} {ITEMS[id]?.bonus ? `(${bonusText(ITEMS[id].bonus)})` : ''}{' '}
                       <button
                         className="mc-btn mc-rune-btn"
                         title="Remove the gem — it goes back to your bag"
@@ -343,13 +348,17 @@ export function SmithPanel({
                   )}
                 </div>
               </div>
-              <button
-                className="mc-btn"
-                disabled={hero.silver < refineCost(inst) || inst.plus >= 10}
-                onClick={() => doRefine(inst.instId)}
-              >
-                Refine
-              </button>
+              {inst.plus >= 10 ? (
+                <span className="mc-shop-msg">Max +10</span>
+              ) : (
+                <button
+                  className="mc-btn"
+                  disabled={hero.silver < refineCost(inst)}
+                  onClick={() => doRefine(inst.instId)}
+                >
+                  Refine
+                </button>
+              )}
             </div>
           )
         })}
