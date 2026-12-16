@@ -17,7 +17,7 @@ function rnd(seed: number): number {
   return x - Math.floor(x)
 }
 import { audio } from './audio'
-import { getMap, T_WALL } from './maps'
+import { getMap, T_TREE, T_ROCK, T_WALL, type GameMap } from './maps'
 import { EQUIPMENT, RARITY_COLORS } from './items'
 import { MONSTER_TYPES } from './monsters'
 import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from './iso'
@@ -276,6 +276,109 @@ export default function GameCanvas({
 }
 
 let DEBUG_SPRITES = false // toggled with G - solid debug boxes instead of sprites
+
+// ---------------------------------------------------------------- minimap
+
+const MINI_PAD = 10
+
+// one baked terrain image per map: 1px per tile, scaled up when drawn
+const miniCache: Record<string, HTMLCanvasElement> = {}
+
+function miniTileColor(map: GameMap, t: number): string {
+  if (t === T_TREE) return '#2e5226'
+  if (t === T_ROCK) return '#5a626c'
+  switch (map.kindOfTile(t)) {
+    case 'water': return '#4a7ec4'
+    case 'stone': return '#9aa0aa'
+    case 'path': return '#b09a6a'
+    case 'ice': return '#bcd8e8'
+    case 'wall': return '#3a4048'
+    default: return '#4d7a3e'
+  }
+}
+
+function getMiniTerrain(map: GameMap): HTMLCanvasElement {
+  let c = miniCache[map.id]
+  if (!c) {
+    c = document.createElement('canvas')
+    c.width = map.w
+    c.height = map.h
+    const mc = c.getContext('2d')!
+    for (let y = 0; y < map.h; y++) {
+      for (let x = 0; x < map.w; x++) {
+        mc.fillStyle = miniTileColor(map, map.tiles[y * map.w + x])
+        mc.fillRect(x, y, 1, 1)
+      }
+    }
+    miniCache[map.id] = c
+  }
+  return c
+}
+
+function drawMinimap(
+  ctx: CanvasRenderingContext2D,
+  g: GameState,
+  map: GameMap,
+  canvas: HTMLCanvasElement,
+): void {
+  const size = Math.min(150, Math.max(110, Math.round(canvas.clientWidth * 0.17)))
+  const ox = canvas.clientWidth - size - MINI_PAD
+  const oy = MINI_PAD + 6
+
+  ctx.save()
+  // frame
+  ctx.fillStyle = 'rgba(10,14,22,0.78)'
+  ctx.beginPath()
+  ctx.roundRect(ox - 5, oy - 5, size + 10, size + 24, 8)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(232,200,119,0.45)'
+  ctx.lineWidth = 1
+  ctx.stroke()
+
+  // terrain
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(getMiniTerrain(map), ox, oy, size, size)
+  ctx.imageSmoothingEnabled = true
+
+  const mx = (wx: number) => ox + (wx / map.w) * size
+  const my = (wy: number) => oy + (wy / map.h) * size
+  const dot = (wx: number, wy: number, r: number, color: string, ring = false) => {
+    ctx.beginPath()
+    ctx.arc(mx(wx), my(wy), r, 0, Math.PI * 2)
+    ctx.fillStyle = color
+    ctx.fill()
+    if (ring) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+    }
+  }
+
+  // portals (violet) and NPCs (pale gold)
+  for (const p of map.portals) dot(p.x, p.y, 3, '#c07adf')
+  ctx.fillStyle = '#ffe08a'
+  for (const n of map.npcs) {
+    ctx.beginPath()
+    ctx.arc(mx(n.x), my(n.y), 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  // monsters: hostile packs in red, world bosses as big pulsing dots
+  for (const m of g.monsters) {
+    if (m.dead) continue
+    const t = MONSTER_TYPES[m.kind]
+    if (t.boss) dot(m.x, m.y, 4 + Math.sin(g.t * 4) * 0.8, '#ff5c5c')
+    else if (t.aggressive || t.mvp) dot(m.x, m.y, 1.8, '#e05c5c')
+  }
+  // hero
+  dot(g.player.x, g.player.y, 4, '#ffd76b', true)
+
+  // label
+  ctx.font = 'bold 10px system-ui'
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#e8ecf4'
+  ctx.fillText(map.name, ox + size / 2, oy + size + 15)
+  ctx.restore()
+}
 
 export function render(
   ctx: CanvasRenderingContext2D,
@@ -817,6 +920,41 @@ export function render(
     ctx.strokeText(g.toast.text, canvas.clientWidth / 2, 34)
     ctx.fillText(g.toast.text, canvas.clientWidth / 2, 34)
   }
+
+  // 5b) area title — big banner on map entry, fades in and out
+  if (g.areaTitle) {
+    const age = g.t - g.areaTitle.t0
+    if (age < 4) {
+      const alpha = age < 0.4 ? age / 0.4 : age > 3.2 ? Math.max(0, (4 - age) / 0.8) : 1
+      ctx.save()
+      ctx.globalAlpha = alpha
+      ctx.font = 'bold 26px system-ui'
+      ctx.textAlign = 'center'
+      ctx.strokeStyle = 'rgba(10,14,22,0.85)'
+      ctx.lineWidth = 5
+      const tx = canvas.clientWidth / 2
+      const ty = 88
+      ctx.strokeText(g.areaTitle.text, tx, ty)
+      ctx.fillStyle = '#f4e8c8'
+      ctx.fillText(g.areaTitle.text, tx, ty)
+      // decorative rules under the name
+      const w = ctx.measureText(g.areaTitle.text).width
+      ctx.strokeStyle = 'rgba(232,200,119,0.7)'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.moveTo(tx - w / 2 - 34, ty + 10)
+      ctx.lineTo(tx + w / 2 + 34, ty + 10)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(tx, ty + 10, 2.4, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(232,200,119,0.9)'
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+
+  // 5c) minimap — terrain, hero, portals, NPCs and threats
+  drawMinimap(ctx, g, map, canvas)
 
   // 6) joystick indicator in CSS pixel space
   if (input.joystick.active) {

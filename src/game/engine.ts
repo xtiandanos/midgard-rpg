@@ -102,6 +102,7 @@ export interface GameState {
   portalCooldown: number
   kills: number
   toast: { text: string; t0: number } | null
+  areaTitle: { text: string; t0: number } | null
   sfx: string[]
   bossFlags: Record<number, { enraged?: boolean; summoned?: boolean }>
   worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number; despawnAt?: number }>
@@ -144,6 +145,7 @@ export function createGame(char: Character): GameState {
     portalCooldown: 1,
     kills: 0,
     toast: null,
+    areaTitle: { text: startMap.name, t0: 0 },
     sfx: [],
     bossFlags: {},
     worldBoss: {},
@@ -168,6 +170,7 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
   }
   g.mapId = id
   g.player.x = spawn.x
+  g.areaTitle = { text: getMap(id).name, t0: g.t }
   g.player.y = spawn.y
   g.player.tx = spawn.x
   g.player.ty = spawn.y
@@ -650,6 +653,7 @@ export function update(g: GameState, dt: number): void {
   g.floats = g.floats.filter((f) => g.t - f.t0 < 1.1)
   g.blasts = g.blasts.filter((b) => g.t - b.t0 < b.life)
   if (g.toast && g.t - g.toast.t0 > 3) g.toast = null
+  if (g.areaTitle && g.t - g.areaTitle.t0 > 4) g.areaTitle = null
 
   const map = currentMap(g)
   const p = g.player
