@@ -327,7 +327,7 @@ test('level 200 cap with stat points stopping at 120', () => {
   assert.ok(totalStatPointsEarned(150) === totalStatPointsEarned(120), 'flat between 120 and 200')
 })
 
-test('boots: equippable slot with bonuses; every boss drops boots at 5%', () => {
+test('boots: equippable slot with bonuses; every boss drops boots at 30%', () => {
   const c = createCharacter('T', 'vanguard')
   c.silver = 1000
   assert.ok(buyEquip(c, 'wolves-paw-boots', 330))
@@ -337,11 +337,11 @@ test('boots: equippable slot with bonuses; every boss drops boots at 5%', () => 
   assert.ok(equipFromBag(c, b.instId))
   assert.equal(derived(c).def - baseDef, 4)
   assert.ok(unequipSlot(c, 'boots'))
-  // each boss table carries exactly one 5% boots drop
+  // each boss table carries exactly one 30% boots drop
   for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri']) {
     const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id, chance]) => EQUIPMENT[id]?.slot === 'boots')
     assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
-    assert.equal(bootsDrops[0][1], 0.05, `${boss} boots drop at 5%`)
+    assert.equal(bootsDrops[0][1], 0.3, `${boss} boots drop at 30%`)
   }
 })
 

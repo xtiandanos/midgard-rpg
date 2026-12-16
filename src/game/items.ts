@@ -235,57 +235,57 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   garmr: [
     ['elder-fang', 1], ['wolf-fang', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['night-fang', 0.35], ['dragons-bane', 0.18], ['titans-verdict', 0.08],
-    ['wolves-paw-boots', 0.05],
+    ['wolves-paw-boots', 0.3],
   ],
   vidofnir: [
     ['moth-dust', 1], ['storm-feather', 0.8], ['gem-topaz', 0.9], ['rune-luck', 0.5],
     ['storm-longbow', 0.12], ['skidbladnir-bow', 0.06], ['vigrid-crown', 0.1],
-    ['wolves-paw-boots', 0.05],
+    ['wolves-paw-boots', 0.3],
   ],
   mokkurkalfi: [
     ['troll-hide', 1], ['rune-frag', 0.6], ['gem-emerald', 0.9], ['rune-ward', 0.6],
     ['carapace-cuirass', 0.3], ['jotun-hide-coat', 0.15], ['titan-maul', 0.1],
-    ['wolves-paw-boots', 0.05],
+    ['wolves-paw-boots', 0.3],
   ],
   grendr: [
     ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
     ['carapace-cuirass', 0.4], ['dragonscale-mail', 0.18], ['aegis-of-jormun', 0.08],
-    ['stormstride-boots', 0.05],
+    ['stormstride-boots', 0.3],
   ],
   skogsra: [
     ['grave-petal', 1], ['wight-shroud', 0.8], ['gem-garnet', 0.7], ['rune-luck', 0.4],
     ['moss-weave-robe', 0.35], ['heart-of-the-grove', 0.1], ['nornweave-staff', 0.08],
-    ['stormstride-boots', 0.05],
+    ['stormstride-boots', 0.3],
   ],
   hildisvini: [
     ['wolf-fang', 1], ['elder-fang', 0.5], ['gem-ruby', 0.9], ['gem-emerald', 0.5],
     ['gale-bow', 0.35], ['starfall-longbow', 0.1], ['freyja-tear', 0.06],
-    ['stormstride-boots', 0.05],
+    ['stormstride-boots', 0.3],
   ],
   'draugr-jarl': [
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
     ['spiritsong-circlet', 0.3], ['allseer-helm', 0.15], ['vigrid-crown', 0.08],
-    ['stormstride-boots', 0.05],
+    ['stormstride-boots', 0.3],
   ],
   nidthogg: [
     ['thorn-sap', 1], ['gloom-spore', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5],
     ['spiritsong-circlet', 0.2], ['void-edge', 0.12], ['duskrender', 0.08],
-    ['stormstride-boots', 0.05],
+    ['stormstride-boots', 0.3],
   ],
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
     ['draupnir-ring', 0.12], ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.08],
-    ['hermod-boots', 0.05],
+    ['hermod-boots', 0.3],
   ],
   hrungnir: [
     ['troll-hide', 1], ['relic-ice', 0.8], ['gem-diamond', 0.5], ['gem-starsilver', 0.4],
     ['titan-maul', 0.2], ['svart-anvil', 0.08], ['world-anvil-maul', 0.06],
-    ['hermod-boots', 0.05],
+    ['hermod-boots', 0.3],
   ],
   geri: [
     ['wolf-fang', 1], ['relic-ice', 0.7], ['gem-starsilver', 0.5], ['gem-sapphire', 0.8],
     ['night-fang', 0.2], ['duskrender', 0.08], ['skugg-blade', 0.06],
-    ['hermod-boots', 0.05],
+    ['hermod-boots', 0.3],
   ],
   'jotun-king': [
     ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
