@@ -772,6 +772,16 @@ export function update(g: GameState, dt: number): void {
 
   const d = derived(g.char)
 
+  // keep the map pet in sync with the owned pet — swapping in the Kennel
+  // mid-run swaps the companion instantly instead of on next reload
+  if (alive) {
+    if (g.char.petId && (!g.pet || g.pet.id !== g.char.petId)) {
+      g.pet = { id: g.char.petId, x: p.x + 1, y: p.y + 1, tx: p.x + 1, ty: p.y + 1, facing: 1 as 1 | -1, hop: 0 }
+    } else if (!g.char.petId && g.pet) {
+      g.pet = null
+    }
+  }
+
   // ---- natural regen (base vit/int plus gear, e.g. Heart Garnet gems)
   if (alive) {
     if (g.char.hp < d.maxHp) g.char.hp = Math.min(d.maxHp, g.char.hp + d.regenHp * dt)
@@ -1048,7 +1058,11 @@ export function update(g: GameState, dt: number): void {
     }
     for (let i = g.loot.length - 1; i >= 0; i--) {
       const l = g.loot[i]
-      if (Math.hypot(l.x - g.pet.x, l.y - g.pet.y) <= 0.9) collectLoot(g, i)
+      // the pet grabs loot it touches AND loot near the hero — walking is
+      // enough, drops vanish into the bag automatically
+      const nearPet = Math.hypot(l.x - g.pet.x, l.y - g.pet.y) <= 0.9
+      const nearHero = Math.hypot(l.x - p.x, l.y - p.y) <= 3
+      if (nearPet || nearHero) collectLoot(g, i)
     }
   }
 

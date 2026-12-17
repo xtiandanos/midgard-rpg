@@ -843,6 +843,22 @@ test('stuck watcher: pet detours or skips unreachable loot; hero gives up on wal
   assert.ok((g.char.inventory['moth-dust'] ?? 0) > 0, 'pet still fetches reachable loot after a skip')
 })
 
+test('pet swap syncs the map pet instantly; pet auto-picks loot near the hero', () => {
+  const c = createCharacter('Swap', 'warden')
+  c.petId = 'raven-munin'
+  const g = createGame(c)
+  assert.equal(g.pet?.id, 'raven-munin', 'game spawns the owned pet')
+  c.petId = 'drake-hatchling' // swap mid-run (Kennel)
+  advance(g, 0.1)
+  assert.equal(g.pet?.id, 'drake-hatchling', 'map pet swapped instantly, no reload')
+  // drops within 3 tiles of the hero are auto-collected by the pet —
+  // placed beyond the hero's own 1.2 pickup radius to prove it's the pet
+  const p = g.player
+  g.loot.push({ id: g.nextId.n++, itemId: 'wolf-fang', x: p.x + 2, y: p.y, t0: g.t, expireAt: g.t + 60 })
+  advance(g, 0.1)
+  assert.ok((g.char.inventory['wolf-fang'] ?? 0) > 0, 'loot near hero auto-collected by pet')
+})
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed > 0) {
