@@ -1,19 +1,17 @@
 import { derived, allocateStat, deallocateStat, gearStatBonuses, expToNext, jobExpToNext, totalStatPointsEarned, STAT_LABELS, type Character, type StatKey } from '../game/character'
-import { ITEMS } from '../game/items'
 import { CLASSES } from '../game/classes'
 
 // StatsPanel — the character sheet: dual EXP bars, stat allocation with
 // remaining points, derived combat stats, and the death/respawn control.
+// The loot bag lives in its own LootPanel (🎒 button).
 export default function StatsPanel({
   hero,
   onUpdate,
   onClose,
-  onUse,
 }: {
   hero: Character
   onUpdate: (c: Character) => void
   onClose: () => void
-  onUse?: (itemId: string) => void
 }) {
   const d = derived(hero)
   const gear = gearStatBonuses(hero)
@@ -126,32 +124,6 @@ export default function StatsPanel({
             <span>Silver</span> 🪙 {hero.silver}
           </div>
         </div>
-      </div>
-
-      <div className="mc-inv">
-        <h3>Loot bag</h3>
-        {Object.keys(hero.inventory).length === 0 && <p className="mc-inv-empty">Nothing yet — go hunting.</p>}
-        {Object.entries(hero.inventory).map(([id, n]) => {
-          const item = ITEMS[id]
-          if (!item) return null
-          // potions are drunk from the hotbar (belt-then-bag) — only
-          // buff items like bread need a Use button here
-          const usable = !!item.buff
-          return (
-            <span key={id} className="mc-inv-item">
-              {item.icon} {item.name} ×{n}
-              {usable && (
-                <button
-                  className="mc-use-btn"
-                  title={`Use ${item.name} — ${item.desc}`}
-                  onClick={() => onUse?.(id)}
-                >
-                  Use
-                </button>
-              )}
-            </span>
-          )
-        })}
       </div>
     </div>
   )

@@ -232,6 +232,13 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'ember-flurry-fang': { id: 'ember-flurry-fang', name: 'Emberflurry Fang', icon: '🔥', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14800, desc: 'Cinders follow every cut. Grants: Ember Flurry.', bonus: { atk: 48, agi: 12, luk: 7 }, skill: 'ember-flurry' },
   'tempest-strike-fang': { id: 'tempest-strike-fang', name: 'Tempest-Strike Fang', icon: '🌪', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14800, desc: 'A storm taught this blade to dance. Grants: Tempest Strike.', bonus: { atk: 48, agi: 11, dex: 6 }, skill: 'tempest-strike' },
   'myrk-fang': { id: 'myrk-fang', name: 'Myrkr Fang', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14900, desc: 'Stolen from the dark itself. Grants: Umbral Execute.', bonus: { atk: 48, agi: 12, luk: 8 }, skill: 'umbral-execute' },
+  // SHADOW RELIC ARMORS — mythic armor that grants a shadow skill while worn
+  'natt-plate': { id: 'natt-plate', name: 'Nótt Plate', icon: '🌑', slot: 'armor', rarity: 'mythic', classId: 'vanguard', value: 16500, desc: "Armor of the night goddess's own guard. Grants: Night Bulwark.", bonus: { def: 30, hp: 380, str: 6 }, skill: 'night-bulwark' },
+  'umbral-quilt': { id: 'umbral-quilt', name: 'Umbral Quilt', icon: '🌑', slot: 'armor', rarity: 'mythic', classId: 'warden', value: 16000, desc: 'Sewn from the shade under every tree at once. Grants: Shadow Cloak.', bonus: { def: 24, hp: 280, dex: 8 }, skill: 'shadow-cloak' },
+  'umbra-weave-robe': { id: 'umbra-weave-robe', name: 'Umbra-Weave Robe', icon: '🌑', slot: 'armor', rarity: 'mythic', classId: 'seidr', value: 16000, desc: 'Woven where no sun has ever reached. Grants: Umbra Nova.', bonus: { def: 20, sp: 120, int: 9 }, skill: 'umbra-nova' },
+  'graveweb-vestment': { id: 'graveweb-vestment', name: 'Graveweb Vestment', icon: '🕸️', slot: 'armor', rarity: 'mythic', classId: 'volva', value: 16000, desc: 'Spun by the silence of the grave. Grants: Grave Litany.', bonus: { def: 20, hp: 260, vit: 7, regenSp: 2 }, skill: 'grave-litany' },
+  'nightforge-mail': { id: 'nightforge-mail', name: 'Nightforge Mail', icon: '🌑', slot: 'armor', rarity: 'mythic', classId: 'smith', value: 16200, desc: 'Hammered under a moonless sky. Grants: Forge Dusk.', bonus: { def: 28, hp: 340, str: 8 }, skill: 'forge-dusk' },
+  'eclipse-weave': { id: 'eclipse-weave', name: 'Eclipse Weave', icon: '🌑', slot: 'armor', rarity: 'mythic', classId: 'shadewalker', value: 16000, desc: "You wear the moment the light goes out. Grants: Eclipse Dance.", bonus: { def: 22, hp: 240, agi: 9, luk: 6 }, skill: 'eclipse-dance' },
 }
 
 export type EquipInst = {
@@ -291,12 +298,13 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   mokkurkalfi: [
     ['troll-hide', 1], ['rune-frag', 0.6], ['gem-emerald', 0.9], ['rune-ward', 0.6],
     ['carapace-cuirass', 0.3], ['jotun-hide-coat', 0.15], ['titan-maul', 0.1],
-    ['wolves-paw-boots', 0.3], ['emberheart-maul', 0.06],
+    ['wolves-paw-boots', 0.3], ['emberheart-maul', 0.06], ['nightforge-mail', 0.06],
   ],
   grendr: [
     ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
     ['carapace-cuirass', 0.4], ['dragonscale-mail', 0.18], ['aegis-of-jormun', 0.08],
     ['stormstride-boots', 0.3], ['myrkr-edge', 0.06], ['dusk-anvil', 0.06],
+    ['graveweb-vestment', 0.06],
   ],
   skogsra: [
     ['grave-petal', 1], ['wight-shroud', 0.8], ['gem-garnet', 0.7], ['rune-luck', 0.4],
@@ -313,11 +321,13 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
     ['spiritsong-circlet', 0.3], ['allseer-helm', 0.15], ['vigrid-crown', 0.08],
     ['stormstride-boots', 0.3], ['helshade-crossbow', 0.06], ['grave-whisper-staff', 0.06],
+    ['umbra-weave-robe', 0.06],
   ],
   nidthogg: [
     ['thorn-sap', 1], ['gloom-spore', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5],
     ['spiritsong-circlet', 0.2], ['void-edge', 0.12], ['duskrender', 0.08],
     ['stormstride-boots', 0.3], ['nightpiercer-scepter', 0.06], ['surtr-scepter', 0.06],
+    ['umbral-quilt', 0.06],
   ],
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
@@ -333,7 +343,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   geri: [
     ['wolf-fang', 1], ['relic-ice', 0.7], ['gem-starsilver', 0.5], ['gem-sapphire', 0.8],
     ['night-fang', 0.2], ['duskrender', 0.08], ['skugg-blade', 0.06],
-    ['hermod-boots', 0.3], ['myrk-fang', 0.06],
+    ['hermod-boots', 0.3], ['myrk-fang', 0.06], ['eclipse-weave', 0.06],
   ],
   'jotun-king': [
     ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
@@ -341,7 +351,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['gungnir-shard', 0.06], ['skidbladnir-bow', 0.06], ['galdra-staff', 0.06], ['freyja-tear', 0.06],
     ['svart-anvil', 0.06], ['skugg-blade', 0.06],
     ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
-    ['stormfang-blade', 0.06], ['tempest-strike-fang', 0.06],
+    ['stormfang-blade', 0.06], ['tempest-strike-fang', 0.06], ['natt-plate', 0.06],
   ],
 }
 

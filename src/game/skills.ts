@@ -294,6 +294,18 @@ export const GEAR_SKILLS: Record<string, Skill> = {
   'tempest-strike': { id: 'tempest-strike', name: 'Tempest Strike', glyph: '🌪', jobReq: 0, sp: 30, cast: 0, cd: 10, range: 1.9, element: 'wind', kind: 'aoe', power: 360, radius: 2, desc: 'A gale of edges, 360% ATK to all nearby' },
   // Myrkr Fang (shadewalker) — shadow
   'umbral-execute': { id: 'umbral-execute', name: 'Umbral Execute', glyph: '🌑', jobReq: 0, sp: 28, cast: 0, cd: 10, range: 1.9, element: 'shadow', kind: 'attack', power: 520, pierceDef: 0.5, desc: 'The cut from no light at all, 520% ATK, ignores half DEF' },
+  // Nótt Plate (vanguard armor) — shadow
+  'night-bulwark': { id: 'night-bulwark', name: 'Night Bulwark', glyph: '🛡', jobReq: 0, sp: 20, cast: 0, cd: 22, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'def', pct: 60, dur: 10 }, desc: 'The night itself shields you: +60% DEF for 10s' },
+  // Umbral Quilt (warden armor) — shadow
+  'shadow-cloak': { id: 'shadow-cloak', name: 'Shadow Cloak', glyph: '💨', jobReq: 0, sp: 18, cast: 0, cd: 20, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'flee', pct: 100, dur: 10 }, desc: 'Wrap yourself in dusk: +100% FLEE for 10s' },
+  // Umbra-Weave Robe (seidr armor) — shadow
+  'umbra-nova': { id: 'umbra-nova', name: 'Umbra Nova', glyph: '🌑', jobReq: 0, sp: 30, cast: 0.5, cd: 11, range: 4, element: 'shadow', kind: 'aoe', power: 320, radius: 2.2, desc: 'Darkness erupts from the weave, 320% MATK over the area' },
+  // Graveweb Vestment (volva armor) — shadow
+  'grave-litany': { id: 'grave-litany', name: 'Grave Litany', glyph: '💚', jobReq: 0, sp: 22, cast: 0.3, cd: 12, range: 0, element: 'shadow', kind: 'heal', power: 35, desc: 'A prayer the dead honor: heal 35% of max HP' },
+  // Nightforge Mail (smith armor) — shadow
+  'forge-dusk': { id: 'forge-dusk', name: 'Forge Dusk', glyph: '⚒', jobReq: 0, sp: 30, cast: 0.4, cd: 12, range: 1.9, element: 'shadow', kind: 'aoe', power: 340, radius: 2, desc: 'Slag of shadow sprays from the mail, 340% ATK to all nearby' },
+  // Eclipse Weave (shadewalker armor) — shadow
+  'eclipse-dance': { id: 'eclipse-dance', name: 'Eclipse Dance', glyph: '⚡', jobReq: 0, sp: 20, cast: 0, cd: 20, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'aspd', pct: 50, dur: 10 }, desc: 'Strike between the sunbeams: +50% ASPD for 10s' },
 }
 
 // Unified skill list: starter tree + current job's signature skills,

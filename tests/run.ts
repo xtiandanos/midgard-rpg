@@ -378,6 +378,10 @@ test('elemental relics: mythic weapons grant skills while equipped, drop on boss
     for (const el of ['fire', 'ice', 'wind', 'shadow'] as const) {
       assert.ok(elems.has(el), `${cls} has a ${el} relic`)
     }
+    assert.ok(
+      relics.some((e) => e.classId === cls && e.slot === 'armor' && e.skill),
+      `${cls} has a shadow relic armor`,
+    )
   }
 })
 

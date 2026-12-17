@@ -13,6 +13,7 @@ import JobPanel from './JobPanel'
 import QuestPanel from './QuestPanel'
 import SettingsPanel from './SettingsPanel'
 import GearPanel from './GearPanel'
+import LootPanel from './LootPanel'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -30,6 +31,7 @@ export default function WorldScreen({
   const [showSheet, setShowSheet] = useState(false)
   const [showBestiary, setShowBestiary] = useState(false)
   const [showGear, setShowGear] = useState(false)
+  const [showLoot, setShowLoot] = useState(false)
   const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | 'board' | 'settings' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React.
@@ -116,6 +118,9 @@ export default function WorldScreen({
         </div>
         <button className="mc-btn" onClick={() => setShowGear(true)} title="Gear — view and edit equipment">
           🛡️
+        </button>
+        <button className="mc-btn" onClick={() => setShowLoot(true)} title="Loot bag — materials, runes, gems, consumables">
+          🎒
         </button>
         <button
           className="mc-btn"
@@ -208,6 +213,14 @@ export default function WorldScreen({
             hero={hero}
             onUpdate={onUpdate}
             onClose={() => setShowSheet(false)}
+          />
+        )}
+        {showGear && <GearPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowGear(false)} />}
+        {showLoot && (
+          <LootPanel
+            hero={hero}
+            onUpdate={onUpdate}
+            onClose={() => setShowLoot(false)}
             onUse={(id) => {
               const r = useInventoryItem(hero, id)
               if (r?.buff && gameRef.current) {
@@ -216,12 +229,12 @@ export default function WorldScreen({
                   mult: 1 + r.buff.pct / 100,
                   until: gameRef.current.t + r.buff.dur,
                 })
+                addFloat(gameRef.current, gameRef.current.player.x, gameRef.current.player.y, 'Used!', '#ffe08a')
               }
               onUpdate({ ...hero })
             }}
           />
         )}
-        {showGear && <GearPanel hero={hero} onUpdate={onUpdate} onClose={() => setShowGear(false)} />}
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
         {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
