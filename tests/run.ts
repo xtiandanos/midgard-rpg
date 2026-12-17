@@ -48,7 +48,7 @@ import { DROP_TABLES, EQUIPMENT, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
 import { getMap, isWalkable } from '../src/game/maps'
 import { spawnMonstersForMap, bossAnchors, bossMapIds, MONSTER_TYPES, ZONES } from '../src/game/monsters'
-import { getSkillsFor } from '../src/game/skills'
+import { GEAR_SKILLS, getSkillsFor } from '../src/game/skills'
 import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
 import { InputController } from '../src/game/input'
@@ -342,6 +342,39 @@ test('boots: equippable slot with bonuses; every boss drops boots at 30%', () =>
     const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id, chance]) => EQUIPMENT[id]?.slot === 'boots')
     assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
     assert.equal(bootsDrops[0][1], 0.3, `${boss} boots drop at 30%`)
+  }
+})
+
+test('elemental relics: mythic weapons grant skills while equipped, drop on bosses', () => {
+  const c = createCharacter('T', 'warden')
+  c.silver = 100000
+  const before = getSkillsFor(c).length
+  assert.ok(before > 0, 'hero has base skills')
+  // no relic skill until equipped
+  assert.ok(!getSkillsFor(c).some((s) => s.id === 'ember-barrage'), 'relic skill absent before equipping')
+  assert.ok(buyEquip(c, 'ember-fang-crossbow', 14800))
+  const xbow = c.equipBag[c.equipBag.length - 1]
+  assert.ok(equipFromBag(c, xbow.instId))
+  const skills = getSkillsFor(c)
+  assert.equal(skills.length, before + 1, 'relic adds exactly one skill')
+  const granted = skills.find((s) => s.id === 'ember-barrage')
+  assert.ok(granted, 'Ember Barrage granted while equipped')
+  assert.ok(granted.element === 'fire' && granted.jobReq === 0, 'relic skill is elemental and ungated')
+  assert.ok(unequipSlot(c, 'weapon'), 'unequip relic')
+  assert.ok(!getSkillsFor(c).some((s) => s.id === 'ember-barrage'), 'skill gone after unequip')
+  // each relic weapon sits on exactly one boss drop table
+  const relics: [string, string][] = [
+    ['ember-fang-crossbow', 'vidofnir'],
+    ['rime-lock-crossbow', 'hrym'],
+    ['stormfang-blade', 'jotun-king'],
+    ['galeweaver-blade', 'skogsra'],
+  ]
+  for (const [relic, boss] of relics) {
+    assert.ok(EQUIPMENT[relic]?.skill, `${relic} declares a skill`)
+    assert.ok(GEAR_SKILLS[EQUIPMENT[relic].skill!], `${relic} skill exists in GEAR_SKILLS`)
+    const entries = Object.entries(DROP_TABLES).filter(([, table]) => table.some(([id]) => id === relic))
+    assert.equal(entries.length, 1, `${relic} drops from exactly one boss`)
+    assert.equal(entries[0][0], boss, `${relic} drops from ${boss}`)
   }
 })
 

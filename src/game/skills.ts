@@ -1,6 +1,8 @@
 // skills.ts — skill definitions per class. Power is a % of ATK (physical)
 // or MATK (magic); buffs are % modifiers with a duration.
 
+import { EQUIPMENT } from './items'
+
 export type Element = 'neutral' | 'fire' | 'ice' | 'wind' | 'holy' | 'shadow'
 
 export type BuffStat = 'atk' | 'matk' | 'def' | 'aspd' | 'crit' | 'flee' | 'hit' | 'silver'
@@ -236,9 +238,43 @@ JOB_SKILLS['umbral-ascendant'] = [
   { id: 'eclipse-step', name: 'Eclipse Step', glyph: '🌑', jobReq: 0, sp: 32, cast: 0, cd: 24, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'flee', pct: 150, dur: 20 }, desc: '+150% FLEE for 20s' },
 ]
 
-// Unified skill list: starter tree + current job's signature skills.
-export function getSkillsFor(char: { classId: string; jobId: string; jobLv: number }): Skill[] {
+// ---------------------------------------------------------------- gear skills
+// Mythic relic weapons each grant one signature elemental skill while
+// equipped — usable by any job level, listed last on the skill bar.
+export const GEAR_SKILLS: Record<string, Skill> = {
+  // Emberfang Crossbow (warden) — fire
+  'ember-barrage': { id: 'ember-barrage', name: 'Ember Barrage', glyph: '🔥', jobReq: 0, sp: 26, cast: 0.3, cd: 9, range: 4.5, element: 'fire', kind: 'attack', power: 260, targets: 2, desc: 'Two flaming bolts, 260% ATK each' },
+  // Rimelock Crossbow (warden) — ice
+  'glacier-bolt': { id: 'glacier-bolt', name: 'Glacier Bolt', glyph: '❄', jobReq: 0, sp: 30, cast: 0.5, cd: 10, range: 4.5, element: 'ice', kind: 'aoe', power: 380, radius: 2, desc: 'A frozen bolt shatters: 380% ATK around the target' },
+  // Stormfang Blade (vanguard) — lightning
+  'thunderbrand': { id: 'thunderbrand', name: 'Thunderbrand', glyph: '⚡', jobReq: 0, sp: 28, cast: 0, cd: 9, range: 1.9, element: 'wind', kind: 'attack', power: 520, critBonus: 0.35, desc: 'Lightning-charged slash, 520% ATK, +35% crit chance' },
+  // Galeweaver Blade (vanguard) — wind
+  'cyclone-edge': { id: 'cyclone-edge', name: 'Cyclone Edge', glyph: '🌪', jobReq: 0, sp: 32, cast: 0, cd: 11, range: 1.9, element: 'wind', kind: 'aoe', power: 360, radius: 2, desc: 'A whirling blade-storm: 360% ATK to all nearby enemies' },
+}
+
+// Unified skill list: starter tree + current job's signature skills,
+// plus any skill granted by equipped gear (elemental relics).
+export function getSkillsFor(char: {
+  classId: string
+  jobId: string
+  jobLv: number
+  equipment?: unknown
+}): Skill[] {
   const base = SKILL_TREES[char.classId] ?? []
   const job = JOB_SKILLS[char.jobId] ?? []
-  return [...base, ...job].filter((s) => s.jobReq <= char.jobLv)
+  const out = [...base, ...job].filter((s) => s.jobReq <= char.jobLv)
+  // relic weapons grant their skill while equipped (job level does not gate it)
+  const eq = char.equipment as Record<string, { defId?: string } | undefined> | undefined
+  if (eq) {
+    const seen = new Set<string>()
+    for (const inst of Object.values(eq)) {
+      const defId = inst?.defId
+      const skillId = defId && EQUIPMENT[defId]?.skill
+      if (skillId && !seen.has(skillId) && GEAR_SKILLS[skillId]) {
+        seen.add(skillId)
+        out.push(GEAR_SKILLS[skillId])
+      }
+    }
+  }
+  return out
 }

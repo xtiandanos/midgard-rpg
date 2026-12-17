@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { CLASSES } from '../game/classes'
 import { EQUIPMENT, ITEMS, RARITY_COLORS, bonusText, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
+import { GEAR_SKILLS } from '../game/skills'
 import {
   derived,
   equipFromBag,
@@ -194,6 +195,7 @@ export default function GearPanel({
                   {def.slot} · {bonusText(def.bonus)}
                   {gems.length > 0 &&
                     ` · ${gems.map((id) => bonusText(ITEMS[id]?.bonus ?? {})).join(' + ')}`}
+                  {def.skill && ` · ⚜ Grants: ${GEAR_SKILLS[def.skill]?.name ?? def.skill}`}
                   {socketCount(def) > 0 ? ` · socket ${gems.length}/${socketCount(def)}` : ''}
                   {wrongClass ? ' · wrong class!' : ''}
                 </small>
@@ -257,6 +259,11 @@ function SlotBox({
         )}
         <span className={`ro-slot-rarity ro-rar-${def.rarity}`}>{def.rarity}</span>
       </div>
+      {def.skill && (
+        <small className="ro-slot-sub" title={GEAR_SKILLS[def.skill]?.desc}>
+          ⚜ Grants: {GEAR_SKILLS[def.skill]?.name ?? def.skill}
+        </small>
+      )}
       <div className="ro-slot-icon" style={{ color: RARITY_COLORS[def.rarity] }}>
         {def.icon}
       </div>

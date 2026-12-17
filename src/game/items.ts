@@ -120,6 +120,7 @@ export interface EquipDef {
   desc: string
   bonus: EquipBonus
   sockets?: number // gem sockets; defaults by rarity via socketCount()
+  skill?: string // GEAR_SKILLS id granted while equipped (elemental relics)
 }
 
 // gem sockets per item: one gem per equipment — rare and above have a
@@ -203,6 +204,11 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'himinbjorg-plate': { id: 'himinbjorg-plate', name: 'Himinbjörg Plate', icon: '🏰', slot: 'armor', rarity: 'mythic', value: 18000, desc: "Heimdall's watch-post, reforged into a wardrobe.", bonus: { def: 36, hp: 450, vit: 9, regenHp: 2.5 } },
   'vigrid-crown': { id: 'vigrid-crown', name: 'Vígríðr Crown', icon: '👑', slot: 'headgear', rarity: 'mythic', value: 13000, desc: 'Worn on the last day. Try not to need it.', bonus: { def: 12, luk: 6, int: 5, dex: 5, regenSp: 2.5 } },
   'draupnir-ring': { id: 'draupnir-ring', name: 'Draupnir Ring', icon: '💫', slot: 'accessory', rarity: 'mythic', value: 15500, desc: 'Drops eight copies of itself every ninth night. This one stays.', bonus: { luk: 12, str: 5, dex: 5, atk: 8, regenHp: 1.5 } },
+  // ELEMENTAL RELICS — mythic weapons that grant a signature skill while equipped
+  'ember-fang-crossbow': { id: 'ember-fang-crossbow', name: 'Emberfang Crossbow', icon: '🔆', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14800, desc: 'Bolts of the Fire Realm. Grants: Ember Barrage.', bonus: { atk: 46, dex: 10, luk: 5 }, skill: 'ember-barrage' },
+  'rime-lock-crossbow': { id: 'rime-lock-crossbow', name: 'Rimelock Crossbow', icon: '🧊', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14800, desc: "Its string is Hræsvelgr's breath. Grants: Glacier Bolt.", bonus: { atk: 46, dex: 10, vit: 5 }, skill: 'glacier-bolt' },
+  'stormfang-blade': { id: 'stormfang-blade', name: 'Stormfang Blade', icon: '⚡', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15200, desc: 'A lightning storm, folded into a sword. Grants: Thunderbrand.', bonus: { atk: 52, str: 9, dex: 6, aspdPct: 6 }, skill: 'thunderbrand' },
+  'galeweaver-blade': { id: 'galeweaver-blade', name: 'Galeweaver Blade', icon: '🌀', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15100, desc: 'Each swing brews a small hurricane. Grants: Cyclone Edge.', bonus: { atk: 50, str: 8, agi: 7, luk: 5 }, skill: 'cyclone-edge' },
 }
 
 export type EquipInst = {
@@ -255,7 +261,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   vidofnir: [
     ['moth-dust', 1], ['storm-feather', 0.8], ['gem-topaz', 0.9], ['rune-luck', 0.5],
     ['storm-longbow', 0.12], ['skidbladnir-bow', 0.06], ['vigrid-crown', 0.1],
-    ['wolves-paw-boots', 0.3],
+    ['wolves-paw-boots', 0.3], ['ember-fang-crossbow', 0.06],
   ],
   mokkurkalfi: [
     ['troll-hide', 1], ['rune-frag', 0.6], ['gem-emerald', 0.9], ['rune-ward', 0.6],
@@ -270,7 +276,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   skogsra: [
     ['grave-petal', 1], ['wight-shroud', 0.8], ['gem-garnet', 0.7], ['rune-luck', 0.4],
     ['moss-weave-robe', 0.35], ['heart-of-the-grove', 0.1], ['nornweave-staff', 0.08],
-    ['stormstride-boots', 0.3],
+    ['stormstride-boots', 0.3], ['galeweaver-blade', 0.06],
   ],
   hildisvini: [
     ['wolf-fang', 1], ['elder-fang', 0.5], ['gem-ruby', 0.9], ['gem-emerald', 0.5],
@@ -290,7 +296,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
     ['draupnir-ring', 0.12], ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.08],
-    ['hermod-boots', 0.3],
+    ['hermod-boots', 0.3], ['rime-lock-crossbow', 0.06],
   ],
   hrungnir: [
     ['troll-hide', 1], ['relic-ice', 0.8], ['gem-diamond', 0.5], ['gem-starsilver', 0.4],
@@ -308,6 +314,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['gungnir-shard', 0.06], ['skidbladnir-bow', 0.06], ['galdra-staff', 0.06], ['freyja-tear', 0.06],
     ['svart-anvil', 0.06], ['skugg-blade', 0.06],
     ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
+    ['stormfang-blade', 0.06],
   ],
 }
 
