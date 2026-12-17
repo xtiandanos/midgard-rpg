@@ -15,6 +15,7 @@ import QuestPanel from './QuestPanel'
 import SettingsPanel from './SettingsPanel'
 import GearPanel from './GearPanel'
 import LootPanel from './LootPanel'
+import PetPanel from './PetPanel'
 
 // WorldScreen — HUD over the canvas, now with a working skill hotbar,
 // potions, cooldown sweeps and the death overlay.
@@ -33,6 +34,7 @@ export default function WorldScreen({
   const [showBestiary, setShowBestiary] = useState(false)
   const [showGear, setShowGear] = useState(false)
   const [showLoot, setShowLoot] = useState(false)
+  const [showPets, setShowPets] = useState(false)
   const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | 'board' | 'settings' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // HUD polls the engine ~8x/s: HP/SP/cooldowns live outside React.
@@ -123,15 +125,14 @@ export default function WorldScreen({
         <button className="mc-btn" onClick={() => setShowLoot(true)} title="Loot bag — materials, runes, gems, consumables">
           🎒
         </button>
-        {hero.petId && PETS[hero.petId] && (
-          <button
-            className="mc-btn"
-            style={{ color: PETS[hero.petId].color }}
-            title={`${PETS[hero.petId].name} — ${PETS[hero.petId].desc} (fetches your loot; swap at Sigrid's, 🐾 Pets tab)`}
-          >
-            {PETS[hero.petId].icon}
-          </button>
-        )}
+        <button
+          className="mc-btn"
+          style={{ color: hero.petId ? PETS[hero.petId]?.color : undefined }}
+          onClick={() => setShowPets(true)}
+          title={hero.petId && PETS[hero.petId] ? `${PETS[hero.petId].name} — open the Kennel` : 'Kennel — adopt a pet that fetches your loot'}
+        >
+          {hero.petId && PETS[hero.petId] ? PETS[hero.petId].icon : '🐾'}
+        </button>
         <button
           className="mc-btn"
           onClick={() => setNpc('board')}
@@ -246,6 +247,13 @@ export default function WorldScreen({
           />
         )}
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
+        {showPets && (
+          <PetPanel
+            hero={hero}
+            onUpdate={onUpdate}
+            onClose={() => setShowPets(false)}
+          />
+        )}
         {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
