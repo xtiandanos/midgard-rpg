@@ -11,9 +11,11 @@ import {
   socketedItems,
   type EquipInst,
 } from '../game/items'
+import { PETS } from '../game/pets'
 import {
   buyItem,
   buyEquip,
+  buyPet,
   sellStackable,
   sellEquip,
   refineCost,
@@ -37,7 +39,7 @@ export function ShopPanel({
 }) {
   const [tab, setTab] = useState<'buy' | 'sell'>('buy')
   const [qty, setQty] = useState(1) // bulk quantity for consumables
-  const [filter, setFilter] = useState<'all' | 'weapon' | 'armor' | 'headgear' | 'accessory' | 'consumable'>('all')
+  const [filter, setFilter] = useState<'all' | 'weapon' | 'armor' | 'headgear' | 'accessory' | 'consumable' | 'pet'>('all')
   const [priceSort, setPriceSort] = useState<'none' | 'asc' | 'desc'>('none')
   const apply = (fn: (c: Character) => boolean, okMsg?: string) => {
     if (fn(hero) && okMsg) setMsg(okMsg)
@@ -100,7 +102,25 @@ export function ShopPanel({
     }
   })
 
-  const buyRows: Row[] = [...consumableBuyRows, ...equipBuyRows]
+  const petBuyRows = SHOP_STOCK.filter((e) => e.kind === 'pet').map((e) => {
+    const pet = PETS[e.id]
+    const active = hero.petId === e.id
+    return {
+      key: e.id,
+      icon: pet?.icon ?? '🐾',
+      name: `${pet?.name ?? e.id}${active ? ' — following you' : hero.petId ? ' (swaps your pet)' : ''}`,
+      color: pet?.color,
+      small: pet?.desc ?? '',
+      label: active ? 'Owned' : `${e.price}g`,
+      price: e.price,
+      affordable: !active && hero.silver >= e.price,
+      onClick: () => apply((c) => buyPet(c, e.id, e.price), `${pet?.name} joins you!`),
+      filterKey: 'pet',
+      qtyLabel: '',
+    }
+  })
+
+  const buyRows: Row[] = [...consumableBuyRows, ...equipBuyRows, ...petBuyRows]
 
   const sellStackRows = Object.entries(hero.inventory)
     .filter(([id]) => ITEMS[id])
@@ -155,7 +175,7 @@ export function ShopPanel({
         {/* type filter chips — work on both tabs */}
         <div className="mc-bulk-row">
           <span>Type:</span>
-          {([['all', 'All'], ['weapon', '⚔️ Weapons'], ['armor', '🧥 Armor'], ['headgear', '🧢 Headgear'], ['accessory', '💍 Accessories'], ['consumable', '🧪 Consumables']] as const).map(([f, label]) => (
+          {([['all', 'All'], ['weapon', '⚔️ Weapons'], ['armor', '🧥 Armor'], ['headgear', '🧢 Headgear'], ['accessory', '💍 Accessories'], ['consumable', '🧪 Consumables'], ['pet', '🐾 Pets']] as const).map(([f, label]) => (
             <button
               key={f}
               className={`mc-tab${filter === f ? ' active' : ''}`}

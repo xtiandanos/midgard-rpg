@@ -7,6 +7,7 @@ import { getMap, isWalkable, type GameMap } from './maps'
 import { MONSTER_TYPES, monsterStats, randomZoneSpot, spawnMonstersForMap, bossAnchors, bossMapIds, type Monster } from './monsters'
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkillsFor, elemMult, type Skill, type BuffStat, type Element } from './skills'
+import { PETS, type PetInst } from './pets'
 import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, type Character, type Buffs } from './character'
 import { rollDrops, ITEMS } from './items'
 import { STORY } from './quests'
@@ -106,6 +107,18 @@ export interface GameState {
   sfx: string[]
   bossFlags: Record<number, { enraged?: boolean; summoned?: boolean }>
   worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number }>
+  loot: GroundLoot[] // drops lying on the floor, collected by hero or pet
+  pet: PetInst | null // companion — follows the hero and fetches loot
+}
+
+// an item drop lying on the ground; hero walks over it or the pet fetches it
+export interface GroundLoot {
+  id: number
+  itemId: string
+  x: number
+  y: number
+  t0: number // spawn time, for the bob animation
+  expireAt: number
 }
 
 export function createGame(char: Character): GameState {
@@ -149,6 +162,8 @@ export function createGame(char: Character): GameState {
     sfx: [],
     bossFlags: {},
     worldBoss: {},
+    loot: [],
+    pet: char.petId ? { id: char.petId, x: startMap.spawn.x + 1, y: startMap.spawn.y + 1, tx: startMap.spawn.x + 1, ty: startMap.spawn.y + 1, facing: 1 as 1 | -1, hop: 0 } : null,
   }
   // a hero saved while dead comes back to life on load — a frozen corpse
   // save was indistinguishable from a broken game
@@ -206,6 +221,14 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
   g.portalCooldown = g.t + 1.2
   g.monsters = spawnMonstersForMap(id, g.nextId, g.t)
   g.bossFlags = {}
+  // loot does not travel between maps; the pet stays at the hero's heels
+  g.loot = []
+  if (g.pet) {
+    g.pet.x = sx + 1
+    g.pet.y = sy + 1
+    g.pet.tx = sx + 1
+    g.pet.ty = sy + 1
+  }
   for (const m of g.monsters) {
     const e = (g.char.bestiary[m.kind] ??= { seen: 0, kills: 0 })
     e.seen++
@@ -596,8 +619,19 @@ export function killMonster(g: GameState, m: Monster): void {
   entry.kills++
 
   // drop table rolls
+  // drops land on the ground as loot pickups — the hero collects them by
+  // walking near, and the pet fetches them automatically
   for (const itemId of rollDrops(m.kind)) {
-    g.char.inventory[itemId] = (g.char.inventory[itemId] ?? 0) + 1
+    const a = Math.random() * Math.PI * 2
+    const dist = 0.6 + Math.random() * 1.1
+    g.loot.push({
+      id: g.nextId.n++,
+      itemId,
+      x: m.x + Math.cos(a) * dist,
+      y: m.y + Math.sin(a) * dist,
+      t0: g.t,
+      expireAt: g.t + 90,
+    })
     addFloat(g, m.x, m.y - 0.4, `${ITEMS[itemId]?.icon ?? '?'} ${ITEMS[itemId]?.name ?? itemId}`, '#c9d8f4')
   }
 
@@ -620,6 +654,16 @@ function consumePotion(g: GameState): boolean {
     return true
   }
   return false
+}
+
+// hero or pet reached a loot pickup: into the bag it goes
+function collectLoot(g: GameState, i: number): void {
+  const l = g.loot[i]
+  const item = ITEMS[l.itemId]
+  g.char.inventory[l.itemId] = (g.char.inventory[l.itemId] ?? 0) + 1
+  addFloat(g, l.x, l.y, `${item?.icon ?? '?'} ${item?.name ?? l.itemId}`, '#c9d8f4')
+  g.sfx.push('coin')
+  g.loot.splice(i, 1)
 }
 
 export function usePotion(g: GameState): string | null {
@@ -831,6 +875,62 @@ export function update(g: GameState, dt: number): void {
         g.sfx.push('portal')
         break
       }
+    }
+  }
+
+  // ---- ground loot: expiry + hero pickup by proximity
+  for (let i = g.loot.length - 1; i >= 0; i--) {
+    const l = g.loot[i]
+    if (g.t >= l.expireAt) {
+      g.loot.splice(i, 1)
+      continue
+    }
+    if (alive && Math.hypot(l.x - p.x, l.y - p.y) <= 1.2) collectLoot(g, i)
+  }
+
+  // ---- pet: fetch the nearest loot, otherwise trail the hero
+  if (alive && g.pet) {
+    const pd = PETS[g.pet.id]
+    const map = currentMap(g)
+    let fetch: GroundLoot | null = null
+    let fetchD = 16
+    for (const l of g.loot) {
+      const d = Math.hypot(l.x - g.pet.x, l.y - g.pet.y)
+      if (d < fetchD) {
+        fetchD = d
+        fetch = l
+      }
+    }
+    let gx = g.pet.x
+    let gy = g.pet.y
+    if (fetch) {
+      gx = fetch.x
+      gy = fetch.y
+    } else {
+      const hd = Math.hypot(p.x - g.pet.x, p.y - g.pet.y)
+      if (hd > 1.8) {
+        const f = (hd - 1.4) / hd
+        gx = g.pet.x + (p.x - g.pet.x) * f
+        gy = g.pet.y + (p.y - g.pet.y) * f
+      }
+    }
+    const dd = Math.hypot(gx - g.pet.x, gy - g.pet.y)
+    if (dd > 0.05) {
+      const step = Math.min(dd, (pd?.speed ?? 4) * dt)
+      const nx = g.pet.x + ((gx - g.pet.x) / dd) * step
+      const ny = g.pet.y + ((gy - g.pet.y) / dd) * step
+      // walkable check with axis slide so pets don't snag on rocks
+      const canX = isWalkable(map, Math.floor(nx), Math.floor(g.pet.y))
+      const canY = isWalkable(map, Math.floor(g.pet.x), Math.floor(ny))
+      if (canX) g.pet.x = nx
+      if (canY) g.pet.y = ny
+      const sdx = (gx - g.pet.x) - (gy - g.pet.y) // screen-space facing
+      if (Math.abs(sdx) > 0.01) g.pet.facing = sdx > 0 ? 1 : -1
+      g.pet.hop = (g.pet.hop + dt * 6) % 1
+    }
+    for (let i = g.loot.length - 1; i >= 0; i--) {
+      const l = g.loot[i]
+      if (Math.hypot(l.x - g.pet.x, l.y - g.pet.y) <= 0.9) collectLoot(g, i)
     }
   }
 

@@ -43,11 +43,12 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { MAX_BASE_LV, adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
-import { DROP_TABLES, EQUIPMENT, socketCount } from '../src/game/items'
+import { MAX_BASE_LV, adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, buyPet, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
+import { DROP_TABLES, EQUIPMENT, ITEMS, SHOP_STOCK, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
 import { getMap, isWalkable } from '../src/game/maps'
-import { spawnMonstersForMap, bossAnchors, bossMapIds, MONSTER_TYPES, ZONES } from '../src/game/monsters'
+import { spawnMonstersForMap, bossAnchors, bossMapIds, monsterStats, MONSTER_TYPES, ZONES } from '../src/game/monsters'
+import { PETS } from '../src/game/pets'
 import { GEAR_SKILLS, getSkillsFor } from '../src/game/skills'
 import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
@@ -703,6 +704,87 @@ test('30-second full simulation never throws', () => {
     if (sec % 150 === 0) setTarget(g, Math.random() * 30 + 5, Math.random() * 30 + 5)
     if (g.char.hp < 30) usePotion(g)
   }
+})
+
+test('pets: buy swaps companion, pet fetches ground loot into the bag', () => {
+  const c = createCharacter('PetOwner', 'warden')
+  c.silver = 5000
+  // every shop pet is a real pet; buying sets it, rebuying is a no-op
+  for (const e of SHOP_STOCK.filter((x) => x.kind === 'pet')) {
+    assert.ok(PETS[e.id], `shop pet ${e.id} exists`)
+  }
+  assert.ok(buyPet(c, 'raven-munin', 600))
+  assert.equal(c.petId, 'raven-munin')
+  const before = c.silver
+  assert.ok(!buyPet(c, 'raven-munin', 600), 'rebuying the active pet fails')
+  assert.equal(c.silver, before)
+  assert.ok(buyPet(c, 'pup-fenrir', 900), 'buying another pet swaps it')
+  assert.equal(c.petId, 'pup-fenrir')
+  assert.ok(!buyPet(c, 'no-such-pet', 1), 'unknown pet ids rejected')
+
+  // the game spawns the pet and drops land on the ground; pet fetches them
+  const g = createGame(c)
+  assert.ok(g.pet, 'pet instance exists in game state')
+  assert.ok(g.loot.length === 0, 'no loot at start')
+  const petStart = { x: g.pet!.x, y: g.pet!.y }
+  g.loot.push({ id: g.nextId.n++, itemId: 'moss-clump', x: petStart.x + 3, y: petStart.y, t0: g.t, expireAt: g.t + 60 })
+  const hadClump = (g.char.inventory['moss-clump'] ?? 0)
+  for (let i = 0; i < 200; i++) advance(g, 0.05) // 10s: pet reaches the drop
+  assert.ok((g.char.inventory['moss-clump'] ?? 0) > hadClump, 'pet collected the loot into the bag')
+  assert.equal(g.loot.filter((l) => l.itemId === 'moss-clump').length, 0, 'loot consumed from the ground')
+  // loot expires (advance clamps each call to MAX_DELTA, so step a few times)
+  g.loot.push({ id: g.nextId.n++, itemId: 'moth-dust', x: petStart.x + 3, y: petStart.y, t0: g.t, expireAt: g.t + 0.5 })
+  for (let i = 0; i < 4; i++) advance(g, 0.25)
+  assert.ok(!g.loot.some((l) => l.itemId === 'moth-dust'), 'expired loot vanishes')
+  // petless heroes collect loot by walking near it (no pet spawned)
+  const c2 = createCharacter('Lone', 'vanguard')
+  const g2 = createGame(c2)
+  assert.equal(g2.pet, null, 'no pet without petId')
+  const p = g2.player
+  g2.loot.push({ id: g2.nextId.n++, itemId: 'wolf-fang', x: p.x + 0.5, y: p.y, t0: g2.t, expireAt: g2.t + 60 })
+  advance(g2, 0.05)
+  assert.ok((g2.char.inventory['wolf-fang'] ?? 0) > 0, 'hero picks loot by proximity')
+})
+
+test('new maps: emberwaste + heldepth exist, connect, and spawn validly', () => {
+  for (const id of ['meadow', 'grove', 'catacombs', 'jotunhold', 'emberwaste', 'heldepth']) {
+    const m = getMap(id)
+    assert.ok(isWalkable(m, Math.floor(m.spawn.x), Math.floor(m.spawn.y)), `${id} spawn walkable`)
+    assert.ok(m.portals.length >= 1, `${id} has portals`)
+    for (const pt of m.portals) {
+      const dest = getMap(pt.to)
+      assert.ok(dest, `${id} portal targets existing map ${pt.to}`)
+      assert.ok(isWalkable(dest, Math.floor(pt.spawn.x), Math.floor(pt.spawn.y)), `${id}→${pt.to} spawn walkable`)
+    }
+    // zones only reference real monster types
+    for (const z of ZONES[id] ?? []) {
+      assert.ok(MONSTER_TYPES[z.kind], `${id} zone monster ${z.kind} exists`)
+    }
+  }
+  // the new maps chain into the world: catacombs → heldepth, jotunhold → emberwaste
+  assert.ok(getMap('catacombs').portals.some((p) => p.to === 'heldepth'), 'catacombs descends to heldepth')
+  assert.ok(getMap('heldepth').portals.some((p) => p.to === 'catacombs'), 'heldepth returns to catacombs')
+  assert.ok(getMap('jotunhold').portals.some((p) => p.to === 'emberwaste'), 'jotunhold crosses to emberwaste')
+  assert.ok(getMap('emberwaste').portals.some((p) => p.to === 'jotunhold'), 'emberwaste returns to jotunhold')
+})
+
+test('new monsters: wastes + helheim types, zones, boss anchors, drop tables', () => {
+  const kinds = ['ember-wisp', 'cinder-hound', 'lava-slug', 'ash-giant', 'mist-shade', 'bone-hound', 'hel-raven', 'shade-knight']
+  for (const k of kinds) {
+    assert.ok(MONSTER_TYPES[k], `${k} exists`)
+    const st = monsterStats(k, 40)
+    assert.ok(st.maxHp > 0 && st.exp > 0, `${k} stats compute`)
+    assert.ok(DROP_TABLES[k], `${k} has a drop table`)
+    for (const [id] of DROP_TABLES[k]) assert.ok(ITEMS[id], `${k} drops real item ${id}`)
+  }
+  for (const k of ['surtr', 'logi', 'hel', 'naglfar']) {
+    assert.ok(MONSTER_TYPES[k]?.boss, `${k} is a world boss`)
+    assert.ok(DROP_TABLES[k], `${k} has a drop table`)
+    for (const [id] of DROP_TABLES[k]) assert.ok(ITEMS[id] || EQUIPMENT[id], `${k} drops real item ${id}`)
+  }
+  assert.deepEqual(bossMapIds().sort(), ['catacombs', 'emberwaste', 'grove', 'heldepth', 'jotunhold', 'meadow'].sort(), 'boss maps include the new realms')
+  assert.ok(bossAnchors('emberwaste')[0].kind === 'surtr', 'surtr roams emberwaste')
+  assert.ok(bossAnchors('heldepth')[0].kind === 'hel', 'hel roams heldepth')
 })
 
 // ---------------------------------------------------------------- summary

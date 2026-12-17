@@ -18,8 +18,9 @@ function rnd(seed: number): number {
 }
 import { audio } from './audio'
 import { getMap, T_TREE, T_ROCK, T_WALL, type GameMap } from './maps'
-import { EQUIPMENT, RARITY_COLORS } from './items'
+import { EQUIPMENT, ITEMS, RARITY_COLORS } from './items'
 import { MONSTER_TYPES } from './monsters'
+import { PETS } from './pets'
 import { getTileTextures, TILE_W, TILE_H, worldToScreen, screenToWorld } from './iso'
 
 // GameCanvas — mounts the board canvas, runs the fixed-timestep engine on
@@ -293,6 +294,7 @@ function miniTileColor(map: GameMap, t: number): string {
     case 'path': return '#b09a6a'
     case 'ice': return '#bcd8e8'
     case 'wall': return '#3a4048'
+    case 'ash': return '#4a3c34'
     default: return '#4d7a3e'
   }
 }
@@ -497,11 +499,59 @@ export function render(
     },
   })
 
+  // ground loot: bobbing item pickups waiting for hero or pet
+  for (const l of g.loot ?? []) {
+    entities.push({
+      depth: l.x + l.y - 0.01,
+      draw: () => {
+        const s = worldToScreen(l.x, l.y)
+        const bob = Math.sin(time * 3 + l.id) * 3
+        const x = s.x - camX
+        const y = s.y - camY - 14 + bob
+        ctx.save()
+        ctx.globalAlpha = 0.9
+        ctx.font = '18px system-ui'
+        ctx.textAlign = 'center'
+        ctx.fillText(ITEMS[l.itemId]?.icon ?? '📦', x, y)
+        ctx.restore()
+      },
+    })
+  }
+
+  // the pet companion, trailing the hero at heel
+  if (g.pet) {
+    const pd = PETS[g.pet.id]
+    entities.push({
+      depth: g.pet.x + g.pet.y,
+      draw: () => {
+        const s = worldToScreen(g.pet!.x, g.pet!.y)
+        const hop = Math.sin(g.pet!.hop * Math.PI * 2) * 2
+        const x = s.x - camX
+        const y = s.y - camY - 18 + hop
+        ctx.save()
+        ctx.font = '22px system-ui'
+        ctx.textAlign = 'center'
+        // tiny shadow
+        ctx.globalAlpha = 0.25
+        ctx.fillStyle = '#000'
+        ctx.beginPath()
+        ctx.ellipse(x, s.y - camY - 4, 9, 3.5, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.globalAlpha = 1
+        ctx.fillText(pd?.icon ?? '🐾', x, y)
+        ctx.font = '10px system-ui'
+        ctx.fillStyle = pd?.color ?? '#c9d8f4'
+        ctx.fillText(pd?.name ?? '', x, y - 26)
+        ctx.restore()
+      },
+    })
+  }
+
   entities.sort((a, b) => a.depth - b.depth)
   for (const e of entities) e.draw()
 
   // 2.4) ambient atmosphere: themed drifting particles + vignette
-  const theme = map.id === 'jotunhold' ? 'snow' : map.id === 'catacombs' ? 'dust' : map.id === 'grove' ? 'leaves' : 'pollen'
+  const theme = map.id === 'jotunhold' ? 'snow' : map.id === 'catacombs' || map.id === 'heldepth' ? 'dust' : map.id === 'grove' ? 'leaves' : map.id === 'emberwaste' ? 'embers' : 'pollen'
   for (let i = 0; i < 18; i++) {
     const sp = 6 + (i % 5) * 4
     const span = canvas.clientHeight + 60
@@ -533,6 +583,15 @@ export function render(
       ctx.ellipse(0, 0, 3.4, 1.8, 0, 0, Math.PI * 2)
       ctx.fill()
       ctx.restore()
+    } else if (theme === 'embers') {
+      // rising sparks from the wastes
+      const ey = canvas.clientHeight - ((time * 26 + i * 41) % (span + 40)) + 20
+      const ex = (i * 79) % canvas.clientWidth + Math.sin(time * 2.2 + i * 1.7) * 16
+      ctx.globalAlpha = 0.5 + Math.sin(time * 4 + i) * 0.2
+      ctx.fillStyle = i % 3 ? '#e8642c' : '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(ex, ey, 1.5, 0, Math.PI * 2)
+      ctx.fill()
     } else {
       // pollen: slow rising motes
       const py = canvas.clientHeight - ((time * 5 + i * 47) % (span + 40)) + 20

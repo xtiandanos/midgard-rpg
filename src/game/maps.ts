@@ -9,8 +9,9 @@ export const T_TREE = 4 // grass base + tree sprite, unwalkable
 export const T_ROCK = 5 // grass base + rock sprite, unwalkable
 export const T_ICE = 6 // pale ice floor (Jotunhold)
 export const T_WALL = 7 // dungeon wall, unwalkable
+export const T_ASH = 8 // dark cinder floor (Muspelheim Wastes)
 
-const WALKABLE = new Set([T_GRASS, T_PATH, T_STONE, T_ICE])
+const WALKABLE = new Set([T_GRASS, T_PATH, T_STONE, T_ICE, T_ASH])
 
 export interface Decor {
   x: number
@@ -82,6 +83,7 @@ function makeBuilder(id: string, name: string, w: number, h: number): Builder {
       if (t === T_STONE) return 'stone'
       if (t === T_ICE) return 'ice'
       if (t === T_WALL) return 'wall'
+      if (t === T_ASH) return 'ash'
       return 'grass'
     },
   }
@@ -263,6 +265,9 @@ function genCatacombs(): GameMap {
   map.spawn = { x: 17, y: 6 }
   map.portals.push({ x: 17, y: 3, r: 1.5, label: 'To Ashen Pines', to: 'grove', spawn: { x: 26, y: 14 } })
   map.portals.push({ x: 28, y: 29, r: 1.5, label: 'Deeper: Jotunhold', to: 'jotunhold', spawn: { x: 20, y: 34 } })
+  // heldepth's return portal drops the hero south of the room — clear of
+  // the north portal's (upscaled) radius so arrivals don't bounce back out
+  map.portals.push({ x: 6, y: 6, r: 1.5, label: 'Descend: Helheim Depths', to: 'heldepth', spawn: { x: 18, y: 9 } })
 
   // dungeon dressing: bone piles, rubble, and lit braziers in room centers
   scatterDecor(b, 14, 900, ['bones', 'rubble'], [T_STONE])
@@ -289,9 +294,71 @@ function genJotunhold(): GameMap {
   map.spawn = { x: 20, y: 34 }
   // way back out — without this the deeps are a one-way trap
   map.portals.push({ x: 20, y: 32, r: 1.5, label: 'Back to the Catacombs', to: 'catacombs', spawn: { x: 28, y: 27 } })
+  // east end of the great hall: the fire realms beyond
+  map.portals.push({ x: 34, y: 20, r: 1.5, label: 'Cross: Muspelheim Wastes', to: 'emberwaste', spawn: { x: 18, y: 30 } })
 
   // frozen dressing: glowing ice crystals, snow mounds, frozen bones
   scatterDecor(b, 16, 1200, ['crystal', 'rubble', 'bones'], [T_ICE, T_STONE], [{ x: 20, y: 34 }])
+  return map
+}
+
+// --- Muspelheim Wastes: endgame fire field (Lv 36–46), home of Surtr
+function genEmberwaste(): GameMap {
+  const b = makeBuilder('emberwaste', 'Muspelheim Wastes', 36, 36)
+  const { map } = b
+
+  // ash floor with scorched stone ridges and fire-glow boulders
+  for (let x = 0; x < map.w; x++) {
+    for (let y = 0; y < map.h; y++) {
+      const edge = x < 2 || y < 2 || x > map.w - 3 || y > map.h - 3
+      b.set(x, y, edge ? T_WALL : rnd(x * 11 + y * 17) > 0.85 ? T_STONE : T_ASH)
+    }
+  }
+
+  path(b, 18, 4, 18, 30, 3)
+  path(b, 6, 18, 30, 18, 3)
+  map.spawn = { x: 18, y: 33 }
+
+  // back to Jotunhold — without this the wastes are a one-way inferno
+  map.portals.push({ x: 18, y: 28, r: 1.5, label: 'Back to Jotunhold', to: 'jotunhold', spawn: { x: 20, y: 36 } })
+
+  // scorched dressing: braziers and rubble amid the cinders
+  scatterDecor(b, 18, 1500, ['brazier', 'rubble', 'rock'], [T_ASH, T_STONE], [{ x: 18, y: 30 }])
+  return map
+}
+
+// --- Helheim Depths: endgame shadow dungeon (Lv 46–58), Hel's own hall
+function genHeldepth(): GameMap {
+  const b = makeBuilder('heldepth', 'Helheim Depths', 38, 38)
+  const { map } = b
+
+  // solid rock, carve the hel-hall: a big cross of chambers
+  for (let i = 0; i < map.w * map.h; i++) map.tiles[i] = T_WALL
+  const rooms: [number, number][] = [
+    [8, 8], [19, 8], [30, 8],
+    [8, 19], [19, 19], [30, 19],
+    [8, 30], [19, 30], [30, 30],
+  ]
+  for (const [cx, cy] of rooms) {
+    for (let x = cx - 3; x <= cx + 3; x++) {
+      for (let y = cy - 3; y <= cy + 3; y++) b.set(x, y, T_STONE)
+    }
+  }
+  for (let i = 0; i < rooms.length - 1; i++) {
+    const [ax, ay] = rooms[i]
+    const [bx, by] = rooms[i + 1]
+    path(b, ax, ay, bx, by, 1)
+  }
+  path(b, 19, 8, 19, 30, 1)
+  path(b, 8, 19, 30, 19, 1)
+
+  map.spawn = { x: 8, y: 32 }
+  map.portals.push({ x: 8, y: 27, r: 1.5, label: 'Back to the Catacombs', to: 'catacombs', spawn: { x: 18, y: 9 } })
+
+  scatterDecor(b, 16, 1700, ['bones', 'rubble'], [T_STONE])
+  for (const [cx, cy] of [[19, 8], [8, 8], [30, 8], [8, 19], [30, 19], [19, 30]]) {
+    map.decor.push({ x: cx, y: cy - 2, kind: 'brazier', seed: cx + cy })
+  }
   return map
 }
 
@@ -340,7 +407,11 @@ export function getMap(id: string): GameMap {
           ? genCatacombs()
           : id === 'jotunhold'
             ? genJotunhold()
-            : genMeadow(),
+            : id === 'emberwaste'
+              ? genEmberwaste()
+              : id === 'heldepth'
+                ? genHeldepth()
+                : genMeadow(),
       3,
     )
     cache.set(id, m)

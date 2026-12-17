@@ -217,6 +217,72 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'assist', mvp: true,
     desc: 'MINI-BOSS: the grove given a heartbeat. Wake it at your peril.',
   },
+  // ---- Muspelheim Wastes (fire)
+  'ember-wisp': {
+    id: 'ember-wisp', name: 'Ember Wisp', element: 'fire', shape: 'orb', color: '#d97a3c',
+    hpBase: 55, dmgBase: 13, speed: 2.6, aggressive: true, radius: 0.5,
+    personality: 'aggressive', desc: 'A spark that refused to go out. Now it spreads.',
+  },
+  'cinder-hound': {
+    id: 'cinder-hound', name: 'Cinder Hound', element: 'fire', shape: 'wolf', color: '#a84a2c',
+    hpBase: 70, dmgBase: 15, speed: 2.3, aggressive: true, radius: 0.9,
+    personality: 'assist', desc: 'Its pawprints smolder. It hunts in packs of embers.',
+  },
+  'lava-slug': {
+    id: 'lava-slug', name: 'Magma Slug', element: 'fire', shape: 'slug', color: '#c45a2c',
+    hpBase: 95, dmgBase: 14, speed: 1.1, aggressive: true, radius: 0.7,
+    personality: 'aggressive', desc: 'Slow, patient, and hotter than your regrets.',
+  },
+  'ash-giant': {
+    id: 'ash-giant', name: 'Ash Giant', element: 'fire', shape: 'giant', color: '#8c5a3c',
+    hpBase: 130, dmgBase: 17, speed: 1.0, aggressive: false, radius: 1.1,
+    personality: 'assist', desc: 'What is left when a fire giant burns down to the frame.',
+  },
+  surtr: {
+    id: 'surtr', name: 'Surtr, Flame of Ragnarök', element: 'fire', shape: 'giant', color: '#e8642c',
+    hpBase: 220, dmgBase: 22, speed: 1.4, aggressive: true, radius: 1.6,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the fire giant whose sword ends the world. It ends yours first.',
+  },
+  logi: {
+    id: 'logi', name: 'Logi, Wildfire Incarnate', element: 'fire', shape: 'troll', color: '#d95a1c',
+    hpBase: 180, dmgBase: 20, speed: 1.6, aggressive: true, radius: 1.3,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: ate the competition at a devouring contest. Literally.',
+  },
+  // ---- Helheim Depths (shadow)
+  'mist-shade': {
+    id: 'mist-shade', name: 'Mist Shade', element: 'shadow', shape: 'wraith', color: '#5a5a78',
+    hpBase: 80, dmgBase: 16, speed: 2.0, aggressive: true, radius: 0.6,
+    personality: 'aggressive', desc: 'The fog remembers everyone who died here. It wants company.',
+  },
+  'bone-hound': {
+    id: 'bone-hound', name: 'Bone Hound', element: 'shadow', shape: 'wolf', color: '#9aa0aa',
+    hpBase: 85, dmgBase: 17, speed: 2.5, aggressive: true, radius: 0.9,
+    personality: 'assist', desc: 'All that is left of Garmr’s pack. Still obedient. Still hungry.',
+  },
+  'hel-raven': {
+    id: 'hel-raven', name: 'Hel-Raven', element: 'shadow', shape: 'orb', color: '#3c3c5a',
+    hpBase: 65, dmgBase: 18, speed: 2.8, aggressive: true, radius: 0.55,
+    personality: 'aggressive', desc: 'It carries whispers from below. Do not listen.',
+  },
+  'shade-knight': {
+    id: 'shade-knight', name: 'Shade Knight', element: 'shadow', shape: 'wraith', color: '#46466a',
+    hpBase: 140, dmgBase: 19, speed: 1.7, aggressive: true, radius: 0.85,
+    personality: 'assist', desc: 'A champion who would not stop fighting, even for the grave.',
+  },
+  hel: {
+    id: 'hel', name: 'Hel, Queen of the Dead', element: 'shadow', shape: 'wraith', color: '#7a3c5a',
+    hpBase: 260, dmgBase: 24, speed: 1.8, aggressive: true, radius: 1.5,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: half of her is grave-cold, the other half is worse.',
+  },
+  naglfar: {
+    id: 'naglfar', name: 'Naglfar, Ship of Dead Nails', element: 'shadow', shape: 'giant', color: '#3c3444',
+    hpBase: 230, dmgBase: 23, speed: 1.2, aggressive: true, radius: 1.7,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: a ship that sails on land, built from the nails of the dead.',
+  },
 }
 
 export interface Monster {
@@ -314,6 +380,21 @@ export const ZONES: Record<string, SpawnZone[]> = {
     zone('fenrisbreaker', 35, 1, 20, 6, 2),
     zone('jotun-king', 38, 1, 32, 32, 2),
   ],
+  emberwaste: [
+    zone('ember-wisp', 35, 5, 10, 10, 6),
+    zone('cinder-hound', 37, 5, 26, 12, 7),
+    zone('lava-slug', 39, 4, 10, 26, 6),
+    zone('ash-giant', 42, 3, 26, 27, 5),
+    zone('ember-wisp', 36, 4, 18, 18, 6),
+  ],
+  heldepth: [
+    zone('mist-shade', 45, 5, 19, 19, 7),
+    zone('bone-hound', 47, 4, 30, 8, 5),
+    zone('hel-raven', 46, 4, 8, 8, 5),
+    zone('shade-knight', 50, 3, 30, 19, 5),
+    zone('shade-knight', 52, 2, 19, 30, 4),
+    zone('mist-shade', 48, 4, 8, 30, 5),
+  ],
 }
 
 export function monsterStats(kind: string, lv: number) {
@@ -364,6 +445,14 @@ const BOSS_ROAMS_RAW: Record<string, BossRoam[]> = {
     { kind: 'hrym', lv: 42, cx: 20, cy: 22, r: 5 },
     { kind: 'hrungnir', lv: 40, cx: 30, cy: 26, r: 4 },
     { kind: 'geri', lv: 38, cx: 10, cy: 10, r: 4 },
+  ],
+  emberwaste: [
+    { kind: 'surtr', lv: 55, cx: 18, cy: 14, r: 5 },
+    { kind: 'logi', lv: 52, cx: 10, cy: 26, r: 4 },
+  ],
+  heldepth: [
+    { kind: 'hel', lv: 60, cx: 19, cy: 19, r: 5 },
+    { kind: 'naglfar', lv: 58, cx: 30, cy: 30, r: 4 },
   ],
 }
 

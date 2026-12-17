@@ -194,6 +194,23 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
       }
       break
     }
+    case 'ash': {
+      // scorched cinder floor of Muspelheim, with a faint ember glow
+      diamond('#5a4a42', '#3c302c', '#4a3c34')
+      ctx.fillStyle = 'rgba(232,110,44,0.35)'
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath()
+        ctx.arc(12 + seed(k) * (w - 24), 12 + seed(k + 5) * (h - 22), 1.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.strokeStyle = 'rgba(20,14,10,0.6)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(14, h * 0.4)
+      ctx.lineTo(24 + seed(2) * 10, h * 0.6)
+      ctx.stroke()
+      break
+    }
     case 'wall': {
       // 3D raised block: tall front face + lighter top
       const depth = 14
@@ -244,7 +261,7 @@ function makeVariant(kind: string, i: number): HTMLCanvasElement {
 
 export function getTileTextures(): TileTexCache {
   const cache: TileTexCache = new Map()
-  for (const kind of ['grass', 'path', 'water', 'stone', 'ice', 'wall', 'tree-base', 'rock-base']) {
+  for (const kind of ['grass', 'path', 'water', 'stone', 'ice', 'wall', 'ash', 'tree-base', 'rock-base']) {
     cache.set(kind, [makeVariant(kind, 0), makeVariant(kind, 1), makeVariant(kind, 2)])
   }
   return cache

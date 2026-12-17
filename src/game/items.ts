@@ -74,6 +74,8 @@ export const ITEMS: Record<string, ItemDef> = {
   'draugr-relic': { id: 'draugr-relic', name: 'Draugr Relic', icon: '⚱️', kind: 'mat', value: 15, desc: 'A trinket from a life long ended.' },
   'troll-hide': { id: 'troll-hide', name: 'Troll Hide', icon: '🧗', kind: 'mat', value: 18, desc: 'Thick. Damp. Surprisingly supple.' },
   'rune-frag': { id: 'rune-frag', name: 'Rune Fragment', icon: 'ᚱ', kind: 'mat', value: 40, desc: 'A shard of the old script. Enchanters covet these.' },
+  'ember-core': { id: 'ember-core', name: 'Ember Core', icon: '🔥', kind: 'mat', value: 85, desc: 'Still burning after everything. Sometimes it sighs.' },
+  'hel-shroud': { id: 'hel-shroud', name: 'Hel-Shroud', icon: '🕸️', kind: 'mat', value: 110, desc: 'Cloth from the queen’s half. Cold on one side only.' },
   'elder-fang': { id: 'elder-fang', name: "Elder's Fang", icon: '🐾', kind: 'mat', value: 90, desc: 'Dropped by the pack father himself.' },
   'mossheart-seed': { id: 'mossheart-seed', name: 'Mossheart Seed', icon: '🌱', kind: 'mat', value: 120, desc: 'Plant it? Bury it? The sagas disagree.' },
   'storm-feather': { id: 'storm-feather', name: 'Storm Feather', icon: '🪶', kind: 'mat', value: 26, desc: 'Still crackling with borrowed thunder.' },
@@ -282,6 +284,16 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   'catacomb-guardian': [['troll-hide', 0.5], ['draugr-relic', 0.4], ['gem-diamond', 0.03]],
   'frost-revenant': [['relic-ice', 0.5], ['wisp-core', 0.3], ['gem-sapphire', 0.08]],
   'rime-jarl': [['jarl-signet', 0.7], ['relic-ice', 0.6], ['gem-diamond', 0.06]],
+  // Muspelheim Wastes
+  'ember-wisp': [['ember-core', 0.5], ['rune-wrath', 0.04], ['gem-topaz', 0.06]],
+  'cinder-hound': [['ember-core', 0.45], ['rune-wrath', 0.05], ['gem-ruby', 0.06]],
+  'lava-slug': [['ember-core', 0.4], ['rune-ward', 0.05], ['gem-emerald', 0.06]],
+  'ash-giant': [['ember-core', 0.5], ['troll-hide', 0.4], ['gem-diamond', 0.05]],
+  // Helheim Depths
+  'mist-shade': [['hel-shroud', 0.45], ['rune-luck', 0.04], ['gem-amethyst', 0.06]],
+  'bone-hound': [['hel-shroud', 0.4], ['wolf-fang', 0.5], ['gem-sapphire', 0.06]],
+  'hel-raven': [['hel-shroud', 0.5], ['rune-luck', 0.05], ['gem-starsilver', 0.05]],
+  'shade-knight': [['hel-shroud', 0.5], ['draugr-relic', 0.5], ['gem-diamond', 0.08]],
   // WORLD BOSSES — big risk, big rewards
   garmr: [
     ['elder-fang', 1], ['wolf-fang', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
@@ -353,6 +365,25 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
     ['stormfang-blade', 0.06], ['tempest-strike-fang', 0.06], ['natt-plate', 0.06],
   ],
+  // Muspelheim Wastes + Helheim Depths world bosses
+  surtr: [
+    ['ember-core', 1], ['troll-hide', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
+    ['titans-verdict', 0.15], ['world-anvil-maul', 0.1], ['draupnir-ring', 0.1],
+    ['hermod-boots', 0.2],
+  ],
+  logi: [
+    ['ember-core', 1], ['gem-topaz', 0.9], ['rune-wrath', 0.5], ['gungnir-shard', 0.08],
+    ['stormstride-boots', 0.15], ['vigrid-crown', 0.1],
+  ],
+  hel: [
+    ['hel-shroud', 1], ['dirge-scroll', 0.8], ['gem-diamond', 0.9], ['gem-starsilver', 0.6],
+    ['skugg-blade', 0.12], ['galdra-staff', 0.1], ['freyja-tear', 0.1],
+    ['himinbjorg-plate', 0.1], ['vigrid-crown', 0.12],
+  ],
+  naglfar: [
+    ['hel-shroud', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5], ['svart-anvil', 0.08],
+    ['skugg-blade', 0.1], ['allseer-helm', 0.12],
+  ],
 }
 
 export function rollDrops(kind: string): string[] {
@@ -367,7 +398,7 @@ export function rollDrops(kind: string): string[] {
 
 export interface ShopEntry {
   id: string
-  kind: 'item' | 'equip'
+  kind: 'item' | 'equip' | 'pet'
   price: number
 }
 
@@ -375,6 +406,11 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'potion', kind: 'item', price: 30 },
   { id: 'sp-potion', kind: 'item', price: 30 },
   { id: 'bread', kind: 'item', price: 15 },
+  // pets — loyal loot-fetchers, one at a time (buying swaps)
+  { id: 'raven-munin', kind: 'pet', price: 600 },
+  { id: 'pup-fenrir', kind: 'pet', price: 900 },
+  { id: 'wisp-lantern', kind: 'pet', price: 1200 },
+  { id: 'drake-hatchling', kind: 'pet', price: 2400 },
   // starter / fine tier
   { id: 'wool-cap', kind: 'equip', price: 25 },
   { id: 'leather-boots', kind: 'equip', price: 95 },

@@ -6,6 +6,7 @@ import { EQUIPMENT, ITEMS, statKeyOf, gemFits, socketCount, socketedItems, type 
 import type { BuffStat } from './skills'
 import { JOBS, type JobDef } from './jobs'
 import { emptyQuests } from './quests'
+import { PETS } from './pets'
 
 export interface Stats {
   str: number
@@ -42,6 +43,7 @@ export interface Character {
   jobId: string
   jobTier: 0 | 1 | 2 | 3
   quests: ReturnType<typeof emptyQuests>
+  petId?: string // PETS id — companion that follows the hero and fetches loot
 }
 
 export const MAX_BASE_LV = 200
@@ -500,6 +502,17 @@ export function unsocketGem(hero: Character, instId: string, gemIndex = 0): { ok
   const gem = ITEMS[gemId]
   hero.inventory[gemId] = (hero.inventory[gemId] ?? 0) + 1
   return { ok: true, msg: `${gem?.name ?? gemId} removed — back in your bag` }
+}
+
+// adopt a pet companion — swaps out any current pet. One pet at a time.
+export function buyPet(hero: Character, petId: string, price: number): boolean {
+  if (!PETS[petId]) return false
+  const owned = hero.petId === petId
+  if (owned) return false // already following you
+  if (hero.silver < price) return false
+  hero.silver -= price
+  hero.petId = petId
+  return true
 }
 
 export function buyItem(hero: Character, itemId: string, price: number, count = 1): boolean {
