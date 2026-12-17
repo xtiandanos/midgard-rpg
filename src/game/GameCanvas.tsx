@@ -2264,7 +2264,10 @@ function drawMonster(
   ctx.font = boss ? 'bold 11px system-ui' : mvp ? 'bold 11px system-ui' : '9px system-ui'
   ctx.textAlign = 'center'
   ctx.fillStyle = m.aggro ? '#ff9e94' : '#c9d8f4'
-  ctx.fillText(`${t.name} Lv${m.lv}`, x, barY - 4)
+  // short name only — bosses/MVPs already wear their full honorific title
+  // ("☠ Garmr, Hound of Hel") in the banner above, so don't repeat it here
+  const shortName = t.name.split(',')[0].trim()
+  ctx.fillText(`${shortName} Lv${m.lv}`, x, barY - 4)
 
   if (flashAfter(m, time)) {
     ctx.globalAlpha = 0.35
