@@ -780,10 +780,10 @@ export function update(g: GameState, dt: number): void {
 
   // ---- auto-attack & chase
   g.attackCd -= dt * buffMult(g, 'aspd')
-  // aggression mode: lock onto the nearest enemy within a short leash
+  // aggression mode: lock onto the nearest enemy within a wide leash
   if (alive && g.autoAttack && g.targetMonster == null && !g.casting) {
     let near: Monster | null = null
-    let nearD = 9 // leash: don't drag the hero across the map
+    let nearD = 24 // leash: don't drag the hero across the map
     for (const m of g.monsters) {
       if (m.dead) continue
       const dist = Math.hypot(m.x - g.player.x, m.y - g.player.y)
