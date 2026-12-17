@@ -109,6 +109,13 @@ export interface GameState {
   worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number }>
   loot: GroundLoot[] // drops lying on the floor, collected by hero or pet
   pet: PetInst | null // companion — follows the hero and fetches loot
+  // stuck watchers: last position + when it was first seen there; when
+  // coordinates stop changing, movement is rerouted through a detour
+  heroStuck: { x: number; y: number; since: number; tries: number }
+  heroDetour: { x: number; y: number } | null
+  petStuck: { x: number; y: number; since: number; tries: number; goalD: number }
+  petDetour: { x: number; y: number } | null
+  petSkip: { id: number; until: number } | null // loot the pet gave up on (temporarily unreachable)
 }
 
 // an item drop lying on the ground; hero walks over it or the pet fetches it
@@ -164,6 +171,11 @@ export function createGame(char: Character): GameState {
     worldBoss: {},
     loot: [],
     pet: char.petId ? { id: char.petId, x: startMap.spawn.x + 1, y: startMap.spawn.y + 1, tx: startMap.spawn.x + 1, ty: startMap.spawn.y + 1, facing: 1 as 1 | -1, hop: 0 } : null,
+    heroStuck: { x: 0, y: 0, since: 0, tries: 0 },
+    heroDetour: null,
+    petStuck: { x: 0, y: 0, since: 0, tries: 0, goalD: 0 },
+    petDetour: null,
+    petSkip: null,
   }
   // a hero saved while dead comes back to life on load — a frozen corpse
   // save was indistinguishable from a broken game
@@ -229,6 +241,11 @@ export function loadMap(g: GameState, id: string, spawn: { x: number; y: number 
     g.pet.tx = sx + 1
     g.pet.ty = sy + 1
   }
+  g.heroStuck = { x: sx, y: sy, since: g.t, tries: 0 }
+  g.heroDetour = null
+  g.petStuck = { x: sx, y: sy, since: g.t, tries: 0, goalD: 0 }
+  g.petDetour = null
+  g.petSkip = null
   for (const m of g.monsters) {
     const e = (g.char.bestiary[m.kind] ??= { seen: 0, kills: 0 })
     e.seen++
@@ -708,6 +725,27 @@ export function respawnPlayer(g: GameState): void {
 
 // ---------------------------------------------------------------- update
 
+// find a nearby walkable tile to reroute through, preferring offsets
+// perpendicular to the blocked travel direction
+function detourPoint(
+  map: GameMap,
+  fx: number,
+  fy: number,
+  tx: number,
+  ty: number,
+): { x: number; y: number } | null {
+  const baseA = Math.atan2(ty - fy, tx - fx)
+  for (const r of [1.5, 2.5, 3.5]) {
+    for (const off of [Math.PI / 2, -Math.PI / 2, Math.PI / 3, -Math.PI / 3, Math.PI, 0.2, -0.2]) {
+      const a = baseA + off
+      const x = Math.floor(fx + Math.cos(a) * r)
+      const y = Math.floor(fy + Math.sin(a) * r)
+      if (isWalkable(map, x, y)) return { x: x + 0.5, y: y + 0.5 }
+    }
+  }
+  return null
+}
+
 export function update(g: GameState, dt: number): void {
   g.t += dt
   g.tick++
@@ -742,6 +780,53 @@ export function update(g: GameState, dt: number): void {
 
   // ---- movement
   if (alive && p.moving) {
+    // stuck watcher: if coordinates stopped changing, reroute through a
+    // detour waypoint; after several failed detours, give up gracefully
+    if (Math.hypot(p.x - g.heroStuck.x, p.y - g.heroStuck.y) > 0.15) {
+      // destination for detour purposes: the click target, or the monster
+      // being chased (chase mode keeps g.target null)
+      const chased = g.targetMonster != null ? g.monsters.find((m) => m.id === g.targetMonster) : null
+      const dest = g.target ?? (chased ? { x: chased.x, y: chased.y } : null)
+      const madeProgress = dest ? Math.hypot(p.x - dest.x, p.y - dest.y) < Math.hypot(g.heroStuck.x - dest.x, g.heroStuck.y - dest.y) - 0.2 : true
+      g.heroStuck = { x: p.x, y: p.y, since: g.t, tries: madeProgress ? 0 : g.heroStuck.tries }
+    } else if (g.t - g.heroStuck.since > 0.7) {
+      if (!g.heroDetour) {
+        const chased = g.targetMonster != null ? g.monsters.find((m) => m.id === g.targetMonster) : null
+        const dest = g.target ?? (chased ? { x: chased.x, y: chased.y } : null)
+        const dp = dest ? detourPoint(map, p.x, p.y, dest.x, dest.y) : null
+        if (dp) {
+          g.heroDetour = dp
+          g.heroStuck.tries++
+          p.tx = dp.x
+          p.ty = dp.y
+          p.moving = true
+        } else {
+          p.moving = false // truly boxed in — stop grinding the wall
+          g.heroStuck.since = g.t
+        }
+      }
+      g.heroStuck.since = g.t
+    }
+    // detour waypoint reached → back to the original destination
+    if (g.heroDetour) {
+      if (Math.hypot(p.x - g.heroDetour.x, p.y - g.heroDetour.y) < 0.7) {
+        const back = g.target
+        g.heroDetour = null
+        if (back) {
+          p.tx = back.x
+          p.ty = back.y
+        } else p.moving = false
+      } else {
+        p.tx = g.heroDetour.x
+        p.ty = g.heroDetour.y
+      }
+    } else if (g.heroStuck.tries >= 5) {
+      // several detours got nowhere — this destination is unreachable
+      p.moving = false
+      g.target = null
+      g.heroDetour = null
+      g.heroStuck.tries = 0
+    }
     const dx = p.tx - p.x
     const dy = p.ty - p.y
     const dist = Math.hypot(dx, dy)
@@ -852,7 +937,9 @@ export function update(g: GameState, dt: number): void {
           g.sfx.push('swing')
           basicAttack(g, m)
         }
-      } else if (g.t - g.chaseAt > 0.3) {
+      } else if (g.t - g.chaseAt > 0.3 && !g.heroDetour) {
+        // while a detour waypoint is active, keep following it instead of
+        // re-issuing the direct chase target (which would fight the detour)
         g.chaseAt = g.t
         // walk toward the monster, stopping inside attack range
         const stop = range * 0.85
@@ -895,6 +982,8 @@ export function update(g: GameState, dt: number): void {
     let fetch: GroundLoot | null = null
     let fetchD = 16
     for (const l of g.loot) {
+      // temporarily skipped loot (repeatedly unreachable) is not targeted
+      if (g.petSkip && g.petSkip.id === l.id && g.petSkip.until > g.t) continue
       const d = Math.hypot(l.x - g.pet.x, l.y - g.pet.y)
       if (d < fetchD) {
         fetchD = d
@@ -903,7 +992,12 @@ export function update(g: GameState, dt: number): void {
     }
     let gx = g.pet.x
     let gy = g.pet.y
-    if (fetch) {
+    if (g.petDetour) {
+      // rerouting: head for the detour waypoint, clear it on arrival
+      gx = g.petDetour.x
+      gy = g.petDetour.y
+      if (Math.hypot(g.pet.x - gx, g.pet.y - gy) < 0.5) g.petDetour = null
+    } else if (fetch) {
       gx = fetch.x
       gy = fetch.y
     } else {
@@ -927,6 +1021,30 @@ export function update(g: GameState, dt: number): void {
       const sdx = (gx - g.pet.x) - (gy - g.pet.y) // screen-space facing
       if (Math.abs(sdx) > 0.01) g.pet.facing = sdx > 0 ? 1 : -1
       g.pet.hop = (g.pet.hop + dt * 6) % 1
+      // stuck watcher (progress-based): if the distance to the targeted
+      // loot hasn't shrunk in 1.5s — even while sliding along a wall —
+      // detour once, then skip that loot. Wall-sliding changes position
+      // without progress, so position alone can't detect this.
+      if (fetch) {
+        const goalD = Math.hypot(g.pet.x - fetch.x, g.pet.y - fetch.y)
+        if (goalD < g.petStuck.goalD - 0.3) {
+          g.petStuck = { x: g.pet.x, y: g.pet.y, since: g.t, tries: 0, goalD }
+        } else if (g.t - g.petStuck.since > 1.5) {
+          // every no-progress detour attempt counts; after three, this loot
+          // is declared unreachable for a while and the pet moves on
+          g.petStuck.tries++
+          if (g.petStuck.tries >= 3) {
+            g.petSkip = { id: fetch.id, until: g.t + 5 }
+            g.petDetour = null
+          } else {
+            const dp = detourPoint(map, g.pet.x, g.pet.y, fetch.x, fetch.y)
+            if (dp) g.petDetour = dp
+            else g.petSkip = { id: fetch.id, until: g.t + 5 }
+          }
+          g.petStuck.since = g.t
+          g.petStuck.goalD = goalD
+        }
+      }
     }
     for (let i = g.loot.length - 1; i >= 0; i--) {
       const l = g.loot[i]

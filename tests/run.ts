@@ -806,6 +806,43 @@ test('new monsters: wastes + helheim types, zones, boss anchors, drop tables', (
   assert.ok(bossAnchors('heldepth')[0].kind === 'hel', 'hel roams heldepth')
 })
 
+test('stuck watcher: pet detours or skips unreachable loot; hero gives up on walled targets', () => {
+  // heldepth: rooms carved from solid rock — walls everywhere outside them
+  const c = createCharacter('Stuck', 'vanguard')
+  const g = createGame(c)
+  loadMap(g, 'heldepth', { x: 8 * 3 + 1, y: 31 * 3 + 1 })
+  g.monsters = [] // movement test: no Lv 48 guards to kill a Lv 1 hero
+  assert.ok(g.char.dead === false)
+  const raw = (v: number) => v * 3 + 1.5 // raw map coord -> upscaled center
+  // hero in the room, ordered into solid rock east of it (unreachable)
+  setTarget(g, raw(14), raw(31))
+  assert.ok(g.player.moving, 'hero starts walking')
+  for (let i = 0; i < 100; i++) advance(g, 0.25) // 25s max (advance clamps to 0.25)
+  // the hero must NOT grind forever: either the target was given up on,
+  // or it stopped moving
+  assert.ok(g.target === null || !g.player.moving, 'hero gave up on the walled target')
+  // pet chasing loot sealed inside the wall: fetch fails → detour → skip
+  c.petId = 'raven-munin'
+  g.pet = { id: 'raven-munin', x: raw(8), y: raw(32), tx: raw(8), ty: raw(32), facing: 1, hop: 0 }
+  const lootX = raw(13) // inside rock, beyond the room's east wall
+  const lootY = raw(32)
+  g.loot.push({ id: g.nextId.n++, itemId: 'moss-clump', x: lootX, y: lootY, t0: g.t, expireAt: g.t + 300 })
+  const petStartDist = Math.hypot(g.pet.x - lootX, g.pet.y - lootY)
+  for (let i = 0; i < 40; i++) {
+    advance(g, 0.25)
+    const d = Math.hypot(g.pet.x - lootX, g.pet.y - lootY)
+    // it may approach the wall but never reach the loot
+    assert.ok(d > 1.0, `pet never reaches walled loot (d=${d.toFixed(2)})`)
+  }
+  const endDist = Math.hypot(g.pet.x - lootX, g.pet.y - lootY)
+  assert.ok(g.petSkip !== null || endDist > petStartDist - 1, 'pet eventually detours or skips the unreachable loot')
+  assert.equal((g.char.inventory['moss-clump'] ?? 0), 0, 'unreachable loot stays uncollected')
+  // sanity: reachable loot is still fetched
+  g.loot.push({ id: g.nextId.n++, itemId: 'moth-dust', x: raw(9), y: raw(31), t0: g.t, expireAt: g.t + 300 })
+  for (let i = 0; i < 40; i++) advance(g, 0.25)
+  assert.ok((g.char.inventory['moth-dust'] ?? 0) > 0, 'pet still fetches reachable loot after a skip')
+})
+
 // ---------------------------------------------------------------- summary
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed > 0) {
