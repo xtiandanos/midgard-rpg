@@ -411,6 +411,7 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'pup-fenrir', kind: 'pet', price: 900 },
   { id: 'wisp-lantern', kind: 'pet', price: 1200 },
   { id: 'drake-hatchling', kind: 'pet', price: 2400 },
+  { id: 'gryphon-fledgling', kind: 'pet', price: 3200 },
   // starter / fine tier
   { id: 'wool-cap', kind: 'equip', price: 25 },
   { id: 'leather-boots', kind: 'equip', price: 95 },

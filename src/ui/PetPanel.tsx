@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { PETS, type PetDef } from '../game/pets'
+import { drawPetCreature } from '../game/GameCanvas'
 import { buyPet, type Character } from '../game/character'
 
 // PetPanel — the kennel: a live animated showcase of the selected pet
@@ -19,8 +20,39 @@ export default function PetPanel({
   const [hearts, setHearts] = useState<{ id: number; x: number }[]>([])
   const [msg, setMsg] = useState('')
   const heartId = useRef(0)
+  const stageCv = useRef<HTMLCanvasElement>(null)
   const sel: PetDef = PETS[selId] ?? PETS['raven-munin']
   const active: PetDef | null = hero.petId ? PETS[hero.petId] ?? null : null
+
+  // live showcase: the creature chases a drifting gem across the stage,
+  // drawn with the same renderer the world uses
+  useEffect(() => {
+    let raf = 0
+    const loop = (tms: number) => {
+      const cv = stageCv.current
+      const ctx = cv?.getContext('2d')
+      if (cv && ctx) {
+        const t = tms / 1000
+        ctx.clearRect(0, 0, cv.width, cv.height)
+        const gemX = 60 + ((t * 52) % (cv.width - 150))
+        const petX = Math.max(46, gemX - 42)
+        const groundY = cv.height - 24
+        drawPetCreature(ctx, petX, groundY, {
+          color: PETS[selId]?.color ?? '#c9d8f4',
+          fly: !!PETS[selId]?.fly,
+          walkT: t * 9,
+          time: t,
+          facing: 1,
+        })
+        ctx.font = '16px system-ui'
+        ctx.textAlign = 'center'
+        ctx.fillText('💎', gemX, groundY - (PETS[selId]?.fly ? 34 : 10))
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [selId])
 
   const apply = (fn: (c: Character) => boolean, okMsg?: string) => {
     if (fn(hero) && okMsg) setMsg(okMsg)
@@ -54,11 +86,7 @@ export default function PetPanel({
       {/* live showcase stage */}
       <div className={`pet-stage${active && active.id === sel.id ? ' mine' : ''}`} onClick={praise} title="Click to praise your pet">
         <div className="pet-stage-ground" />
-        {/* the loot gem the pet chases — looping drift */}
-        <span className="pet-loot">💎</span>
-        <span className="pet-sprite" style={{ color: sel.color }} data-face={sel.id}>
-          {sel.icon}
-        </span>
+        <canvas ref={stageCv} width={560} height={120} className="pet-stage-cv" />
         <div className="pet-stage-name" style={{ color: sel.color }}>
           {sel.name}
           {active && active.id === sel.id && ' — following you'}

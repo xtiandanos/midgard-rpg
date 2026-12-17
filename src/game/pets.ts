@@ -11,13 +11,15 @@ export interface PetDef {
   speed: number // tiles/second — pets are quicker than heroes
   value: number
   desc: string
+  fly?: boolean // flyers hover above the ground with flapping wings
 }
 
 export const PETS: Record<string, PetDef> = {
   'raven-munin': {
-    id: 'raven-munin', name: 'Munin the Raven', icon: '🐦‍⬛', color: '#2c3444',
+    id: 'raven-munin', name: 'Munin the Raven', icon: '🐦‍⬛', color: '#4a5470',
     speed: 4.2, value: 600,
     desc: "Huginn's brother flies laps around you and never forgets a drop.",
+    fly: true,
   },
   'pup-fenrir': {
     id: 'pup-fenrir', name: 'Fenrir Pup', icon: '🐶', color: '#8a94b8',
@@ -28,11 +30,18 @@ export const PETS: Record<string, PetDef> = {
     id: 'wisp-lantern', name: 'Lantern Wisp', icon: '✨', color: '#ffe08a',
     speed: 4.6, value: 1200,
     desc: 'A stray piece of dawnlight. Glows over every shiny thing.',
+    fly: true,
   },
   'drake-hatchling': {
     id: 'drake-hatchling', name: 'Drake Hatchling', icon: '🐲', color: '#c07adf',
     speed: 3.9, value: 2400,
     desc: 'Cracked out of a Níðhöggr egg. Hoards your loot instead of gold.',
+  },
+  'gryphon-fledgling': {
+    id: 'gryphon-fledgling', name: 'Gryphon Fledgling', icon: '🦅', color: '#d9b86a',
+    speed: 4.4, value: 3200,
+    desc: 'Half eagle, half lion, entirely convinced it is your mount.',
+    fly: true,
   },
 }
 

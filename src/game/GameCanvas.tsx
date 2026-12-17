@@ -45,6 +45,150 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   }
 }
 
+export interface PetSpriteOpts {
+  color: string
+  fly: boolean
+  walkT: number // leg-cycle phase (radians)
+  time: number // seconds — tail wag / wing flap / hover bob
+  facing: 1 | -1
+}
+
+// draw an actual little creature: quadruped body, legs with a walk cycle,
+// wagging tail, ears and eyes — flyers get flapping wings and hover with
+// their shadow far below. Used by the world render and the Kennel stage.
+export function drawPetCreature(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  o: PetSpriteOpts,
+): void {
+  const dark = shadeHex(o.color, -0.45)
+  const mid = shadeHex(o.color, -0.2)
+  const light = shadeHex(o.color, 0.35)
+  const face = o.facing >= 0 ? 1 : -1
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(face, 1)
+
+  if (o.fly) {
+    // --- flyer: hovers, wings flap, ground shadow far below
+    const bob = Math.sin(o.time * 3.2) * 4
+    const flap = Math.sin(o.time * 13)
+    const hy = -30 + bob
+    ctx.save()
+    ctx.scale(face, 1) // undo mirror for the flat shadow
+    ctx.globalAlpha = 0.2
+    ctx.fillStyle = '#000'
+    ctx.beginPath()
+    ctx.ellipse(0, -4, 10, 3.5, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.restore()
+    // wings behind the body (far side)
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.translate(-side * 3, hy - 6)
+      ctx.rotate(flap * 0.7 * side)
+      ctx.fillStyle = side < 0 ? mid : dark
+      ctx.beginPath()
+      ctx.ellipse(-side * 2, -10, 4.5, 13, side * 0.25, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+    // body + tail feathers
+    ctx.fillStyle = o.color
+    ctx.beginPath()
+    ctx.ellipse(0, hy, 11, 7, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = mid
+    ctx.beginPath()
+    ctx.moveTo(-9, hy - 2)
+    ctx.lineTo(-18, hy - 5 + flap * 2)
+    ctx.lineTo(-17, hy + 2 + flap * 2)
+    ctx.closePath()
+    ctx.fill()
+    // head + beak + eye
+    ctx.fillStyle = light
+    ctx.beginPath()
+    ctx.arc(8, hy - 5, 5.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#e8a83c'
+    ctx.beginPath()
+    ctx.moveTo(13, hy - 5)
+    ctx.lineTo(18, hy - 3.5)
+    ctx.lineTo(13, hy - 2)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#1a1a24'
+    ctx.beginPath()
+    ctx.arc(9.5, hy - 6, 1.3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+    return
+  }
+
+  // --- quadruped: shadow, legs with walk cycle, body, tail, head
+  ctx.globalAlpha = 0.25
+  ctx.fillStyle = '#000'
+  ctx.beginPath()
+  ctx.ellipse(0, -4, 13, 4, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.globalAlpha = 1
+  const bob = Math.abs(Math.sin(o.walkT)) * 1.6
+  // four little legs, alternating swing
+  ctx.fillStyle = dark
+  for (const [lx, phase] of [[-7, 0], [-3, Math.PI], [4, Math.PI], [8, 0]] as const) {
+    ctx.save()
+    ctx.translate(lx, -12)
+    ctx.rotate(Math.sin(o.walkT + phase) * 0.45)
+    ctx.beginPath()
+    ctx.roundRect(-1.8, 0, 3.6, 11, 1.8)
+    ctx.fill()
+    ctx.restore()
+  }
+  // wagging tail
+  ctx.strokeStyle = mid
+  ctx.lineWidth = 3.2
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  const wag = Math.sin(o.time * 5) * 5
+  ctx.moveTo(-11, -18 - bob)
+  ctx.quadraticCurveTo(-18, -22 - bob, -19 + wag * 0.4, -27 - bob + wag * 0.6)
+  ctx.stroke()
+  // body with lighter chest
+  ctx.fillStyle = o.color
+  ctx.beginPath()
+  ctx.ellipse(0, -16 - bob, 13.5, 8.5, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = light
+  ctx.beginPath()
+  ctx.ellipse(5, -13 - bob, 6.5, 4.5, 0, 0, Math.PI * 2)
+  ctx.fill()
+  // head with ears, muzzle, eye
+  ctx.fillStyle = o.color
+  ctx.beginPath()
+  ctx.arc(11, -22 - bob, 6.5, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = dark
+  for (const ex of [8, 13]) {
+    ctx.beginPath()
+    ctx.moveTo(ex - 2, -27 - bob)
+    ctx.lineTo(ex, -33 - bob)
+    ctx.lineTo(ex + 2.5, -27 - bob)
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.fillStyle = light
+  ctx.beginPath()
+  ctx.ellipse(16, -20 - bob, 3.4, 2.6, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#1a1a24'
+  ctx.beginPath()
+  ctx.arc(12.5, -23.5 - bob, 1.3, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
 export default function GameCanvas({
   gameRef,
   classColor,
@@ -518,30 +662,28 @@ export function render(
     })
   }
 
-  // the pet companion, trailing the hero at heel
+  // the pet companion, trailing the hero at heel — a drawn creature, not
+  // just an icon: body, legs, tail, and wings for the flyers
   if (g.pet) {
     const pd = PETS[g.pet.id]
     entities.push({
       depth: g.pet.x + g.pet.y,
       draw: () => {
         const s = worldToScreen(g.pet!.x, g.pet!.y)
-        const hop = Math.sin(g.pet!.hop * Math.PI * 2) * 2
         const x = s.x - camX
-        const y = s.y - camY - 18 + hop
+        const y = s.y - camY
+        drawPetCreature(ctx, x, y, {
+          color: pd?.color ?? '#c9d8f4',
+          fly: !!pd?.fly,
+          walkT: g.pet!.hop * Math.PI * 2,
+          time,
+          facing: g.pet!.facing,
+        })
         ctx.save()
-        ctx.font = '22px system-ui'
-        ctx.textAlign = 'center'
-        // tiny shadow
-        ctx.globalAlpha = 0.25
-        ctx.fillStyle = '#000'
-        ctx.beginPath()
-        ctx.ellipse(x, s.y - camY - 4, 9, 3.5, 0, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.globalAlpha = 1
-        ctx.fillText(pd?.icon ?? '🐾', x, y)
         ctx.font = '10px system-ui'
+        ctx.textAlign = 'center'
         ctx.fillStyle = pd?.color ?? '#c9d8f4'
-        ctx.fillText(pd?.name ?? '', x, y - 26)
+        ctx.fillText(pd?.name ?? '', x, y - (pd?.fly ? 52 : 36))
         ctx.restore()
       },
     })
