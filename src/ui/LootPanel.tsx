@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { EQUIPMENT, ITEMS, RARITY_COLORS, bonusText, socketCount, socketedItems, type ItemDef } from '../game/items'
 import { GEAR_SKILLS } from '../game/skills'
+import { PETS } from '../game/pets'
 import type { Character } from '../game/character'
 
 // LootPanel — everything the hero has looted, on its own HUD button, with
@@ -71,6 +72,12 @@ export default function LootPanel({
           </button>
         ))}
       </div>
+
+      {hero.petId && PETS[hero.petId] && (
+        <p className="mc-inv-empty" style={{ margin: '4px 0' }}>
+          {PETS[hero.petId].icon} <strong style={{ color: PETS[hero.petId].color }}>{PETS[hero.petId].name}</strong> is following you and fetches loot on the ground.
+        </p>
+      )}
 
       {showEquip && (
         <div className="mc-inv">

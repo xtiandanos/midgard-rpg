@@ -5,6 +5,7 @@ import { castSkill, usePotion, useSpPotion, respawnPlayer, addFloat, setTarget }
 import { useInventoryItem } from '../game/character'
 import { derived, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
+import { PETS } from '../game/pets'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
 import Bestiary from './Bestiary'
@@ -122,6 +123,15 @@ export default function WorldScreen({
         <button className="mc-btn" onClick={() => setShowLoot(true)} title="Loot bag — materials, runes, gems, consumables">
           🎒
         </button>
+        {hero.petId && PETS[hero.petId] && (
+          <button
+            className="mc-btn"
+            style={{ color: PETS[hero.petId].color }}
+            title={`${PETS[hero.petId].name} — ${PETS[hero.petId].desc} (fetches your loot; swap at Sigrid's, 🐾 Pets tab)`}
+          >
+            {PETS[hero.petId].icon}
+          </button>
+        )}
         <button
           className="mc-btn"
           onClick={() => setNpc('board')}
