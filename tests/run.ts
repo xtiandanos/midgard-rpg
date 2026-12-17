@@ -103,6 +103,25 @@ test('derived() includes gear + refinement bonuses', () => {
   assert.ok(d.atk > before + 15, `atk ${before} -> ${d.atk}`)
 })
 
+test('regen balance: gear regen ignores refinement, stacks with diminishing returns', () => {
+  const c = createCharacter('T', 'volva')
+  // Heart of the Grove: +4 HP/s, +2 SP/s
+  c.equipment.accessory = { instId: 'a1', defId: 'heart-of-the-grove', plus: 0 }
+  const flat = derived(c)
+  c.equipment.accessory = { instId: 'a1', defId: 'heart-of-the-grove', plus: 10 } // ×2.2 refine does NOT touch regen
+  const refined = derived(c)
+  // refinement may nudge regen only via scaled VIT/INT (~0.1) — the 4 HP/s
+  // gear value itself must not jump to 8.8
+  assert.ok(Math.abs(refined.regenHp - flat.regenHp) <= 0.1, `HP regen stable: ${flat.regenHp} -> ${refined.regenHp}`)
+  assert.ok(Math.abs(refined.regenSp - flat.regenSp) <= 0.1, `SP regen stable: ${flat.regenSp} -> ${refined.regenSp}`)
+  assert.equal(flat.regenHp, Math.round((0.3 + 5 * 0.01 + 4) * 10) / 10, 'flat formula intact')
+  // stacking a second regen source over the 5/s soft cap diminishes
+  c.equipment.armor = { instId: 'a2', defId: 'himinbjorg-plate', plus: 0 } // +2.5 HP/s
+  const stacked = derived(c).regenHp
+  assert.ok(stacked < flat.regenHp + 2.5, `stacking diminished: ${flat.regenHp} + 2.5 -> ${stacked}`)
+  assert.ok(stacked > flat.regenHp, 'second source still adds something')
+})
+
 test('stats can decrease with refund (floor 1)', () => {
   const c = createCharacter('T', 'warden')
   c.statPoints = 5

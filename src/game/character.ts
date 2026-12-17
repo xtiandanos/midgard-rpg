@@ -235,8 +235,10 @@ export function derived(c: Character): Derived {
         else if (k === 'def') gearDef += v * mult
         else if (k === 'hp') gearHp += v * mult
         else if (k === 'sp') gearSp += v * mult
-        else if (k === 'regenHp') gearRegenHp += v * mult
-        else if (k === 'regenSp') gearRegenSp += v * mult
+        // regen is per-second: refinement does NOT scale it (a +10 mythic
+        // set would otherwise regenerate a full HP bar in seconds)
+        else if (k === 'regenHp') gearRegenHp += v
+        else if (k === 'regenSp') gearRegenSp += v
         else if (k === 'aspdPct') gearAspd += v / 100 * mult
       }
     }
@@ -248,6 +250,9 @@ export function derived(c: Character): Derived {
   }
   const tank = c.classId === 'vanguard' ? 1.15 : 1
   const job = JOBS[c.jobId]
+  // regen soft cap: the first 5/s from gear counts fully, extra stacks at
+  // half value — stacking every mythic slot can't reach immortality
+  const dimRegen = (v: number) => (v > 5 ? 5 + (v - 5) * 0.5 : v)
   return {
     maxHp: Math.round((60 + (c.baseLv - 1) * 14 + eff.vit * 7 + gearHp) * tank * (1 + (job?.hpPct ?? 0))),
     maxSp: 20 + (c.baseLv - 1) * 5 + eff.int * 3 + gearSp,
@@ -258,8 +263,8 @@ export function derived(c: Character): Derived {
     crit: Math.round((1 + eff.luk * 0.3) * 10) / 10,
     flee: Math.round(5 + eff.agi * 0.6),
     hit: Math.round(5 + eff.dex * 0.6),
-    regenHp: Math.round((0.3 + eff.vit * 0.02 + gearRegenHp) * 10) / 10,
-    regenSp: Math.round((0.15 + eff.int * 0.015 + gearRegenSp) * 10) / 10,
+    regenHp: Math.round((0.3 + eff.vit * 0.01 + dimRegen(gearRegenHp)) * 10) / 10,
+    regenSp: Math.round((0.15 + eff.int * 0.008 + dimRegen(gearRegenSp)) * 10) / 10,
   }
 }
 
