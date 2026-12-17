@@ -209,6 +209,10 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'rime-lock-crossbow': { id: 'rime-lock-crossbow', name: 'Rimelock Crossbow', icon: '🧊', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14800, desc: "Its string is Hræsvelgr's breath. Grants: Glacier Bolt.", bonus: { atk: 46, dex: 10, vit: 5 }, skill: 'glacier-bolt' },
   'stormfang-blade': { id: 'stormfang-blade', name: 'Stormfang Blade', icon: '⚡', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15200, desc: 'A lightning storm, folded into a sword. Grants: Thunderbrand.', bonus: { atk: 52, str: 9, dex: 6, aspdPct: 6 }, skill: 'thunderbrand' },
   'galeweaver-blade': { id: 'galeweaver-blade', name: 'Galeweaver Blade', icon: '🌀', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15100, desc: 'Each swing brews a small hurricane. Grants: Cyclone Edge.', bonus: { atk: 50, str: 8, agi: 7, luk: 5 }, skill: 'cyclone-edge' },
+  'nightpiercer-scepter': { id: 'nightpiercer-scepter', name: 'Nightpiercer Scepter', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'seidr', value: 15000, desc: 'It points at what the dark hides, then unmakes it. Grants: Void Lance.', bonus: { matk: 58, int: 11, luk: 5, sp: 60 }, skill: 'void-lance' },
+  'dawnbrand-staff': { id: 'dawnbrand-staff', name: 'Dawnbrand Staff', icon: '🕊', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14900, desc: 'The first sunrise, kept on a stick for emergencies. Grants: Radiant Judgment.', bonus: { matk: 52, int: 9, vit: 8, regenSp: 2.5 }, skill: 'radiant-judgment' },
+  'emberheart-maul': { id: 'emberheart-maul', name: 'Emberheart Maul', icon: '🔥', slot: 'weapon', rarity: 'mythic', classId: 'smith', value: 14700, desc: 'Its core never cooled from the first forging. Grants: Meteor Hammer.', bonus: { atk: 50, str: 12, vit: 6, def: 6 }, skill: 'meteor-hammer' },
+  'hoarfrost-fang': { id: 'hoarfrost-fang', name: 'Hoarfrost Fang', icon: '❄️', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14900, desc: "A wolf's tooth from the Fimbulwinter. Grants: Frost Harvest.", bonus: { atk: 48, agi: 12, luk: 8 }, skill: 'frost-harvest' },
 }
 
 export type EquipInst = {
@@ -256,7 +260,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   garmr: [
     ['elder-fang', 1], ['wolf-fang', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['night-fang', 0.35], ['dragons-bane', 0.18], ['titans-verdict', 0.08],
-    ['wolves-paw-boots', 0.3],
+    ['wolves-paw-boots', 0.3], ['hoarfrost-fang', 0.06],
   ],
   vidofnir: [
     ['moth-dust', 1], ['storm-feather', 0.8], ['gem-topaz', 0.9], ['rune-luck', 0.5],
@@ -266,7 +270,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   mokkurkalfi: [
     ['troll-hide', 1], ['rune-frag', 0.6], ['gem-emerald', 0.9], ['rune-ward', 0.6],
     ['carapace-cuirass', 0.3], ['jotun-hide-coat', 0.15], ['titan-maul', 0.1],
-    ['wolves-paw-boots', 0.3],
+    ['wolves-paw-boots', 0.3], ['emberheart-maul', 0.06],
   ],
   grendr: [
     ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
@@ -281,7 +285,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   hildisvini: [
     ['wolf-fang', 1], ['elder-fang', 0.5], ['gem-ruby', 0.9], ['gem-emerald', 0.5],
     ['gale-bow', 0.35], ['starfall-longbow', 0.1], ['freyja-tear', 0.06],
-    ['stormstride-boots', 0.3],
+    ['stormstride-boots', 0.3], ['dawnbrand-staff', 0.06],
   ],
   'draugr-jarl': [
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
@@ -291,7 +295,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   nidthogg: [
     ['thorn-sap', 1], ['gloom-spore', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5],
     ['spiritsong-circlet', 0.2], ['void-edge', 0.12], ['duskrender', 0.08],
-    ['stormstride-boots', 0.3],
+    ['stormstride-boots', 0.3], ['nightpiercer-scepter', 0.06],
   ],
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],

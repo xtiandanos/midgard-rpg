@@ -368,6 +368,10 @@ test('elemental relics: mythic weapons grant skills while equipped, drop on boss
     ['rime-lock-crossbow', 'hrym'],
     ['stormfang-blade', 'jotun-king'],
     ['galeweaver-blade', 'skogsra'],
+    ['nightpiercer-scepter', 'nidthogg'],
+    ['dawnbrand-staff', 'hildisvini'],
+    ['emberheart-maul', 'mokkurkalfi'],
+    ['hoarfrost-fang', 'garmr'],
   ]
   for (const [relic, boss] of relics) {
     assert.ok(EQUIPMENT[relic]?.skill, `${relic} declares a skill`)
@@ -375,6 +379,11 @@ test('elemental relics: mythic weapons grant skills while equipped, drop on boss
     const entries = Object.entries(DROP_TABLES).filter(([, table]) => table.some(([id]) => id === relic))
     assert.equal(entries.length, 1, `${relic} drops from exactly one boss`)
     assert.equal(entries[0][0], boss, `${relic} drops from ${boss}`)
+  }
+  // every hero class has at least one relic weapon
+  for (const cls of ['vanguard', 'warden', 'seidr', 'volva', 'smith', 'shadewalker']) {
+    const has = Object.values(EQUIPMENT).some((e) => e.classId === cls && e.skill && GEAR_SKILLS[e.skill])
+    assert.ok(has, `${cls} has a relic weapon`)
   }
 })
 

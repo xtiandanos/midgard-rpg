@@ -250,6 +250,14 @@ export const GEAR_SKILLS: Record<string, Skill> = {
   'thunderbrand': { id: 'thunderbrand', name: 'Thunderbrand', glyph: '⚡', jobReq: 0, sp: 28, cast: 0, cd: 9, range: 1.9, element: 'wind', kind: 'attack', power: 520, critBonus: 0.35, desc: 'Lightning-charged slash, 520% ATK, +35% crit chance' },
   // Galeweaver Blade (vanguard) — wind
   'cyclone-edge': { id: 'cyclone-edge', name: 'Cyclone Edge', glyph: '🌪', jobReq: 0, sp: 32, cast: 0, cd: 11, range: 1.9, element: 'wind', kind: 'aoe', power: 360, radius: 2, desc: 'A whirling blade-storm: 360% ATK to all nearby enemies' },
+  // Nightpiercer Scepter (seidr) — shadow
+  'void-lance': { id: 'void-lance', name: 'Void Lance', glyph: '🌑', jobReq: 0, sp: 28, cast: 0.4, cd: 9, range: 4.5, element: 'shadow', kind: 'attack', power: 480, pierceDef: 0.5, desc: 'A lance of unlight, 480% MATK, ignores half DEF' },
+  // Dawnbrand Staff (volva) — holy
+  'radiant-judgment': { id: 'radiant-judgment', name: 'Radiant Judgment', glyph: '🌟', jobReq: 0, sp: 30, cast: 0.6, cd: 12, range: 4.5, element: 'holy', kind: 'aoe', power: 340, radius: 2.2, desc: 'Holy light sears all enemies in the area, 340% MATK' },
+  // Emberheart Maul (smith) — fire
+  'meteor-hammer': { id: 'meteor-hammer', name: 'Meteor Hammer', glyph: '☄', jobReq: 0, sp: 32, cast: 0.5, cd: 12, range: 1.9, element: 'fire', kind: 'aoe', power: 420, radius: 2, desc: 'A burning overhead slam, 420% ATK to all nearby' },
+  // Hoarfrost Fang (shadewalker) — ice
+  'frost-harvest': { id: 'frost-harvest', name: 'Frost Harvest', glyph: '❄', jobReq: 0, sp: 26, cast: 0, cd: 8, range: 1.9, element: 'ice', kind: 'attack', power: 450, critBonus: 0.4, desc: 'A flurry of icy cuts, 450% ATK, +40% crit chance' },
 }
 
 // Unified skill list: starter tree + current job's signature skills,
