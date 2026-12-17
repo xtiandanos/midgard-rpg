@@ -3,6 +3,7 @@ import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
 import { adoptHero, createCharacter, loadHero, rebalanceStatPoints, saveHero, type Character } from '../game/character'
 import { audio } from '../game/audio'
+import { GAME_VERSION } from '../game/version'
 
 type Phase = 'title' | 'select' | 'world'
 
@@ -70,7 +71,7 @@ export default function App() {
 
   return (
     <div className="mc-app">
-      <div className="mc-version" title="Loaded game version">v1.0.6</div>
+      <div className="mc-version" title="Loaded game version">{GAME_VERSION}</div>
       {phase === 'title' && (
         <div className="mc-title">
           <div className="mc-title-glyph">ᛗ</div>
@@ -108,7 +109,7 @@ export default function App() {
               📲 Install App
             </button>
           )}
-          <p className="mc-install-hint">v1.2.0 · 📱 "Add to Home Screen" — plays offline once installed</p>
+          <p className="mc-install-hint">{GAME_VERSION} · 📱 "Add to Home Screen" — plays offline once installed</p>
         </div>
       )}
 

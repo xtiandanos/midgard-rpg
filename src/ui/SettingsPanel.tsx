@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { audio } from '../game/audio'
+import { GAME_VERSION } from '../game/version'
 import { clearHero, migrateCharacter, type Character } from '../game/character'
 
 const KEY = 'midgard-settings'
@@ -112,7 +113,7 @@ export default function SettingsPanel({
         <span>Mute everything</span>
       </label>
 
-      <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: v1.2.0</p>
+      <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: {GAME_VERSION}</p>
       <h3 className="mc-contracts-title">Save data</h3>
       <div className="mc-quest-row">
         <button

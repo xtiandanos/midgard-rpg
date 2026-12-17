@@ -5,6 +5,7 @@ import { castSkill, usePotion, useSpPotion, respawnPlayer, addFloat, setTarget }
 import { useInventoryItem } from '../game/character'
 import { derived, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
+import { GAME_VERSION } from '../game/version'
 import { PETS } from '../game/pets'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
@@ -345,7 +346,7 @@ export default function WorldScreen({
         </div>
       </div>
       <p className="mc-world-hint">
-        v1.2.0 · WASD/arrows walk · click ground to move · click monster to attack ·
+        {GAME_VERSION} · WASD/arrows walk · click ground to move · click monster to attack ·
         left-side touch is a joystick · press R if you have fallen
       </p>
     </div>
