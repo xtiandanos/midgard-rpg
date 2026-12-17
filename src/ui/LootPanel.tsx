@@ -33,8 +33,20 @@ export default function LootPanel({
   const entries = Object.entries(hero.inventory).filter(
     ([id, n]) => n > 0 && ITEMS[id] && (filter === 'all' || ITEMS[id].kind === filter),
   )
+  // belt potions live outside inventory as plain counters — surface them here
+  const belt: [string, number][] = [
+    ['potion', hero.potions],
+    ['sp-potion', hero.spPotions],
+  ]
+  const beltEntries = belt.filter(
+    ([id, n]) => n > 0 && ITEMS[id] && (filter === 'all' || ITEMS[id].kind === filter),
+  )
   const totalValue = entries.reduce((sum, [id, n]) => sum + (ITEMS[id]?.value ?? 0) * n, 0)
-  const totalItems = Object.values(hero.inventory).reduce((a, b) => a + b, 0) + hero.equipBag.length
+  const totalItems =
+    Object.values(hero.inventory).reduce((a, b) => a + b, 0) +
+    hero.potions +
+    hero.spPotions +
+    hero.equipBag.length
 
   return (
     <div className="mc-sheet">
@@ -94,7 +106,20 @@ export default function LootPanel({
       {showStack && (
         <div className="mc-inv">
           <h3>Materials, runes, gems & consumables</h3>
-          {entries.length === 0 && <p className="mc-inv-empty">Nothing {filter === 'all' ? 'yet — go hunting.' : 'in this category.'}</p>}
+          {entries.length === 0 && beltEntries.length === 0 && (
+            <p className="mc-inv-empty">Nothing {filter === 'all' ? 'yet — go hunting.' : 'in this category.'}</p>
+          )}
+          {beltEntries.map(([id, n]) => {
+            const item = ITEMS[id]
+            return (
+              <span key={`belt-${id}`} className="mc-inv-item" title={`${item.desc} — on your potion belt, drunk from the hotbar`}>
+                {item.icon} {item.name} ×{n}
+                <em className="mc-loot-value">{item.desc}</em>
+                <em className="mc-loot-value">🪙 {item.value}</em>
+                <em className="mc-loot-value">belt</em>
+              </span>
+            )
+          })}
           {entries.map(([id, n]) => {
             const item = ITEMS[id]
             // potions are drunk from the hotbar (belt-then-bag) — only
