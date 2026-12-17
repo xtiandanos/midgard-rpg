@@ -103,6 +103,7 @@ export default function LootPanel({
             return (
               <span key={id} className="mc-inv-item" title={`${item.desc} — worth ${item.value} silver`}>
                 {item.icon} {item.name} ×{n}
+                {item.kind === 'consumable' && <em className="mc-loot-value">{item.desc}</em>}
                 <em className="mc-loot-value">🪙 {item.value}</em>
                 {usable && (
                   <button
