@@ -213,6 +213,25 @@ export const EQUIPMENT: Record<string, EquipDef> = {
   'dawnbrand-staff': { id: 'dawnbrand-staff', name: 'Dawnbrand Staff', icon: '🕊', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14900, desc: 'The first sunrise, kept on a stick for emergencies. Grants: Radiant Judgment.', bonus: { matk: 52, int: 9, vit: 8, regenSp: 2.5 }, skill: 'radiant-judgment' },
   'emberheart-maul': { id: 'emberheart-maul', name: 'Emberheart Maul', icon: '🔥', slot: 'weapon', rarity: 'mythic', classId: 'smith', value: 14700, desc: 'Its core never cooled from the first forging. Grants: Meteor Hammer.', bonus: { atk: 50, str: 12, vit: 6, def: 6 }, skill: 'meteor-hammer' },
   'hoarfrost-fang': { id: 'hoarfrost-fang', name: 'Hoarfrost Fang', icon: '❄️', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14900, desc: "A wolf's tooth from the Fimbulwinter. Grants: Frost Harvest.", bonus: { atk: 48, agi: 12, luk: 8 }, skill: 'frost-harvest' },
+  // four-elements completion — fire/ice/wind/shadow relic for every class
+  'muspel-edge': { id: 'muspel-edge', name: 'Muspell Edge', icon: '🔥', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15100, desc: "Forged where Surtr's fire never dies. Grants: Muspell Slash.", bonus: { atk: 52, str: 10, vit: 6 }, skill: 'muspel-slash' },
+  'hrimthorn-blade': { id: 'hrimthorn-blade', name: 'Hrímthorn Blade', icon: '🧊', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15000, desc: 'Cold enough to burn. Grants: Rime Cleave.', bonus: { atk: 50, str: 9, def: 6 }, skill: 'rime-cleave' },
+  'myrkr-edge': { id: 'myrkr-edge', name: 'Myrkr Edge', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'vanguard', value: 15000, desc: 'Steel from the dark between stars. Grants: Shadow Sunder.', bonus: { atk: 52, str: 9, luk: 6 }, skill: 'shadow-sunder' },
+  'njord-galebow': { id: 'njord-galebow', name: 'Njörðr Galebow', icon: '🌪', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14800, desc: 'The sea-wind draws it for you. Grants: Gale Volley.', bonus: { atk: 46, dex: 11, luk: 5 }, skill: 'gale-volley' },
+  'helshade-crossbow': { id: 'helshade-crossbow', name: 'Helshade Crossbow', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'warden', value: 14900, desc: "Bolts from Hel's half-light. Grants: Dusk Volley.", bonus: { atk: 46, dex: 10, luk: 6 }, skill: 'dusk-volley' },
+  'surtr-scepter': { id: 'surtr-scepter', name: 'Surtr Scepter', icon: '🌋', slot: 'weapon', rarity: 'mythic', classId: 'seidr', value: 15000, desc: 'Tipped with the flame that ends worlds. Grants: Surtr Wrath.', bonus: { matk: 58, int: 11, sp: 60 }, skill: 'surtr-wrath' },
+  'nifl-scepter': { id: 'nifl-scepter', name: 'Nifl Scepter', icon: '❄️', slot: 'weapon', rarity: 'mythic', classId: 'seidr', value: 14900, desc: 'Mist of Niflheim coils around it. Grants: Nifl Burst.', bonus: { matk: 56, int: 11, luk: 5 }, skill: 'nifl-burst' },
+  'tempest-word-scepter': { id: 'tempest-word-scepter', name: 'Tempest-Word Scepter', icon: '⛈️', slot: 'weapon', rarity: 'mythic', classId: 'seidr', value: 14900, desc: 'Each word spoken through it is weather. Grants: Tempest Word.', bonus: { matk: 56, int: 10, dex: 6 }, skill: 'tempest-word' },
+  'eldhrim-staff': { id: 'eldhrim-staff', name: 'Eldhrímnir Staff', icon: '🔥', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14800, desc: 'The ritual cauldron-fire, walking. Grants: Sacrificial Flame.', bonus: { matk: 52, int: 9, vit: 7, regenSp: 2 }, skill: 'sacrificial-flame' },
+  'skadi-staff': { id: 'skadi-staff', name: 'Skaði Staff', icon: '❄️', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14800, desc: 'The snow goddess judges through it. Grants: Winter Verdict.', bonus: { matk: 52, int: 10, vit: 7 }, skill: 'winter-verdict' },
+  'storm-hymn-staff': { id: 'storm-hymn-staff', name: 'Storm-Hymn Staff', icon: '🌩️', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14900, desc: 'Sings the oldest thunder-song. Grants: Storm Hymn.', bonus: { matk: 50, int: 9, vit: 8, sp: 50 }, skill: 'storm-hymn' },
+  'grave-whisper-staff': { id: 'grave-whisper-staff', name: 'Grave-Whisper Staff', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'volva', value: 14800, desc: 'Ask it softly; the dead answer. Grants: Grave Whisper.', bonus: { matk: 52, int: 9, luk: 6 }, skill: 'grave-whisper' },
+  'hrim-anvil': { id: 'hrim-anvil', name: 'Hrím Anvil', icon: '❄️', slot: 'weapon', rarity: 'mythic', classId: 'smith', value: 14700, desc: 'Quenched in the Fimbulwinter itself. Grants: Frost Forge.', bonus: { atk: 50, str: 12, def: 6 }, skill: 'frost-forge' },
+  'gale-bellow-maul': { id: 'gale-bellow-maul', name: 'Gale-Bellow Maul', icon: '🌪', slot: 'weapon', rarity: 'mythic', classId: 'smith', value: 14700, desc: 'Its swing inhales the whole sky. Grants: Cyclone Slam.', bonus: { atk: 50, str: 11, agi: 5 }, skill: 'cyclone-slam' },
+  'dusk-anvil': { id: 'dusk-anvil', name: 'Dusk Anvil', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'smith', value: 14700, desc: 'Struck only when the light dies. Grants: Dusk Strike.', bonus: { atk: 50, str: 12, luk: 6 }, skill: 'dusk-strike' },
+  'ember-flurry-fang': { id: 'ember-flurry-fang', name: 'Emberflurry Fang', icon: '🔥', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14800, desc: 'Cinders follow every cut. Grants: Ember Flurry.', bonus: { atk: 48, agi: 12, luk: 7 }, skill: 'ember-flurry' },
+  'tempest-strike-fang': { id: 'tempest-strike-fang', name: 'Tempest-Strike Fang', icon: '🌪', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14800, desc: 'A storm taught this blade to dance. Grants: Tempest Strike.', bonus: { atk: 48, agi: 11, dex: 6 }, skill: 'tempest-strike' },
+  'myrk-fang': { id: 'myrk-fang', name: 'Myrkr Fang', icon: '🌑', slot: 'weapon', rarity: 'mythic', classId: 'shadewalker', value: 14900, desc: 'Stolen from the dark itself. Grants: Umbral Execute.', bonus: { atk: 48, agi: 12, luk: 8 }, skill: 'umbral-execute' },
 }
 
 export type EquipInst = {
@@ -261,11 +280,13 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['elder-fang', 1], ['wolf-fang', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['night-fang', 0.35], ['dragons-bane', 0.18], ['titans-verdict', 0.08],
     ['wolves-paw-boots', 0.3], ['hoarfrost-fang', 0.06],
+    ['hrimthorn-blade', 0.06], ['nifl-scepter', 0.06],
   ],
   vidofnir: [
     ['moth-dust', 1], ['storm-feather', 0.8], ['gem-topaz', 0.9], ['rune-luck', 0.5],
     ['storm-longbow', 0.12], ['skidbladnir-bow', 0.06], ['vigrid-crown', 0.1],
     ['wolves-paw-boots', 0.3], ['ember-fang-crossbow', 0.06],
+    ['muspel-edge', 0.06], ['eldhrim-staff', 0.06],
   ],
   mokkurkalfi: [
     ['troll-hide', 1], ['rune-frag', 0.6], ['gem-emerald', 0.9], ['rune-ward', 0.6],
@@ -275,42 +296,44 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   grendr: [
     ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
     ['carapace-cuirass', 0.4], ['dragonscale-mail', 0.18], ['aegis-of-jormun', 0.08],
-    ['stormstride-boots', 0.3],
+    ['stormstride-boots', 0.3], ['myrkr-edge', 0.06], ['dusk-anvil', 0.06],
   ],
   skogsra: [
     ['grave-petal', 1], ['wight-shroud', 0.8], ['gem-garnet', 0.7], ['rune-luck', 0.4],
     ['moss-weave-robe', 0.35], ['heart-of-the-grove', 0.1], ['nornweave-staff', 0.08],
     ['stormstride-boots', 0.3], ['galeweaver-blade', 0.06],
+    ['njord-galebow', 0.06], ['storm-hymn-staff', 0.06],
   ],
   hildisvini: [
     ['wolf-fang', 1], ['elder-fang', 0.5], ['gem-ruby', 0.9], ['gem-emerald', 0.5],
     ['gale-bow', 0.35], ['starfall-longbow', 0.1], ['freyja-tear', 0.06],
-    ['stormstride-boots', 0.3], ['dawnbrand-staff', 0.06],
+    ['stormstride-boots', 0.3], ['dawnbrand-staff', 0.06], ['ember-flurry-fang', 0.06],
   ],
   'draugr-jarl': [
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
     ['spiritsong-circlet', 0.3], ['allseer-helm', 0.15], ['vigrid-crown', 0.08],
-    ['stormstride-boots', 0.3],
+    ['stormstride-boots', 0.3], ['helshade-crossbow', 0.06], ['grave-whisper-staff', 0.06],
   ],
   nidthogg: [
     ['thorn-sap', 1], ['gloom-spore', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5],
     ['spiritsong-circlet', 0.2], ['void-edge', 0.12], ['duskrender', 0.08],
-    ['stormstride-boots', 0.3], ['nightpiercer-scepter', 0.06],
+    ['stormstride-boots', 0.3], ['nightpiercer-scepter', 0.06], ['surtr-scepter', 0.06],
   ],
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
     ['draupnir-ring', 0.12], ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.08],
     ['hermod-boots', 0.3], ['rime-lock-crossbow', 0.06],
+    ['skadi-staff', 0.06], ['hrim-anvil', 0.06],
   ],
   hrungnir: [
     ['troll-hide', 1], ['relic-ice', 0.8], ['gem-diamond', 0.5], ['gem-starsilver', 0.4],
     ['titan-maul', 0.2], ['svart-anvil', 0.08], ['world-anvil-maul', 0.06],
-    ['hermod-boots', 0.3],
+    ['hermod-boots', 0.3], ['tempest-word-scepter', 0.06], ['gale-bellow-maul', 0.06],
   ],
   geri: [
     ['wolf-fang', 1], ['relic-ice', 0.7], ['gem-starsilver', 0.5], ['gem-sapphire', 0.8],
     ['night-fang', 0.2], ['duskrender', 0.08], ['skugg-blade', 0.06],
-    ['hermod-boots', 0.3],
+    ['hermod-boots', 0.3], ['myrk-fang', 0.06],
   ],
   'jotun-king': [
     ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
@@ -318,7 +341,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['gungnir-shard', 0.06], ['skidbladnir-bow', 0.06], ['galdra-staff', 0.06], ['freyja-tear', 0.06],
     ['svart-anvil', 0.06], ['skugg-blade', 0.06],
     ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
-    ['stormfang-blade', 0.06],
+    ['stormfang-blade', 0.06], ['tempest-strike-fang', 0.06],
   ],
 }
 

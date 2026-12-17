@@ -258,6 +258,42 @@ export const GEAR_SKILLS: Record<string, Skill> = {
   'meteor-hammer': { id: 'meteor-hammer', name: 'Meteor Hammer', glyph: '☄', jobReq: 0, sp: 32, cast: 0.5, cd: 12, range: 1.9, element: 'fire', kind: 'aoe', power: 420, radius: 2, desc: 'A burning overhead slam, 420% ATK to all nearby' },
   // Hoarfrost Fang (shadewalker) — ice
   'frost-harvest': { id: 'frost-harvest', name: 'Frost Harvest', glyph: '❄', jobReq: 0, sp: 26, cast: 0, cd: 8, range: 1.9, element: 'ice', kind: 'attack', power: 450, critBonus: 0.4, desc: 'A flurry of icy cuts, 450% ATK, +40% crit chance' },
+  // Muspell Edge (vanguard) — fire
+  'muspel-slash': { id: 'muspel-slash', name: 'Muspell Slash', glyph: '🔥', jobReq: 0, sp: 30, cast: 0, cd: 11, range: 1.9, element: 'fire', kind: 'aoe', power: 420, radius: 2, desc: 'A burning crescent, 420% ATK to all nearby' },
+  // Hrimthorn Blade (vanguard) — ice
+  'rime-cleave': { id: 'rime-cleave', name: 'Rime Cleave', glyph: '❄', jobReq: 0, sp: 26, cast: 0, cd: 8, range: 1.9, element: 'ice', kind: 'attack', power: 460, critBonus: 0.3, desc: 'A freezing chop, 460% ATK, +30% crit chance' },
+  // Myrkr Edge (vanguard) — shadow
+  'shadow-sunder': { id: 'shadow-sunder', name: 'Shadow Sunder', glyph: '🌑', jobReq: 0, sp: 28, cast: 0, cd: 9, range: 1.9, element: 'shadow', kind: 'attack', power: 520, pierceDef: 0.5, desc: 'A dark cleave, 520% ATK, ignores half DEF' },
+  // Njord Galebow (warden) — wind
+  'gale-volley': { id: 'gale-volley', name: 'Gale Volley', glyph: '🌪', jobReq: 0, sp: 28, cast: 0.2, cd: 9, range: 4.5, element: 'wind', kind: 'attack', power: 230, targets: 3, desc: 'Three wind-carried arrows, 230% ATK each' },
+  // Helshade Crossbow (warden) — shadow
+  'dusk-volley': { id: 'dusk-volley', name: 'Dusk Volley', glyph: '🌑', jobReq: 0, sp: 26, cast: 0.3, cd: 9, range: 4.5, element: 'shadow', kind: 'attack', power: 500, pierceDef: 0.4, desc: 'A bolt of gathered dark, 500% ATK, ignores 40% DEF' },
+  // Surtr Scepter (seidr) — fire
+  'surtr-wrath': { id: 'surtr-wrath', name: 'Surtr Wrath', glyph: '🌋', jobReq: 0, sp: 30, cast: 0.5, cd: 11, range: 4.5, element: 'fire', kind: 'aoe', power: 380, radius: 2.2, desc: 'The fire giant fury, 380% MATK over the area' },
+  // Nifl Scepter (seidr) — ice
+  'nifl-burst': { id: 'nifl-burst', name: 'Nifl Burst', glyph: '❄', jobReq: 0, sp: 28, cast: 0.4, cd: 9, range: 4.5, element: 'ice', kind: 'attack', power: 460, critBonus: 0.25, desc: 'A burst of rime-magic, 460% MATK, +25% crit chance' },
+  // Tempest-Word Scepter (seidr) — wind
+  'tempest-word': { id: 'tempest-word', name: 'Tempest Word', glyph: '⚡', jobReq: 0, sp: 30, cast: 0.4, cd: 10, range: 4.5, element: 'wind', kind: 'attack', power: 250, targets: 3, desc: 'A spoken storm arcs to 3 enemies, 250% MATK each' },
+  // Eldhrimnir Staff (volva) — fire
+  'sacrificial-flame': { id: 'sacrificial-flame', name: 'Sacrificial Flame', glyph: '🔥', jobReq: 0, sp: 30, cast: 0.5, cd: 12, range: 4.5, element: 'fire', kind: 'aoe', power: 360, radius: 2.2, desc: 'Ritual fire consumes the area, 360% MATK' },
+  // Skadi Staff (volva) — ice
+  'winter-verdict': { id: 'winter-verdict', name: 'Winter Verdict', glyph: '❄', jobReq: 0, sp: 28, cast: 0.4, cd: 9, range: 4.5, element: 'ice', kind: 'attack', power: 440, pierceDef: 0.4, desc: 'The snow goddess sentence, 440% MATK, ignores 40% DEF' },
+  // Storm-Hymn Staff (volva) — wind
+  'storm-hymn': { id: 'storm-hymn', name: 'Storm Hymn', glyph: '🌩', jobReq: 0, sp: 30, cast: 0.6, cd: 12, range: 4.5, element: 'wind', kind: 'aoe', power: 330, radius: 2.2, desc: 'A sung gale scours the area, 330% MATK' },
+  // Grave-Whisper Staff (volva) — shadow
+  'grave-whisper': { id: 'grave-whisper', name: 'Grave Whisper', glyph: '🌑', jobReq: 0, sp: 26, cast: 0.4, cd: 9, range: 4.5, element: 'shadow', kind: 'attack', power: 470, critBonus: 0.3, desc: 'A word the dead obey, 470% MATK, +30% crit chance' },
+  // Hrim Anvil (smith) — ice
+  'frost-forge': { id: 'frost-forge', name: 'Frost Forge', glyph: '❄', jobReq: 0, sp: 32, cast: 0.5, cd: 12, range: 1.9, element: 'ice', kind: 'aoe', power: 400, radius: 2, desc: 'Quench-hammer in winter steel, 400% ATK to all nearby' },
+  // Gale-Bellow Maul (smith) — wind
+  'cyclone-slam': { id: 'cyclone-slam', name: 'Cyclone Slam', glyph: '🌪', jobReq: 0, sp: 32, cast: 0, cd: 11, range: 1.9, element: 'wind', kind: 'aoe', power: 380, radius: 2, desc: 'The blow the storm fears, 380% ATK to all nearby' },
+  // Dusk Anvil (smith) — shadow
+  'dusk-strike': { id: 'dusk-strike', name: 'Dusk Strike', glyph: '🌑', jobReq: 0, sp: 28, cast: 0, cd: 9, range: 1.9, element: 'shadow', kind: 'attack', power: 500, critBonus: 0.35, desc: 'Hammerfall at twilight, 500% ATK, +35% crit chance' },
+  // Emberflurry Fang (shadewalker) — fire
+  'ember-flurry': { id: 'ember-flurry', name: 'Ember Flurry', glyph: '🔥', jobReq: 0, sp: 26, cast: 0, cd: 8, range: 1.9, element: 'fire', kind: 'attack', power: 430, critBonus: 0.35, desc: 'Sparks fly with the blades, 430% ATK, +35% crit chance' },
+  // Tempest-Strike Fang (shadewalker) — wind
+  'tempest-strike': { id: 'tempest-strike', name: 'Tempest Strike', glyph: '🌪', jobReq: 0, sp: 30, cast: 0, cd: 10, range: 1.9, element: 'wind', kind: 'aoe', power: 360, radius: 2, desc: 'A gale of edges, 360% ATK to all nearby' },
+  // Myrkr Fang (shadewalker) — shadow
+  'umbral-execute': { id: 'umbral-execute', name: 'Umbral Execute', glyph: '🌑', jobReq: 0, sp: 28, cast: 0, cd: 10, range: 1.9, element: 'shadow', kind: 'attack', power: 520, pierceDef: 0.5, desc: 'The cut from no light at all, 520% ATK, ignores half DEF' },
 }
 
 // Unified skill list: starter tree + current job's signature skills,

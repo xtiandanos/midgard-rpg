@@ -362,28 +362,22 @@ test('elemental relics: mythic weapons grant skills while equipped, drop on boss
   assert.ok(granted.element === 'fire' && granted.jobReq === 0, 'relic skill is elemental and ungated')
   assert.ok(unequipSlot(c, 'weapon'), 'unequip relic')
   assert.ok(!getSkillsFor(c).some((s) => s.id === 'ember-barrage'), 'skill gone after unequip')
-  // each relic weapon sits on exactly one boss drop table
-  const relics: [string, string][] = [
-    ['ember-fang-crossbow', 'vidofnir'],
-    ['rime-lock-crossbow', 'hrym'],
-    ['stormfang-blade', 'jotun-king'],
-    ['galeweaver-blade', 'skogsra'],
-    ['nightpiercer-scepter', 'nidthogg'],
-    ['dawnbrand-staff', 'hildisvini'],
-    ['emberheart-maul', 'mokkurkalfi'],
-    ['hoarfrost-fang', 'garmr'],
-  ]
-  for (const [relic, boss] of relics) {
-    assert.ok(EQUIPMENT[relic]?.skill, `${relic} declares a skill`)
-    assert.ok(GEAR_SKILLS[EQUIPMENT[relic].skill!], `${relic} skill exists in GEAR_SKILLS`)
-    const entries = Object.entries(DROP_TABLES).filter(([, table]) => table.some(([id]) => id === relic))
-    assert.equal(entries.length, 1, `${relic} drops from exactly one boss`)
-    assert.equal(entries[0][0], boss, `${relic} drops from ${boss}`)
+  // every relic is a real gear skill, drops from exactly one boss, and every
+  // class covers all four elements (fire/ice/wind/shadow)
+  const relics = Object.values(EQUIPMENT).filter((e) => e.skill)
+  assert.ok(relics.length >= 24, `expected 24+ relics, got ${relics.length}`)
+  for (const relic of relics) {
+    assert.ok(GEAR_SKILLS[relic.skill!], `${relic.id} skill exists in GEAR_SKILLS`)
+    const entries = Object.entries(DROP_TABLES).filter(([, table]) => table.some(([id]) => id === relic.id))
+    assert.equal(entries.length, 1, `${relic.id} drops from exactly one boss`)
   }
-  // every hero class has at least one relic weapon
   for (const cls of ['vanguard', 'warden', 'seidr', 'volva', 'smith', 'shadewalker']) {
-    const has = Object.values(EQUIPMENT).some((e) => e.classId === cls && e.skill && GEAR_SKILLS[e.skill])
-    assert.ok(has, `${cls} has a relic weapon`)
+    const elems = new Set(
+      relics.filter((e) => e.classId === cls).map((e) => GEAR_SKILLS[e.skill!].element),
+    )
+    for (const el of ['fire', 'ice', 'wind', 'shadow'] as const) {
+      assert.ok(elems.has(el), `${cls} has a ${el} relic`)
+    }
   }
 })
 
