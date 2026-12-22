@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CLASSES } from '../game/classes'
 import { EQUIPMENT, ITEMS, RARITY_COLORS, bonusText, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
 import { GEAR_SKILLS } from '../game/skills'
@@ -53,6 +53,14 @@ export default function GearPanel({
 }) {
   const apply = (fn: (c: Character) => boolean) => {
     if (fn(hero)) onUpdate({ ...hero })
+  }
+
+  // item list filter: jump straight to the slot you want to equip
+  const [bagFilter, setBagFilter] = useState<'all' | EquipSlot>('all')
+  const bagCounts: Record<string, number> = {}
+  for (const inst of hero.equipBag) {
+    const s = EQUIPMENT[inst.defId]?.slot
+    if (s) bagCounts[s] = (bagCounts[s] ?? 0) + 1
   }
 
   // paper-doll: the real hero renderer, so equipped gear shows on the body
@@ -166,9 +174,22 @@ export default function GearPanel({
       </div>
 
       <div className="ro-bag-title">Item List — click Equip to wear</div>
+      <div className="ro-bag-filters">
+        {([['all', 'All'], ['weapon', '⚔️ Weapon'], ['armor', '🧥 Armor'], ['headgear', '🧢 Head'], ['boots', '🥾 Boots'], ['accessory', '💍 Acc']] as const).map(([f, label]) => (
+          <button
+            key={f}
+            className={`mc-loot-chip mc-btn${bagFilter === f ? ' active' : ''}`}
+            onClick={() => setBagFilter(f)}
+          >
+            {label} {f === 'all' ? `(${hero.equipBag.length})` : bagCounts[f] ? `(${bagCounts[f]})` : ''}
+          </button>
+        ))}
+      </div>
       <div className="ro-bag">
-        {hero.equipBag.length === 0 && <p className="ro-bag-empty">Bag is empty. Sigrid sells starter gear.</p>}
-        {hero.equipBag.map((inst) => {
+        {hero.equipBag.filter((inst) => {
+          const def = EQUIPMENT[inst.defId]
+          return def && (bagFilter === 'all' || def.slot === bagFilter)
+        }).map((inst) => {
           const def = EQUIPMENT[inst.defId]
           if (!def) return null
           const wrongClass = def.classId && def.classId !== hero.classId
@@ -211,6 +232,13 @@ export default function GearPanel({
             </div>
           )
         })}
+        {hero.equipBag.length > 0 &&
+          hero.equipBag.filter((inst) => {
+            const def = EQUIPMENT[inst.defId]
+            return def && (bagFilter === 'all' || def.slot === bagFilter)
+          }).length === 0 && (
+            <p className="ro-bag-empty">No {bagFilter === 'all' ? '' : bagFilter + ' '}items in the bag.</p>
+          )}
       </div>
 
       <p className="ro-tip">

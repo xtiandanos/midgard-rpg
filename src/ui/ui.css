@@ -1520,3 +1520,21 @@ body {
 .mc-sheet > * {
   flex-shrink: 0;
 }
+
+/* equip window: item-list type filters */
+.ro-bag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ro-bag-filters .mc-loot-chip {
+  font-size: 0.66rem;
+  padding: 2px 7px;
+  opacity: 0.7;
+}
+.ro-bag-filters .mc-loot-chip.active {
+  opacity: 1;
+  outline: 2px solid #57503f;
+  color: #fff;
+  background: #8a8168;
+}
