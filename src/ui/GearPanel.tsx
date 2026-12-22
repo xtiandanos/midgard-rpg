@@ -67,6 +67,17 @@ export default function GearPanel({
 
   // compare the pending item against what's worn: real derived-stat deltas
   // (simulated by temporarily swapping the slot, then restoring)
+  // refinement-scaled bonus text: +12% per refine level, except regen
+  // (per-second stats stay flat — matching the engine's derived() rules)
+  const scaledBonusText = (b: import('../game/items').EquipBonus, plus: number): string => {
+    const mult = 1 + plus * 0.12
+    const scaled: Record<string, number> = {}
+    for (const [k, v] of Object.entries(b)) {
+      if (!v) continue
+      scaled[k] = k === 'regenHp' || k === 'regenSp' ? v : Math.round(v * mult * 10) / 10
+    }
+    return bonusText(scaled as import('../game/items').EquipBonus)
+  }
   let cmp: {
     deltas: [string, number][]
     oldDef: (typeof EQUIPMENT)[string] | undefined
@@ -94,7 +105,7 @@ export default function GearPanel({
       ['SP Regen', Math.round(before.regenSp * 10), Math.round(after.regenSp * 10)],
     ]
     cmp = {
-      deltas: rows.filter(([, b, a]) => b !== a).map(([label, b, a]) => [label, a - b]),
+      deltas: rows.filter(([, b, a]) => b !== a).map(([label, b, a]) => [label, Math.round((a - b) * 100) / 100]),
       oldDef: oldInst ? EQUIPMENT[oldInst.defId] : undefined,
       newDef: EQUIPMENT[pendingEquip.defId],
       oldInst,
@@ -309,10 +320,10 @@ export default function GearPanel({
                     <strong style={{ color: RARITY_COLORS[cmp.oldDef.rarity] }}>
                       {cmp.oldDef.icon} {cmp.oldDef.name}{cmp.oldInst.plus > 0 ? ` +${cmp.oldInst.plus}` : ''}
                     </strong>
-                    <small>{bonusText(cmp.oldDef.bonus)}</small>
+                    <small>{scaledBonusText(cmp.oldDef.bonus, cmp.oldInst.plus)}</small>
                     {socketedItems(cmp.oldInst).length > 0 && (
                       <small>
-                        🔹 {socketedItems(cmp.oldInst).map((id) => bonusText(ITEMS[id]?.bonus ?? {})).join(' + ')}
+                        🔹 {socketedItems(cmp.oldInst).map((id) => scaledBonusText(ITEMS[id]?.bonus ?? {}, cmp.oldInst!.plus)).join(' + ')}
                       </small>
                     )}
                   </>
@@ -327,10 +338,10 @@ export default function GearPanel({
                 <strong style={{ color: RARITY_COLORS[cmp.newDef.rarity] }}>
                   {cmp.newDef.icon} {cmp.newDef.name}{pendingEquip.plus > 0 ? ` +${pendingEquip.plus}` : ''}
                 </strong>
-                <small>{bonusText(cmp.newDef.bonus)}</small>
+                <small>{scaledBonusText(cmp.newDef.bonus, pendingEquip.plus)}</small>
                 {socketedItems(pendingEquip).length > 0 && (
                   <small>
-                    🔹 {socketedItems(pendingEquip).map((id) => bonusText(ITEMS[id]?.bonus ?? {})).join(' + ')}
+                    🔹 {socketedItems(pendingEquip).map((id) => scaledBonusText(ITEMS[id]?.bonus ?? {}, pendingEquip.plus)).join(' + ')}
                   </small>
                 )}
               </div>
