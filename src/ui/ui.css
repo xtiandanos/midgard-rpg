@@ -1514,3 +1514,9 @@ body {
   width: 100%;
   height: 100%;
 }
+
+/* flex sheets must not crush their sections: the equip window's item list
+   collapsed to 0px height on shorter viewports, hiding bag gear entirely */
+.mc-sheet > * {
+  flex-shrink: 0;
+}
