@@ -358,7 +358,8 @@ test('boots: equippable slot with bonuses; every boss drops boots at 50%', () =>
   assert.equal(derived(c).def - baseDef, 4)
   assert.ok(unequipSlot(c, 'boots'))
   // each boss table carries exactly one 50% boots drop
-  for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri', 'pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm']) {
+  // every world boss AND every MVP mini-boss carries exactly one 50% boots drop
+  for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri', 'pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'jotun-king', 'surtr', 'logi', 'hel', 'naglfar', 'fenrir-elder', 'mossheart']) {
     const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id, chance]) => EQUIPMENT[id]?.slot === 'boots')
     assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
     assert.equal(bootsDrops[0][1], 0.5, `${boss} boots drop at 50%`)

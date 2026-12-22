@@ -275,8 +275,8 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   rimefang: [['wolf-fang', 0.45], ['wisp-core', 0.3], ['rune-wrath', 0.04]],
   acolyte: [['draugr-relic', 0.5], ['rune-ward', 0.04]],
   bogtroll: [['troll-hide', 0.6], ['rune-luck', 0.04]],
-  'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5], ['gale-bow', 0.15], ['night-fang', 0.15], ['gem-ruby', 0.15]],
-  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2], ['gem-emerald', 0.15]],
+  'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5], ['gale-bow', 0.15], ['night-fang', 0.15], ['gem-ruby', 0.15], ['wolves-paw-boots', 0.5]],
+  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2], ['gem-emerald', 0.15], ['stormstride-boots', 0.5]],
   'storm-hawk': [['storm-feather', 0.5], ['moth-dust', 0.3], ['gem-topaz', 0.06]],
   venomthorn: [['thorn-sap', 0.5], ['moss-clump', 0.3], ['gem-amethyst', 0.06]],
   'barrow-wight': [['wight-shroud', 0.45], ['draugr-relic', 0.35], ['gem-sapphire', 0.06]],
@@ -364,25 +364,26 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['svart-anvil', 0.06], ['skugg-blade', 0.06],
     ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
     ['stormfang-blade', 0.06], ['tempest-strike-fang', 0.06], ['natt-plate', 0.06],
+    ['hermod-boots', 0.5],
   ],
   // Muspelheim Wastes + Helheim Depths world bosses
   surtr: [
     ['ember-core', 1], ['troll-hide', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['titans-verdict', 0.15], ['world-anvil-maul', 0.1], ['draupnir-ring', 0.1],
-    ['hermod-boots', 0.2],
+    ['hermod-boots', 0.5],
   ],
   logi: [
     ['ember-core', 1], ['gem-topaz', 0.9], ['rune-wrath', 0.5], ['gungnir-shard', 0.08],
-    ['stormstride-boots', 0.15], ['vigrid-crown', 0.1],
+    ['vigrid-crown', 0.1], ['hermod-boots', 0.5],
   ],
   hel: [
     ['hel-shroud', 1], ['dirge-scroll', 0.8], ['gem-diamond', 0.9], ['gem-starsilver', 0.6],
     ['skugg-blade', 0.12], ['galdra-staff', 0.1], ['freyja-tear', 0.1],
-    ['himinbjorg-plate', 0.1], ['vigrid-crown', 0.12],
+    ['himinbjorg-plate', 0.1], ['vigrid-crown', 0.12], ['hermod-boots', 0.5],
   ],
   naglfar: [
     ['hel-shroud', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5], ['svart-anvil', 0.08],
-    ['skugg-blade', 0.1], ['allseer-helm', 0.12],
+    ['skugg-blade', 0.1], ['allseer-helm', 0.12], ['hermod-boots', 0.5],
   ],
   // arachnid, wyrm and steed world bosses
   'pegasus-of-vigrid': [
