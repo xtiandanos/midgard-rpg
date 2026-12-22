@@ -384,6 +384,32 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['hel-shroud', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5], ['svart-anvil', 0.08],
     ['skugg-blade', 0.1], ['allseer-helm', 0.12],
   ],
+  // arachnid, wyrm and steed world bosses
+  'pegasus-of-vigrid': [
+    ['moth-dust', 1], ['storm-feather', 0.6], ['gem-topaz', 0.7], ['rune-luck', 0.5],
+    ['gale-bow', 0.2], ['storm-longbow', 0.08], ['freyja-tear', 0.05],
+    ['wolves-paw-boots', 0.5],
+  ],
+  'tomb-tarantula': [
+    ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
+    ['spiritsong-circlet', 0.25], ['allseer-helm', 0.12], ['duskrender', 0.06],
+    ['stormstride-boots', 0.5],
+  ],
+  'flame-scorpion': [
+    ['ember-core', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
+    ['svart-anvil', 0.08], ['gungnir-shard', 0.06],
+    ['hermod-boots', 0.5],
+  ],
+  emberwyrm: [
+    ['ember-core', 1], ['troll-hide', 0.8], ['gem-ruby', 0.8], ['rune-wrath', 0.6],
+    ['dragons-bane', 0.15], ['dragonscale-mail', 0.12], ['aegis-of-jormun', 0.06],
+    ['hermod-boots', 0.5],
+  ],
+  'frost-wyrm': [
+    ['relic-ice', 1], ['jarl-signet', 0.8], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
+    ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.1], ['draupnir-ring', 0.1],
+    ['hermod-boots', 0.5],
+  ],
 }
 
 export function rollDrops(kind: string): string[] {

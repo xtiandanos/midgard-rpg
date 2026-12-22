@@ -4,7 +4,7 @@
 import type { Element } from './skills'
 import { getMap, isWalkable } from './maps'
 
-export type MonsterShape = 'slug' | 'wolf' | 'orb' | 'wraith' | 'troll' | 'giant'
+export type MonsterShape = 'slug' | 'wolf' | 'orb' | 'wraith' | 'troll' | 'giant' | 'bug' | 'wyrm' | 'steed'
 
 export type Personality = 'passive' | 'aggressive' | 'assist'
 
@@ -283,6 +283,36 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', boss: true,
     desc: 'WORLD BOSS: a ship that sails on land, built from the nails of the dead.',
   },
+  'pegasus-of-vigrid': {
+    id: 'pegasus-of-vigrid', name: 'Pegasus of Vígríd', element: 'holy', shape: 'steed', color: '#e8eef8',
+    hpBase: 110, dmgBase: 12, speed: 3.0, aggressive: false, radius: 1.2,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the wild winged stallion of the plains. Good luck catching it.',
+  },
+  'tomb-tarantula': {
+    id: 'tomb-tarantula', name: 'Tomb Tarantula', element: 'shadow', shape: 'bug', color: '#4c3a56',
+    hpBase: 150, dmgBase: 16, speed: 1.6, aggressive: true, radius: 1.3,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: she wrapped the catacombs in silk. You are the wrapping.',
+  },
+  'flame-scorpion': {
+    id: 'flame-scorpion', name: 'Flame Scorpion', element: 'fire', shape: 'bug', color: '#c4552c',
+    hpBase: 210, dmgBase: 22, speed: 1.5, aggressive: true, radius: 1.4,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: its sting burns for a thousand years. Mostly the first ten seconds.',
+  },
+  emberwyrm: {
+    id: 'emberwyrm', name: 'Emberwyrm', element: 'fire', shape: 'wyrm', color: '#d95a1c',
+    hpBase: 240, dmgBase: 23, speed: 1.8, aggressive: true, radius: 1.5,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: a dragon grown from the Wastes themselves. It IS the volcano.',
+  },
+  'frost-wyrm': {
+    id: 'frost-wyrm', name: 'Frost Wyrm', element: 'ice', shape: 'wyrm', color: '#7aa8cc',
+    hpBase: 210, dmgBase: 20, speed: 1.7, aggressive: true, radius: 1.5,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: Jötunhold breathes winter. Sometimes the winter breathes back.',
+  },
 }
 
 export interface Monster {
@@ -431,6 +461,7 @@ const BOSS_ROAMS_RAW: Record<string, BossRoam[]> = {
     { kind: 'garmr', lv: 15, cx: 30, cy: 14, r: 5 },
     { kind: 'vidofnir', lv: 13, cx: 10, cy: 8, r: 5 },
     { kind: 'mokkurkalfi', lv: 14, cx: 28, cy: 26, r: 4 },
+    { kind: 'pegasus-of-vigrid', lv: 18, cx: 14, cy: 28, r: 5 },
   ],
   grove: [
     { kind: 'grendr', lv: 26, cx: 15, cy: 15, r: 5 },
@@ -440,15 +471,19 @@ const BOSS_ROAMS_RAW: Record<string, BossRoam[]> = {
   catacombs: [
     { kind: 'draugr-jarl', lv: 32, cx: 18, cy: 18, r: 5 },
     { kind: 'nidthogg', lv: 33, cx: 6, cy: 17, r: 4 },
+    { kind: 'tomb-tarantula', lv: 36, cx: 6, cy: 28, r: 4 },
   ],
   jotunhold: [
     { kind: 'hrym', lv: 42, cx: 20, cy: 22, r: 5 },
     { kind: 'hrungnir', lv: 40, cx: 30, cy: 26, r: 4 },
     { kind: 'geri', lv: 38, cx: 10, cy: 10, r: 4 },
+    { kind: 'frost-wyrm', lv: 47, cx: 30, cy: 8, r: 4 },
   ],
   emberwaste: [
     { kind: 'surtr', lv: 55, cx: 18, cy: 14, r: 5 },
     { kind: 'logi', lv: 52, cx: 10, cy: 26, r: 4 },
+    { kind: 'flame-scorpion', lv: 54, cx: 28, cy: 28, r: 4 },
+    { kind: 'emberwyrm', lv: 57, cx: 10, cy: 18, r: 4 },
   ],
   heldepth: [
     { kind: 'hel', lv: 60, cx: 19, cy: 19, r: 5 },

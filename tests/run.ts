@@ -293,11 +293,11 @@ test('every portal teleport target lands on walkable ground', () => {
   )
 })
 
-test('world bosses: one per type, roams until slain, every map hosts 2-3', () => {
-  // every map hosts at least two boss types (never more than three)
+test('world bosses: one per type, roams until slain, every map hosts 2-4', () => {
+  // every map hosts at least two boss types (never more than four)
   for (const id of bossMapIds()) {
     const n = bossAnchors(id).length
-    assert.ok(n >= 2 && n <= 3, `${id} hosts ${n} boss types`)
+    assert.ok(n >= 2 && n <= 4, `${id} hosts ${n} boss types`)
   }
 
   const c = createCharacter('T', 'vanguard')
@@ -358,7 +358,7 @@ test('boots: equippable slot with bonuses; every boss drops boots at 50%', () =>
   assert.equal(derived(c).def - baseDef, 4)
   assert.ok(unequipSlot(c, 'boots'))
   // each boss table carries exactly one 50% boots drop
-  for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri']) {
+  for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri', 'pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm']) {
     const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id, chance]) => EQUIPMENT[id]?.slot === 'boots')
     assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
     assert.equal(bootsDrops[0][1], 0.5, `${boss} boots drop at 50%`)
@@ -521,6 +521,19 @@ test('render runs headless without throwing', () => {
   loadMap(g, 'catacombs', { x: 17, y: 6 })
   c.jobTier = 2
   for (let i = 0; i < 40; i++) advance(g, 0.034)
+  // exercise the new boss shapes (bug, wyrm, steed) in the render path
+  const kinds = ['tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'pegasus-of-vigrid']
+  kinds.forEach((kind, i) => {
+    const st = monsterStats(kind, 30)
+    g.monsters.push({
+      id: g.nextId.n++, kind, lv: 30, radius: MONSTER_TYPES[kind].radius, speed: 1,
+      facing: 1 as 1 | -1, hp: st.maxHp, maxHp: st.maxHp, x: 17 + i * 0.8, y: 6.5,
+      homeX: 17 + i * 0.8, homeY: 6.5, tx: 17 + i * 0.8, ty: 6.5, roamAt: 0, aggro: false,
+      atkCd: 2, hitAt: -99, dead: false, respawnAt: 0, exp: st.exp, jobExp: st.jobExp,
+      silver: st.silver, atk: st.atk, def: st.def, zoneR: 4,
+    })
+  })
+  advance(g, 0.05)
   const input = new InputController()
   render(ctxStub as unknown as CanvasRenderingContext2D, g, canvasStub as unknown as HTMLCanvasElement, getTileTextures(), 0, 0, '#8fdc6a', input)
 })
@@ -857,6 +870,32 @@ test('pet swap syncs the map pet instantly; pet auto-picks loot near the hero', 
   g.loot.push({ id: g.nextId.n++, itemId: 'wolf-fang', x: p.x + 2, y: p.y, t0: g.t, expireAt: g.t + 60 })
   advance(g, 0.1)
   assert.ok((g.char.inventory['wolf-fang'] ?? 0) > 0, 'loot near hero auto-collected by pet')
+})
+
+test('bestiary expansion: scorpion, tarantula, dragons and pegasus are real world bosses', () => {
+  const kinds: [string, string, string][] = [
+    ['flame-scorpion', 'fire', 'emberwaste'],
+    ['tomb-tarantula', 'shadow', 'catacombs'],
+    ['emberwyrm', 'fire', 'emberwaste'],
+    ['frost-wyrm', 'ice', 'jotunhold'],
+    ['pegasus-of-vigrid', 'holy', 'meadow'],
+  ]
+  for (const [kind, element, mapId] of kinds) {
+    const t = MONSTER_TYPES[kind]
+    assert.ok(t?.boss, `${kind} is a world boss`)
+    assert.equal(t.element, element, `${kind} is ${element}`)
+    assert.ok(bossAnchors(mapId).some((a) => a.kind === kind), `${kind} roams ${mapId}`)
+    assert.ok(DROP_TABLES[kind], `${kind} has a drop table`)
+    for (const [id] of DROP_TABLES[kind]) {
+      assert.ok(ITEMS[id] || EQUIPMENT[id], `${kind} drops real item ${id}`)
+    }
+    const st = monsterStats(kind, 30)
+    assert.ok(st.maxHp > 0 && st.atk > 0, `${kind} stats compute`)
+    // every shape used by the new bosses is renderable (switch has a case)
+    assert.ok(['bug', 'wyrm', 'steed'].includes(t.shape), `${kind} uses a new shape`)
+  }
+  // dragons plural: at least two wyrms exist (Níðhöggr is the third dragon)
+  assert.ok(Object.values(MONSTER_TYPES).filter((t) => t.shape === 'wyrm').length >= 2, 'two wyrm dragons exist')
 })
 
 // ---------------------------------------------------------------- summary

@@ -2376,6 +2376,307 @@ function drawMonster(
       ctx.globalAlpha = 1
       break
     }
+    case 'bug': {
+      // arachnid: cephalothorax + abdomen, eight jointed legs; the
+      // scorpion variant adds a stinger tail and front pincers
+      const scorpion = m.kind === 'flame-scorpion'
+      const legN = scorpion ? 6 : 8
+      const segY = -13 - bob
+      // legs: far set dimmed, near set full — jointed with knee bend
+      const drawBugLeg = (hipX: number, hipY: number, len: number, phase: number, knee: number) => {
+        const swing = Math.sin(walkT + phase) * 0.4
+        ctx.save()
+        ctx.translate(hipX, hipY)
+        ctx.rotate(swing)
+        ctx.strokeStyle = dark
+        ctx.lineWidth = 2.6
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(knee, -len * 0.55)
+        ctx.stroke()
+        ctx.strokeStyle = body
+        ctx.lineWidth = 2.2
+        ctx.beginPath()
+        ctx.moveTo(knee, -len * 0.55)
+        ctx.lineTo(knee * 1.4, len * 0.42)
+        ctx.stroke()
+        ctx.restore()
+      }
+      for (let i = 0; i < legN / 2; i++) {
+        ctx.globalAlpha = 0.7
+        drawBugLeg(-4 + i * 3, segY - 4, 13 + (i % 2) * 2, i * 1.7, 6 + i)
+        drawBugLeg(-4 + i * 3, segY - 4, 13 + (i % 2) * 2, i * 1.7 + Math.PI, -(6 + i))
+        ctx.globalAlpha = 1
+        drawBugLeg(-3 + i * 3.4, segY - 2, 15 + (i % 2) * 2, i * 1.7 + 0.6, 6 + i)
+        drawBugLeg(-3 + i * 3.4, segY - 2, 15 + (i % 2) * 2, i * 1.7 + 0.6 + Math.PI, -(6 + i))
+      }
+      if (scorpion) {
+        // stinger tail: chained segments arcing over the back, venom tip
+        const curl = 0.5 + Math.sin(time * 2 + m.id) * 0.3
+        let tx = -10
+        let ty = segY - 8
+        ctx.fillStyle = dark
+        for (let i = 0; i < 4; i++) {
+          tx -= 4
+          ty -= 5 + i * 1.2 * curl
+          ctx.beginPath()
+          ctx.arc(tx, ty, 4.2 - i * 0.3, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.fillStyle = '#ffd76b'
+        ctx.beginPath()
+        ctx.moveTo(tx - 2, ty - 3)
+        ctx.lineTo(tx - 6, ty - 7)
+        ctx.lineTo(tx - 1, ty - 6)
+        ctx.closePath()
+        ctx.fill()
+        // front pincers
+        ctx.strokeStyle = body
+        ctx.lineWidth = 4.5
+        ctx.lineCap = 'round'
+        for (const side of [-1, 1]) {
+          const pinch = Math.sin(time * 3 + side) * 0.25
+          ctx.beginPath()
+          ctx.moveTo(12 * side, segY - 2)
+          ctx.lineTo(20 * side, segY - 8 + pinch * 6)
+          ctx.stroke()
+          ctx.fillStyle = dark
+          ctx.beginPath()
+          ctx.ellipse(21 * side, segY - 10 + pinch * 6, 4.5, 3, side * 0.5 + pinch, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      // abdomen (big, patterned) + cephalothorax
+      paintBody(ctx, -8, segY + 2, scorpion ? 12 : 15, scorpion ? 10 : 12, body)
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.arc(-12 + i * 5, segY + (scorpion ? 0 : -2) + i, 2.4 - i * 0.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      paintBody(ctx, 6, segY - 2, 9, 7, body)
+      // eye cluster + fangs
+      ctx.fillStyle = '#ffd0d0'
+      for (const [ex, ey] of [[7, segY - 6], [9, segY - 4], [5, segY - 4.5]] as const) {
+        ctx.beginPath()
+        ctx.arc(ex, ey, 1.1, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.fillStyle = '#1d2126'
+      for (const [ex, ey] of [[7, segY - 6], [9, segY - 4], [5, segY - 4.5]] as const) {
+        ctx.beginPath()
+        ctx.arc(ex, ey, 0.6, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      if (!scorpion) {
+        ctx.strokeStyle = dark
+        ctx.lineWidth = 2
+        for (const side of [-1, 1]) {
+          ctx.beginPath()
+          ctx.moveTo(11, segY + 3)
+          ctx.lineTo(13 + side * 2, segY + 8)
+          ctx.stroke()
+        }
+      }
+      break
+    }
+    case 'wyrm': {
+      // serpent dragon: undulating coil segments, bat wings, horned head
+      const frost = m.kind === 'frost-wyrm'
+      const wingFlap = Math.sin(time * 4.5 + m.id)
+      // wings behind: two membrane triangles on wing-arms
+      ctx.globalAlpha = 0.85
+      for (const side of [-1, 1]) {
+        ctx.save()
+        ctx.translate(side * 8, -24 - bob)
+        ctx.rotate(side * (0.35 + wingFlap * 0.3))
+        ctx.fillStyle = shadeHex(body, -0.35)
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.quadraticCurveTo(side * 22, -26, side * 30, -6)
+        ctx.quadraticCurveTo(side * 18, -4, 0, 2)
+        ctx.closePath()
+        ctx.fill()
+        ctx.strokeStyle = dark
+        ctx.lineWidth = 1.5
+        for (let i = 1; i <= 2; i++) {
+          ctx.beginPath()
+          ctx.moveTo(0, 0)
+          ctx.lineTo(side * (10 + i * 7), -18 + i * 7)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+      // coiling body: segments receding with a swim undulation
+      const undul = (i: number) => Math.sin(time * 3 + m.id + i * 1.1) * (2.5 + i * 1.4)
+      for (let i = 5; i >= 1; i--) {
+        const r = 10.5 - i * 1.15
+        ctx.fillStyle = i % 2 ? dark : body
+        ctx.beginPath()
+        ctx.ellipse(-i * 8, -16 - bob + undul(i), r, r * 0.82, 0, 0, Math.PI * 2)
+        ctx.fill()
+        // belly scales
+        ctx.fillStyle = light
+        ctx.beginPath()
+        ctx.ellipse(-i * 8, -12.5 - bob + undul(i), r * 0.55, r * 0.3, 0, 0, Math.PI * 2)
+        ctx.fill()
+        // dorsal spikes
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.moveTo(-i * 8 - 2.5, -22 - bob + undul(i))
+        ctx.lineTo(-i * 8, -28 - bob + undul(i))
+        ctx.lineTo(-i * 8 + 2.5, -22 - bob + undul(i))
+        ctx.closePath()
+        ctx.fill()
+      }
+      // forelegs with claws
+      ctx.strokeStyle = dark
+      ctx.lineWidth = 4
+      ctx.lineCap = 'round'
+      for (const [lx, phase] of [[6, 0], [12, Math.PI]] as const) {
+        const swing = Math.sin(walkT + phase) * 0.3
+        ctx.beginPath()
+        ctx.moveTo(lx, -18 - bob)
+        ctx.lineTo(lx + swing * 5, -2)
+        ctx.stroke()
+        ctx.fillStyle = '#e8e4d8'
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath()
+          ctx.moveTo(lx + swing * 5 - 2 + i * 2, -2)
+          ctx.lineTo(lx + swing * 5 - 3 + i * 2, 2)
+          ctx.lineTo(lx + swing * 5 - 1 + i * 2, -1)
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
+      // horned head with open jaw and glowing maw
+      const hy = -26 - bob + undul(0) * 0.4
+      paintBody(ctx, 16, hy, 10, 7.5, body)
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.moveTo(13, hy - 6)
+      ctx.lineTo(15, hy - 14)
+      ctx.lineTo(18, hy - 5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(19, hy - 6)
+      ctx.lineTo(22, hy - 13)
+      ctx.lineTo(24, hy - 4)
+      ctx.closePath()
+      ctx.fill()
+      // jaw + inner glow (breath color)
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.moveTo(20, hy + 2)
+      ctx.lineTo(28, hy + 5 + Math.sin(time * 2) * 1.5)
+      ctx.lineTo(20, hy + 6)
+      ctx.closePath()
+      ctx.fill()
+      paintAura(ctx, 24, hy + 4, 7, frost ? '#9fd8ff' : '#ff9a4a', 0.5)
+      ctx.fillStyle = '#ffd76b'
+      ctx.beginPath()
+      ctx.arc(20, hy - 2, 1.6, 0, Math.PI * 2)
+      ctx.fill()
+      break
+    }
+    case 'steed': {
+      // winged horse: galloping body, flowing mane and tail, feathered
+      // wings beating, golden horn glow (holy)
+      const gallop = Math.sin(walkT)
+      // wings: far wing behind the body, near wing drawn after
+      const drawSteedWing = (side: number, behind: boolean) => {
+        const flap = Math.sin(time * 5 + (behind ? 0 : 0.6)) * 0.35
+        ctx.save()
+        ctx.translate(0, -24 - bob)
+        ctx.rotate(-0.2 + flap * side)
+        ctx.fillStyle = behind ? shadeHex(body, -0.15) : body
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        for (let i = 1; i <= 4; i++) {
+          ctx.quadraticCurveTo(4 + i * 5, -14 - i * 2, 8 + i * 5.5, -10 - i * 1.5)
+        }
+        ctx.quadraticCurveTo(14, -4, 4, 3)
+        ctx.closePath()
+        ctx.fill()
+        ctx.strokeStyle = shadeHex(body, -0.3)
+        ctx.lineWidth = 1.2
+        for (let i = 1; i <= 3; i++) {
+          ctx.beginPath()
+          ctx.moveTo(2, -1)
+          ctx.quadraticCurveTo(6 + i * 6, -12 - i * 2, 10 + i * 6, -9 - i)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+      drawSteedWing(1, true)
+      // legs: four, galloping stride
+      const drawHLeg = (hipX: number, phase: number) => {
+        const swing = Math.sin(walkT + phase) * 0.5
+        ctx.save()
+        ctx.translate(hipX, -14 - bob)
+        ctx.rotate(swing)
+        ctx.fillStyle = dark
+        ctx.beginPath()
+        ctx.roundRect(-2.4, 0, 4.8, 13, 2.4)
+        ctx.fill()
+        ctx.fillStyle = '#1d2126'
+        ctx.beginPath()
+        ctx.ellipse(0, 13, 2.6, 1.6, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.globalAlpha = 0.72
+      drawHLeg(-8, Math.PI)
+      drawHLeg(9, 0)
+      ctx.globalAlpha = 1
+      drawHLeg(-10, 0)
+      drawHLeg(11, Math.PI)
+      // barrel body
+      paintBody(ctx, 0, -18 - bob, 16, 9, body)
+      // neck + head
+      ctx.strokeStyle = body
+      ctx.lineWidth = 7
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(12, -22 - bob)
+      ctx.quadraticCurveTo(19, -30 - bob, 22, -36 - bob)
+      ctx.stroke()
+      ctx.fillStyle = body
+      ctx.beginPath()
+      ctx.ellipse(24, -38 - bob, 6.5, 4, 0.35, 0, Math.PI * 2)
+      ctx.fill()
+      // muzzle + nostril + eye
+      ctx.fillStyle = light
+      ctx.beginPath()
+      ctx.ellipse(29, -36 - bob, 3.4, 2.4, 0.3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#1d2126'
+      ctx.beginPath()
+      ctx.arc(23.5, -39.5 - bob, 1.2, 0, Math.PI * 2)
+      ctx.fill()
+      // flowing mane + tail
+      ctx.strokeStyle = light
+      ctx.lineWidth = 3
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.moveTo(14 - i * 2, -32 - bob - i * 2)
+        ctx.quadraticCurveTo(10 - i * 3, -24 - bob, 8 - i * 4, -16 - bob + Math.sin(time * 6 + i) * 2)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = shadeHex(body, -0.2)
+      ctx.lineWidth = 4
+      ctx.beginPath()
+      ctx.moveTo(-14, -20 - bob)
+      ctx.quadraticCurveTo(-22, -16 - bob, -26 + Math.sin(time * 5) * 3, -8 - bob)
+      ctx.stroke()
+      // near wing on top
+      drawSteedWing(-1, false)
+      // holy glow at the hooves
+      paintAura(ctx, 0, -4, 16, '#ffe08a', 0.18 + Math.sin(time * 3) * 0.06)
+      break
+    }
   }
 
   ctx.restore()
