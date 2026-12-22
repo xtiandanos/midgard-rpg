@@ -857,6 +857,39 @@ test('stuck watcher: pet detours or skips unreachable loot; hero gives up on wal
   assert.ok((g.char.inventory['moth-dust'] ?? 0) > 0, 'pet still fetches reachable loot after a skip')
 })
 
+test('equipment drops become gear instances in the equip bag (boots included)', () => {
+  const c = createCharacter('Looter', 'vanguard')
+  const g = createGame(c)
+  loadMap(g, 'meadow', { x: 20.5, y: 34 })
+  g.monsters = []
+  // kill a garmr with every drop roll forced to succeed
+  const origRandom = Math.random
+  Math.random = () => 0
+  const st = monsterStats('garmr', 15)
+  const m = {
+    id: g.nextId.n++, kind: 'garmr', lv: 15, radius: 1.5, speed: 2, facing: 1 as 1 | -1,
+    zoneR: 5, hp: st.maxHp, maxHp: st.maxHp, x: 20.5, y: 34, homeX: 20.5, homeY: 34,
+    tx: 20.5, ty: 34, roamAt: 0, aggro: false, atkCd: 2, hitAt: -99, dead: false,
+    respawnAt: 0, exp: st.exp, jobExp: st.jobExp, silver: st.silver, atk: st.atk, def: st.def,
+  }
+  killMonster(g, m as never)
+  Math.random = origRandom
+  // garmr's table includes wolves-paw-boots; it must be on the ground as loot
+  const bootsLoot = g.loot.find((l) => l.itemId === 'wolves-paw-boots')
+  assert.ok(bootsLoot, 'boss kill dropped boots as ground loot')
+  assert.ok(!g.char.inventory['wolves-paw-boots'], 'boots do NOT go to the stackable bag')
+  // hero collects: boots arrive as a real equipment instance in the equip bag
+  g.player.x = bootsLoot!.x
+  g.player.y = bootsLoot!.y
+  advance(g, 0.1)
+  const inst = g.char.equipBag.find((e) => e.defId === 'wolves-paw-boots')
+  assert.ok(inst, 'boots collected as an equipment instance')
+  assert.equal(EQUIPMENT[inst!.defId].slot, 'boots')
+  assert.ok(!g.loot.some((l) => l.itemId === 'wolves-paw-boots'), 'ground loot consumed')
+  // regular material drops still work as stackables
+  assert.ok(Object.keys(g.char.inventory).length > 0 || g.loot.length > 0, 'other drops unaffected')
+})
+
 test('pet swap syncs the map pet instantly; pet auto-picks loot near the hero', () => {
   const c = createCharacter('Swap', 'warden')
   c.petId = 'raven-munin'

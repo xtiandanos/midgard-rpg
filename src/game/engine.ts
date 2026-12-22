@@ -8,8 +8,8 @@ import { MONSTER_TYPES, monsterStats, randomZoneSpot, spawnMonstersForMap, bossA
 import { hitMonster, hitPlayer, monsterElement } from './combat'
 import { getSkillsFor, elemMult, type Skill, type BuffStat, type Element } from './skills'
 import { PETS, type PetInst } from './pets'
-import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, type Character, type Buffs } from './character'
-import { rollDrops, ITEMS } from './items'
+import { derived, gainExp, emptyBuffs, respawn, migrateCharacter, newItemInst, type Character, type Buffs } from './character'
+import { rollDrops, ITEMS, EQUIPMENT } from './items'
 import { STORY } from './quests'
 
 export const PLAYER_SPEED = 6 // tiles per second — scaled for the 3x maps
@@ -649,7 +649,7 @@ export function killMonster(g: GameState, m: Monster): void {
       t0: g.t,
       expireAt: g.t + 90,
     })
-    addFloat(g, m.x, m.y - 0.4, `${ITEMS[itemId]?.icon ?? '?'} ${ITEMS[itemId]?.name ?? itemId}`, '#c9d8f4')
+    addFloat(g, m.x, m.y - 0.4, `${(ITEMS[itemId] ?? EQUIPMENT[itemId])?.icon ?? '?'} ${(ITEMS[itemId] ?? EQUIPMENT[itemId])?.name ?? itemId}`, '#c9d8f4')
   }
 
   if (r.baseLevels > 0 || r.jobLevels > 0) {
@@ -673,12 +673,21 @@ function consumePotion(g: GameState): boolean {
   return false
 }
 
-// hero or pet reached a loot pickup: into the bag it goes
+// hero or pet reached a loot pickup: into the bag it goes. Equipment
+// drops become proper gear instances in the equip bag — they were once
+// dumped into the stackable inventory where no UI could see them.
 function collectLoot(g: GameState, i: number): void {
   const l = g.loot[i]
-  const item = ITEMS[l.itemId]
-  g.char.inventory[l.itemId] = (g.char.inventory[l.itemId] ?? 0) + 1
-  addFloat(g, l.x, l.y, `${item?.icon ?? '?'} ${item?.name ?? l.itemId}`, '#c9d8f4')
+  const equip = EQUIPMENT[l.itemId]
+  if (equip) {
+    const inst = newItemInst(l.itemId, g.char)
+    g.char.equipBag.push(inst)
+    addFloat(g, l.x, l.y, `${equip.icon} ${equip.name}${inst.plus ? ` +${inst.plus}` : ''}`, '#ffd76b')
+  } else {
+    const item = ITEMS[l.itemId]
+    g.char.inventory[l.itemId] = (g.char.inventory[l.itemId] ?? 0) + 1
+    addFloat(g, l.x, l.y, `${item?.icon ?? '?'} ${item?.name ?? l.itemId}`, '#c9d8f4')
+  }
   g.sfx.push('coin')
   g.loot.splice(i, 1)
 }

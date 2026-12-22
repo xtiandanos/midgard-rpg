@@ -368,6 +368,15 @@ export function migrateCharacter(c: Partial<Character>): Character | null {
   if (!m.equipBag) m.equipBag = []
   if (!m.equipment) m.equipment = {}
   if (typeof m.nextInst !== 'number') m.nextInst = 1
+  // rescue equipment that old drop code dumped into the stackable bag —
+  // gear ids in `inventory` were invisible to every UI
+  for (const id of Object.keys(m.inventory ?? {})) {
+    if (EQUIPMENT[id]) {
+      const n = m.inventory[id]
+      delete m.inventory[id]
+      for (let i = 0; i < n; i++) m.equipBag.push(newItemInst(id, m))
+    }
+  }
   if (!m.jobId) m.jobId = m.classId
   if (m.jobTier == null) m.jobTier = 0
   if (!m.quests || typeof m.quests.chapter !== 'number') m.quests = emptyQuests()

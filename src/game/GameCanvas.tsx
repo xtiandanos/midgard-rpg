@@ -656,7 +656,7 @@ export function render(
         ctx.globalAlpha = 0.9
         ctx.font = '18px system-ui'
         ctx.textAlign = 'center'
-        ctx.fillText(ITEMS[l.itemId]?.icon ?? '📦', x, y)
+        ctx.fillText((ITEMS[l.itemId] ?? EQUIPMENT[l.itemId])?.icon ?? '📦', x, y)
         ctx.restore()
       },
     })
