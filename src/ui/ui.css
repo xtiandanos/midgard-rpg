@@ -1538,3 +1538,81 @@ body {
   color: #fff;
   background: #8a8168;
 }
+
+/* equip confirmation: keep-vs-swap comparison modal */
+.ro-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(8, 12, 20, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.ro-confirm {
+  background: linear-gradient(#c6bfae, #b3ac9c);
+  border: 1px solid #6b6456;
+  border-radius: 10px;
+  color: #2e2a22;
+  max-width: 420px;
+  width: 100%;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.ro-confirm h3 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+.ro-confirm-cols {
+  display: flex;
+  gap: 8px;
+}
+.ro-confirm-card {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.35);
+  border: 1px solid #6b6456;
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.75rem;
+  min-width: 0;
+}
+.ro-confirm-card.new {
+  outline: 2px solid rgba(143, 220, 106, 0.6);
+}
+.ro-confirm-card strong {
+  font-size: 0.78rem;
+}
+.ro-confirm-head {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+.ro-confirm-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.ro-confirm-deltas .up { color: #2e7a32; }
+.ro-confirm-deltas .down { color: #a03030; }
+.ro-confirm-eq { font-size: 0.78rem; }
+.ro-confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.ro-confirm-yes {
+  background: #4e8f3e;
+  border-color: #356a2a;
+}

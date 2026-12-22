@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CLASSES } from '../game/classes'
-import { EQUIPMENT, ITEMS, RARITY_COLORS, bonusText, socketCount, socketedItems, type EquipSlot, type Rarity } from '../game/items'
+import { EQUIPMENT, ITEMS, RARITY_COLORS, bonusText, socketCount, socketedItems, type EquipInst, type EquipSlot, type Rarity } from '../game/items'
 import { GEAR_SKILLS } from '../game/skills'
 import {
   derived,
@@ -57,10 +57,48 @@ export default function GearPanel({
 
   // item list filter: jump straight to the slot you want to equip
   const [bagFilter, setBagFilter] = useState<'all' | EquipSlot>('all')
+  // equip confirmation: the item awaiting the keep-vs-swap decision
+  const [pendingEquip, setPendingEquip] = useState<EquipInst | null>(null)
   const bagCounts: Record<string, number> = {}
   for (const inst of hero.equipBag) {
     const s = EQUIPMENT[inst.defId]?.slot
     if (s) bagCounts[s] = (bagCounts[s] ?? 0) + 1
+  }
+
+  // compare the pending item against what's worn: real derived-stat deltas
+  // (simulated by temporarily swapping the slot, then restoring)
+  let cmp: {
+    deltas: [string, number][]
+    oldDef: (typeof EQUIPMENT)[string] | undefined
+    newDef: (typeof EQUIPMENT)[string]
+    oldInst: EquipInst | undefined
+  } | null = null
+  if (pendingEquip) {
+    const slot = EQUIPMENT[pendingEquip.defId].slot
+    const oldInst = hero.equipment[slot]
+    const before = derived(hero)
+    hero.equipment[slot] = { instId: pendingEquip.instId, defId: pendingEquip.defId, plus: pendingEquip.plus, gems: pendingEquip.gems, rune: pendingEquip.rune }
+    const after = derived(hero)
+    hero.equipment[slot] = oldInst
+    const rows: [string, number, number][] = [
+      ['Max HP', before.maxHp, after.maxHp],
+      ['Max SP', before.maxSp, after.maxSp],
+      ['ATK', before.atk, after.atk],
+      ['MATK', before.matk, after.matk],
+      ['DEF', before.def, after.def],
+      ['Crit %', before.crit, after.crit],
+      ['ASPD', Math.round(before.aspd * 100), Math.round(after.aspd * 100)],
+      ['Flee', before.flee, after.flee],
+      ['Hit', before.hit, after.hit],
+      ['HP Regen', Math.round(before.regenHp * 10), Math.round(after.regenHp * 10)],
+      ['SP Regen', Math.round(before.regenSp * 10), Math.round(after.regenSp * 10)],
+    ]
+    cmp = {
+      deltas: rows.filter(([, b, a]) => b !== a).map(([label, b, a]) => [label, a - b]),
+      oldDef: oldInst ? EQUIPMENT[oldInst.defId] : undefined,
+      newDef: EQUIPMENT[pendingEquip.defId],
+      oldInst,
+    }
   }
 
   // paper-doll: the real hero renderer, so equipped gear shows on the body
@@ -222,7 +260,17 @@ export default function GearPanel({
                 </small>
               </div>
               <div className="ro-slot-actions">
-                <button className="ro-btn" disabled={!!wrongClass} onClick={() => apply((c) => equipFromBag(c, inst.instId))}>
+                <button
+                  className="ro-btn"
+                  disabled={!!wrongClass}
+                  onClick={() => {
+                    const slot = EQUIPMENT[inst.defId].slot
+                    // empty slot: equip straight away; occupied: show the
+                    // side-by-side comparison so the choice is informed
+                    if (!hero.equipment[slot]) apply((c) => equipFromBag(c, inst.instId))
+                    else setPendingEquip(inst)
+                  }}
+                >
                   Equip
                 </button>
                 <button className="ro-btn" title="Sell to Sigrid at half value" onClick={() => apply((c) => sellEquip(c, inst.instId))}>
@@ -245,6 +293,70 @@ export default function GearPanel({
         Tip: refine gear at Brom's forge (+1..+10) — each level boosts the item's bonuses by 12%. Gems are
         socketed at the forge too.
       </p>
+
+      {/* equip confirmation: current vs new, with real stat deltas */}
+      {cmp && pendingEquip && (
+        <div className="ro-confirm-backdrop" onClick={() => setPendingEquip(null)}>
+          <div className="ro-confirm" onClick={(e) => e.stopPropagation()}>
+            <h3>Swap {cmp.newDef.slot}?</h3>
+            <div className="ro-confirm-cols">
+              <div className="ro-confirm-card">
+                <div className="ro-confirm-head" style={{ color: RARITY_COLORS[cmp.oldDef?.rarity ?? 'common'] }}>
+                  Currently equipped
+                </div>
+                {cmp.oldDef && cmp.oldInst ? (
+                  <>
+                    <strong style={{ color: RARITY_COLORS[cmp.oldDef.rarity] }}>
+                      {cmp.oldDef.icon} {cmp.oldDef.name}{cmp.oldInst.plus > 0 ? ` +${cmp.oldInst.plus}` : ''}
+                    </strong>
+                    <small>{bonusText(cmp.oldDef.bonus)}</small>
+                    {socketedItems(cmp.oldInst).length > 0 && (
+                      <small>
+                        🔹 {socketedItems(cmp.oldInst).map((id) => bonusText(ITEMS[id]?.bonus ?? {})).join(' + ')}
+                      </small>
+                    )}
+                  </>
+                ) : (
+                  <em>Nothing — this slot is empty</em>
+                )}
+              </div>
+              <div className="ro-confirm-card new">
+                <div className="ro-confirm-head" style={{ color: RARITY_COLORS[cmp.newDef.rarity] }}>
+                  New item
+                </div>
+                <strong style={{ color: RARITY_COLORS[cmp.newDef.rarity] }}>
+                  {cmp.newDef.icon} {cmp.newDef.name}{pendingEquip.plus > 0 ? ` +${pendingEquip.plus}` : ''}
+                </strong>
+                <small>{bonusText(cmp.newDef.bonus)}</small>
+                {socketedItems(pendingEquip).length > 0 && (
+                  <small>
+                    🔹 {socketedItems(pendingEquip).map((id) => bonusText(ITEMS[id]?.bonus ?? {})).join(' + ')}
+                  </small>
+                )}
+              </div>
+            </div>
+            <div className="ro-confirm-deltas">
+              {cmp.deltas.length === 0 ? (
+                <em className="ro-confirm-eq">Same stats — style choice!</em>
+              ) : (
+                cmp.deltas.map(([label, delta]) => (
+                  <span key={label} className={delta > 0 ? 'up' : 'down'}>
+                    {label} {delta > 0 ? '+' : ''}{delta}
+                  </span>
+                ))
+              )}
+            </div>
+            <div className="ro-confirm-actions">
+              <button className="ro-btn ro-confirm-yes" onClick={() => { apply((c) => equipFromBag(c, pendingEquip.instId)); setPendingEquip(null) }}>
+                Equip new
+              </button>
+              <button className="ro-btn" onClick={() => setPendingEquip(null)}>
+                Keep current
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
