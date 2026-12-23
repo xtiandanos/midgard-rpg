@@ -91,7 +91,7 @@ export function ShopPanel({
       key: e.id,
       icon: def?.icon ?? '?',
       name: `${def?.name ?? e.id}${wrongClass ? ' ⚠' : ''}`,
-      color: def?.rarity ? ({ common: '#c9d8f4', fine: '#8fdc6a', rare: '#6ab8f0', epic: '#c07adf', legendary: '#ffd76b' } as Record<string, string>)[def.rarity] : undefined,
+      color: def?.rarity ? RARITY_COLORS[def.rarity] : undefined,
       small: `${def?.slot} · ${describeBonus(def?.bonus ?? {})}${wrongClass ? ' — wrong class!' : ''}`,
       label: `${e.price}g`,
       price: e.price,
@@ -149,7 +149,7 @@ export function ShopPanel({
       name: `${def?.name ?? inst.defId}${inst.plus > 0 ? ` +${inst.plus}` : ''}`,
       slot: def?.slot ?? '',
       filterKey: def?.slot ?? '',
-      color: def?.rarity ? ({ common: '#c9d8f4', fine: '#8fdc6a', rare: '#6ab8f0', epic: '#c07adf', legendary: '#ffd76b' } as Record<string, string>)[def.rarity] : undefined,
+      color: def?.rarity ? RARITY_COLORS[def.rarity] : undefined,
       price,
     }
   })
