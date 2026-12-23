@@ -3127,23 +3127,25 @@ export function drawPlayer(
         : null
   const auraAlpha = relicElem ? 0.26 : 0.19
   if (auraColor) {
-    paintAura(ctx, x, y - 16, 36, auraColor, auraAlpha + Math.sin(g.t * 2.6) * 0.05)
+    // NOTE: we're inside the hero's translate+scale context — all coords
+    // here are LOCAL to the hero. Absolute coords would render at double
+    // position (off-screen), which hid the whole aura before.
+    paintAura(ctx, 0, -16, 30, auraColor, auraAlpha + Math.sin(g.t * 2.6) * 0.05)
     // pulsing ring at the feet — the clearest tell of an enchanted weapon
     ctx.globalAlpha = 0.45 + Math.sin(g.t * 3) * 0.18
     ctx.strokeStyle = auraColor
-    ctx.lineWidth = 2
+    ctx.lineWidth = 1.6
     ctx.beginPath()
-    ctx.ellipse(x, y, 16, 7, 0, 0, Math.PI * 2)
+    ctx.ellipse(0, 0, 14, 6, 0, 0, Math.PI * 2)
     ctx.stroke()
-    ctx.globalAlpha = 1
     for (let i = 0; i < 5; i++) {
       const pAge = ((g.t * 1.5 + i * 0.22) % 1)
-      const px = x + Math.sin(g.t * 2.2 + i * 2.1) * (12 + i * 3)
-      const py = y - 4 - pAge * 36
+      const px = Math.sin(g.t * 2.2 + i * 2.1) * (9 + i * 2.5)
+      const py = -4 - pAge * 32
       ctx.globalAlpha = (1 - pAge) * 0.85
       ctx.fillStyle = auraColor
       ctx.beginPath()
-      ctx.arc(px, py, 2.6 - pAge * 1.2, 0, Math.PI * 2)
+      ctx.arc(px, py, 2.2 - pAge, 0, Math.PI * 2)
       ctx.fill()
     }
     ctx.globalAlpha = 1
