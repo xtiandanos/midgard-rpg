@@ -49,6 +49,7 @@ export const SKILL_TREES: Record<string, Skill[]> = {
   ],
   volva: [
     { id: 'mend-ward', name: 'Mend Ward', glyph: '💚', jobReq: 1, sp: 12, cast: 0.5, cd: 4, range: 0, element: 'holy', kind: 'heal', power: 25, desc: 'Heal 25% of max HP' },
+    { id: 'holy-wave', name: 'Sacred Wave', glyph: '💫', jobReq: 1, sp: 12, cast: 0.4, cd: 7, range: 4.5, element: 'holy', kind: 'aoe', power: 140, radius: 2, desc: 'A holy ripple, 140% MATK to all nearby' },
     { id: 'smite', name: 'Smite', glyph: '🌟', jobReq: 10, sp: 14, cast: 0.5, cd: 5, range: 4.5, element: 'holy', kind: 'attack', power: 180, desc: 'Holy strike, 180% MATK' },
     { id: 'blessing', name: 'Blessing', glyph: '🕊', jobReq: 20, sp: 18, cast: 0, cd: 20, range: 0, element: 'holy', kind: 'buff', power: 0, buff: { stat: 'matk', pct: 15, dur: 20 }, desc: '+15% MATK and +15% ATK for 20s' },
     { id: 'sanctuary', name: 'Sanctuary', glyph: '💠', jobReq: 20, sp: 24, cast: 0.7, cd: 14, range: 0, element: 'holy', kind: 'aoe-heal', power: 15, radius: 2.5, desc: 'Heal 15% max HP — yourself for now' },
@@ -61,6 +62,7 @@ export const SKILL_TREES: Record<string, Skill[]> = {
   ],
   shadewalker: [
     { id: 'venom-slash', name: 'Venom Slash', glyph: '🗡', jobReq: 1, sp: 8, cast: 0, cd: 3, range: 1.7, element: 'shadow', kind: 'attack', power: 160, desc: 'Shadowed cut, 160% ATK' },
+    { id: 'fan-of-knives', name: 'Fan of Knives', glyph: '🔪', jobReq: 1, sp: 10, cast: 0, cd: 6, range: 1.8, element: 'shadow', kind: 'aoe', power: 150, radius: 1.8, desc: 'Blades fly in a fan, 150% ATK to all nearby' },
     { id: 'backstab', name: 'Backstab', glyph: '🔻', jobReq: 10, sp: 12, cast: 0, cd: 6, range: 1.7, element: 'shadow', kind: 'attack', power: 300, desc: '300% ATK with doubled crit chance' },
     { id: 'steal', name: 'Steal', glyph: '🤲', jobReq: 20, sp: 8, cast: 0, cd: 8, range: 1.7, element: 'neutral', kind: 'attack', power: 100, desc: '100% ATK + bonus silver on hit' },
     { id: 'flee-stance', name: 'Flee Stance', glyph: '💨', jobReq: 20, sp: 12, cast: 0, cd: 18, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'flee', pct: 50, dur: 12 }, desc: '+50% FLEE for 12s' },
