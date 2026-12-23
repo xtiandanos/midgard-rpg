@@ -185,6 +185,11 @@ export default function GearPanel({
             <SlotBox key={s} label={SLOTS.find((x) => x.slot === s)!.label} inst={inst} onRemove={() => apply((c) => unequipSlot(c, s))} />
           ))}
         </div>
+        <div className="ro-col">
+          {rightSlots.map(({ s, inst }) => (
+            <SlotBox key={s} label={SLOTS.find((x) => x.slot === s)!.label} inst={inst} onRemove={() => apply((c) => unequipSlot(c, s))} />
+          ))}
+        </div>
         <div className="ro-hero">
           <canvas ref={avatarRef} className="ro-hero-avatar" />
           <div className="ro-hero-name">{hero.name}</div>
@@ -192,11 +197,6 @@ export default function GearPanel({
             {cls?.name} · Lv {hero.baseLv}
           </div>
           <div className="ro-hero-sub">Job Lv {hero.jobLv}</div>
-        </div>
-        <div className="ro-col">
-          {rightSlots.map(({ s, inst }) => (
-            <SlotBox key={s} label={SLOTS.find((x) => x.slot === s)!.label} inst={inst} onRemove={() => apply((c) => unequipSlot(c, s))} />
-          ))}
         </div>
       </div>
 

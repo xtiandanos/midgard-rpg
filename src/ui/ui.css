@@ -1173,9 +1173,16 @@ body {
 .ro-grid {
   display: grid;
   grid-template-columns: 1fr minmax(150px, 190px) 1fr;
+  grid-template-rows: auto;
   gap: 8px;
   align-items: stretch;
 }
+
+/* explicit placement — DOM order is cols, cols, hero so mobile can
+   flatten all five slots into one row */
+.ro-grid > .ro-col:first-of-type { grid-column: 1; grid-row: 1; }
+.ro-grid > .ro-col:last-of-type { grid-column: 3; grid-row: 1; }
+.ro-grid > .ro-hero { grid-column: 2; grid-row: 1; }
 
 .ro-col {
   display: flex;
@@ -1366,14 +1373,39 @@ body {
 }
 
 @media (max-width: 480px) {
+  /* mobile: all five equipment slots in one compact row, avatar below —
+     the old stacked layout pushed Weapon/Armor/Boots off-screen */
   .ro-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .ro-col {
+    display: contents;
+  }
+  .ro-grid > .ro-col:first-of-type,
+  .ro-grid > .ro-col:last-of-type,
+  .ro-grid > .ro-hero {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .ro-grid > .ro-hero {
+    grid-column: 1 / -1;
   }
   .ro-hero {
     flex-direction: row;
     justify-content: flex-start;
     padding: 8px;
     gap: 10px;
+  }
+  .ro-hero-avatar {
+    width: 96px;
+    height: 116px;
+  }
+  .ro-slot .ro-slot-name {
+    font-size: 0.56rem;
+  }
+  .ro-slot .ro-slot-rarity {
+    display: none;
   }
 }
 
