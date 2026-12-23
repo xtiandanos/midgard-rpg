@@ -1674,9 +1674,7 @@ export function drawMonster(
       ctx.beginPath()
       ctx.arc(headX + 12.4, headY + 2.4, 1.5, 0, Math.PI * 2)
       ctx.fill()
-      // snarling brow + glowing eye + bared fangs
-      fierceEye(ctx, headX + 11, headY - 1, 1.7, EYE_GLOW[t.element])
-      angryBrow(ctx, headX + 9.5, headY - 4.5, 7, 1, dark)
+      // bared fangs under the muzzle
       ctx.fillStyle = '#f4efe2'
       for (const [fx, fy] of [[headX + 5, headY + 3.5], [headX + 8, headY + 4], [headX + 11, headY + 4]] as const) {
         ctx.beginPath()
@@ -1701,11 +1699,8 @@ export function drawMonster(
       ctx.lineTo(headX + 0.4, headY - 6)
       ctx.closePath()
       ctx.fill()
-      // snarling eye + brow ridge
-      ctx.fillStyle = ice ? '#9fd8ff' : '#ffb84d'
-      ctx.beginPath()
-      ctx.ellipse(headX + 2, headY - 1.5, 2.1, 1.2, -0.25, 0, Math.PI * 2)
-      ctx.fill()
+      // fierce elemental eye + angry brow ridge
+      fierceEye(ctx, headX + 2.5, headY - 1.5, 2, EYE_GLOW[t.element])
       ctx.strokeStyle = dark
       ctx.lineWidth = 1.4
       ctx.beginPath()
@@ -2784,12 +2779,8 @@ export function drawMonster(
       ctx.beginPath()
       ctx.ellipse(29, -36 - bob, 3.4, 2.4, 0.3, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = '#1d2126'
-      ctx.beginPath()
-      ctx.arc(23.5, -39.5 - bob, 1.2, 0, Math.PI * 2)
-      ctx.fill()
-      fierceEye(ctx, 23, -41.5 - bob, 1.5, EYE_GLOW[t.element])
-      angryBrow(ctx, 22.5, -44.5 - bob, 6, 1, shadeHex(body, -0.5))
+      fierceEye(ctx, 23.5, -40 - bob, 1.5, EYE_GLOW[t.element])
+      angryBrow(ctx, 23, -43.5 - bob, 5.5, 1, shadeHex(body, -0.5))
       // flowing mane + tail
       ctx.strokeStyle = light
       ctx.lineWidth = 3

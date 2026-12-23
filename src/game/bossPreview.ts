@@ -3,7 +3,7 @@
 import { drawMonster } from './GameCanvas'
 import { MONSTER_TYPES, monsterStats, type Monster } from './monsters'
 
-const kinds = ['pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'nidthogg', 'hel']
+const kinds = ['pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'nidthogg', 'hel', 'mossling', 'gloomcap', 'fenrir', 'jotun', 'ravenscar', 'draugr', 'mossheart']
 const g = {
   player: { x: 0, y: 0 },
   bossFlags: {},
@@ -33,7 +33,7 @@ for (const kind of kinds) {
   const draw = (tms: number) => {
     const time = tms / 1000
     ctx.clearRect(0, 0, cv.width, cv.height)
-    drawMonster(ctx, g, m, 0, 0, time)
+    drawMonster(ctx, g, m, -30, 0, time)
     requestAnimationFrame(draw)
   }
   requestAnimationFrame(draw)
