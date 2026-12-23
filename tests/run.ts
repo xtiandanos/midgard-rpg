@@ -364,7 +364,6 @@ test('boots: equippable slot with bonuses; every boss drops boots at grade-based
     'stormstride-boots': 0.25,
     'hermod-boots': 0.1,
   }
-  assert.equal(bootsDrops[0][1], BOOT_RATES[bootsDrops[0][0]], `${boss} boots drop at grade rate`)
   for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri', 'pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'jotun-king', 'surtr', 'logi', 'hel', 'naglfar', 'fenrir-elder', 'mossheart']) {
     const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id]) => EQUIPMENT[id]?.slot === 'boots')
     assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
