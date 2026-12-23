@@ -1349,6 +1349,53 @@ function drawDecor(
   }
 }
 
+// elemental eye-glow color per monster element
+const EYE_GLOW: Record<string, string> = {
+  fire: '#ff9a4a',
+  ice: '#9fd8ff',
+  wind: '#a8e0d8',
+  holy: '#ffe08a',
+  shadow: '#b48ce0',
+  neutral: '#ffb84a',
+}
+
+// a menacing glowing eye: elemental halo, amber sclera, slit pupil
+function fierceEye(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  glow: string,
+): void {
+  paintAura(ctx, x, y, r * 2.8, glow, 0.55)
+  ctx.fillStyle = '#ffe9a8'
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#1a1a24'
+  ctx.beginPath()
+  ctx.ellipse(x, y, r * 0.42, r * 0.9, 0, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+// angry brow slash: slants down toward the facing direction
+function angryBrow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  len: number,
+  dir: number,
+  color: string,
+): void {
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2.4
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(x - (len / 2) * dir, y - 2.6)
+  ctx.lineTo(x + (len / 2) * dir, y + 1.4)
+  ctx.stroke()
+}
+
 export function drawMonster(
   ctx: CanvasRenderingContext2D,
   g: GameState,
@@ -1378,6 +1425,11 @@ export function drawMonster(
   ctx.beginPath()
   ctx.ellipse(x, y, 15 * scale, 6 * scale, 0, 0, Math.PI * 2)
   ctx.fill()
+
+  // aggressive monsters carry a faint elemental menace aura
+  if (t.aggressive) {
+    paintAura(ctx, x, y - 10 * scale, 26 * scale, EYE_GLOW[t.element], 0.09 + Math.sin(time * 2.5 + m.id) * 0.04)
+  }
 
   // world boss: pulsing blood-red aura ring
   if (boss) {
@@ -1457,12 +1509,21 @@ export function drawMonster(
         ctx.arc(side * 10, -24 + Math.sin(time * 4 + side) * 2, 1.8, 0, Math.PI * 2)
         ctx.fill()
       }
-      // eyes + mouth
-      ctx.fillStyle = '#1d2126'
-      ctx.beginPath()
-      ctx.arc(6, -10, 1.6, 0, Math.PI * 2)
-      ctx.arc(11, -9.4, 1.4, 0, Math.PI * 2)
-      ctx.fill()
+      // fierce glowing eyes + angry brows + slavering fangs
+      const slugGlow = EYE_GLOW[t.element]
+      fierceEye(ctx, 6, -10, 1.6, slugGlow)
+      fierceEye(ctx, 11, -9.4, 1.4, slugGlow)
+      angryBrow(ctx, 6, -12.5, 5, 1, dark)
+      angryBrow(ctx, 11, -12, 4.5, 1, dark)
+      ctx.fillStyle = '#f4efe2'
+      for (const [fx, fy] of [[6.5, -8], [9.5, -7.6], [12, -7.2]] as const) {
+        ctx.beginPath()
+        ctx.moveTo(fx, fy)
+        ctx.lineTo(fx + 0.8, fy + 2.4)
+        ctx.lineTo(fx + 1.6, fy)
+        ctx.closePath()
+        ctx.fill()
+      }
       // species flourishes
       if (m.kind === 'gloomcap') {
         // mushroom cap with rim light
@@ -1610,6 +1671,18 @@ export function drawMonster(
       ctx.beginPath()
       ctx.arc(headX + 12.4, headY + 2.4, 1.5, 0, Math.PI * 2)
       ctx.fill()
+      // snarling brow + glowing eye + bared fangs
+      fierceEye(ctx, headX + 11, headY - 1, 1.7, EYE_GLOW[t.element])
+      angryBrow(ctx, headX + 9.5, headY - 4.5, 7, 1, dark)
+      ctx.fillStyle = '#f4efe2'
+      for (const [fx, fy] of [[headX + 5, headY + 3.5], [headX + 8, headY + 4], [headX + 11, headY + 4]] as const) {
+        ctx.beginPath()
+        ctx.moveTo(fx, fy)
+        ctx.lineTo(fx + 1, fy + 3)
+        ctx.lineTo(fx + 2, fy)
+        ctx.closePath()
+        ctx.fill()
+      }
       // ears with inner fur
       ctx.fillStyle = body
       ctx.beginPath()
@@ -1779,11 +1852,10 @@ export function drawMonster(
         ctx.lineTo(13.5, -21.5 + hover)
         ctx.closePath()
         ctx.fill()
-        // pale violet glint of an eye (it has seen too much)
-        ctx.fillStyle = '#cfc4ff'
-        ctx.beginPath()
-        ctx.arc(10.5, -25 + hover, 1.1, 0, Math.PI * 2)
-        ctx.fill()
+        // fierce raptor eye — elemental glow, slit pupil, angry brow
+        const raptorGlow = EYE_GLOW[t.element]
+        fierceEye(ctx, 10.5, -25 + hover, 1.3, raptorGlow)
+        angryBrow(ctx, 10, -27.5 + hover, 5, 1, dark)
         // tucked claws
         ctx.strokeStyle = '#3a3f4c'
         ctx.lineWidth = 1.6
@@ -1968,16 +2040,19 @@ export function drawMonster(
       ctx.beginPath()
       ctx.roundRect(-5.4, -30 + hover, 10.8, 9, 3.4)
       ctx.fill()
-      // eye sockets with pulsing inner glow
+      // eye sockets with pulsing inner glow — brighter, hungrier
       ctx.fillStyle = '#0a0a14'
       ctx.beginPath()
       ctx.arc(-2.6, -27 + hover, 2.2, 0, Math.PI * 2)
       ctx.arc(2.6, -27 + hover, 2.2, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = isAcolyte ? '#c07adf' : '#9fd8ff'
+      const socketGlow = isAcolyte ? '#c07adf' : EYE_GLOW[t.element]
+      paintAura(ctx, -2.6, -27 + hover, 4.5, socketGlow, 0.5)
+      paintAura(ctx, 2.6, -27 + hover, 4.5, socketGlow, 0.5)
+      ctx.fillStyle = socketGlow
       ctx.beginPath()
-      ctx.arc(-2.6, -27 + hover, 1.2 + Math.sin(time * 5) * 0.25, 0, Math.PI * 2)
-      ctx.arc(2.6, -27 + hover, 1.2 + Math.sin(time * 5 + 1) * 0.25, 0, Math.PI * 2)
+      ctx.arc(-2.6, -27 + hover, 1.4 + Math.sin(time * 5) * 0.3, 0, Math.PI * 2)
+      ctx.arc(2.6, -27 + hover, 1.4 + Math.sin(time * 5 + 1) * 0.3, 0, Math.PI * 2)
       ctx.fill()
       // teeth
       ctx.strokeStyle = '#dfe4d4'
@@ -2205,11 +2280,9 @@ export function drawMonster(
       ctx.lineTo(1, headY - 4.5)
       ctx.stroke()
       // glowing eyes
-      ctx.fillStyle = '#ffd76b'
-      ctx.beginPath()
-      ctx.arc(-3, headY - 2, 1.9, 0, Math.PI * 2)
-      ctx.arc(3, headY - 2, 1.9, 0, Math.PI * 2)
-      ctx.fill()
+      const trollGlow = EYE_GLOW[t.element]
+      fierceEye(ctx, -3, headY - 2, 2, trollGlow)
+      fierceEye(ctx, 3, headY - 2, 2, trollGlow)
       // underbite jaw with upward tusks
       ctx.fillStyle = light
       ctx.beginPath()
@@ -2334,11 +2407,12 @@ export function drawMonster(
       ctx.beginPath()
       ctx.roundRect(-8, headY - 2, 16, 14, 6) // beard
       ctx.fill()
-      ctx.fillStyle = '#37e6ff'
-      ctx.beginPath()
-      ctx.arc(-4.4, headY - 3, 2, 0, Math.PI * 2)
-      ctx.arc(4.4, headY - 3, 2, 0, Math.PI * 2)
-      ctx.fill()
+      // deep-set fierce eyes under the horned helm
+      const giantGlow = EYE_GLOW[t.element]
+      fierceEye(ctx, -4.4, headY - 3, 2.2, giantGlow)
+      fierceEye(ctx, 4.4, headY - 3, 2.2, giantGlow)
+      angryBrow(ctx, -4.4, headY - 7, 8, -1, dark)
+      angryBrow(ctx, 4.4, headY - 7, 8, 1, dark)
       // horned helm
       ctx.fillStyle = '#4a5460'
       ctx.beginPath()
@@ -2702,7 +2776,7 @@ export function drawMonster(
       ctx.beginPath()
       ctx.ellipse(24, -38 - bob, 6.5, 4, 0.35, 0, Math.PI * 2)
       ctx.fill()
-      // muzzle + nostril + eye
+      // muzzle + nostril + fierce eye with angry brow
       ctx.fillStyle = light
       ctx.beginPath()
       ctx.ellipse(29, -36 - bob, 3.4, 2.4, 0.3, 0, Math.PI * 2)
@@ -2711,6 +2785,8 @@ export function drawMonster(
       ctx.beginPath()
       ctx.arc(23.5, -39.5 - bob, 1.2, 0, Math.PI * 2)
       ctx.fill()
+      fierceEye(ctx, 23, -41.5 - bob, 1.5, EYE_GLOW[t.element])
+      angryBrow(ctx, 22.5, -44.5 - bob, 6, 1, shadeHex(body, -0.5))
       // flowing mane + tail
       ctx.strokeStyle = light
       ctx.lineWidth = 3
