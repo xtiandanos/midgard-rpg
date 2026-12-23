@@ -1349,7 +1349,7 @@ function drawDecor(
   }
 }
 
-function drawMonster(
+export function drawMonster(
   ctx: CanvasRenderingContext2D,
   g: GameState,
   m: import('./monsters').Monster,
@@ -2382,6 +2382,21 @@ function drawMonster(
       const scorpion = m.kind === 'flame-scorpion'
       const legN = scorpion ? 6 : 8
       const segY = -13 - bob
+      const elemColor = scorpion ? '#ff9a4a' : '#b48ce0'
+      // elemental miasma rolling off the shell
+      paintAura(ctx, 0, segY - 6, 30, elemColor, 0.2 + Math.sin(time * 2.4 + m.id) * 0.07)
+      // rising motes: embers off the scorpion, silk-mist off the spider
+      for (let i = 0; i < 3; i++) {
+        const pAge = ((time * 1.6 + i * 0.33 + m.id * 0.1) % 1)
+        const px = -10 + i * 10 + Math.sin(time * 3 + i * 2) * 3
+        const py = segY - 10 - pAge * 22
+        ctx.globalAlpha = (1 - pAge) * 0.7
+        ctx.fillStyle = scorpion ? (i % 2 ? '#ff9a4a' : '#ffd76b') : '#cbb8ea'
+        ctx.beginPath()
+        ctx.arc(px, py, 2.2 - pAge, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
       // legs: far set dimmed, near set full — jointed with knee bend
       const drawBugLeg = (hipX: number, hipY: number, len: number, phase: number, knee: number) => {
         const swing = Math.sin(walkT + phase) * 0.4
@@ -2448,6 +2463,14 @@ function drawMonster(
       }
       // abdomen (big, patterned) + cephalothorax
       paintBody(ctx, -8, segY + 2, scorpion ? 12 : 15, scorpion ? 10 : 12, body)
+      // armored plate bands across the abdomen
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'
+      ctx.lineWidth = 1.6
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.arc(-14 + i * 3, segY + 2, (scorpion ? 9 : 12) - i * 0.6, -1.1, 1.1)
+        ctx.stroke()
+      }
       ctx.fillStyle = 'rgba(255,255,255,0.22)'
       for (let i = 0; i < 3; i++) {
         ctx.beginPath()
@@ -2455,15 +2478,17 @@ function drawMonster(
         ctx.fill()
       }
       paintBody(ctx, 6, segY - 2, 9, 7, body)
-      // eye cluster + fangs
-      ctx.fillStyle = '#ffd0d0'
+      // eye cluster: glowing element eyes with halos
       for (const [ex, ey] of [[7, segY - 6], [9, segY - 4], [5, segY - 4.5]] as const) {
+        ctx.fillStyle = elemColor
+        ctx.beginPath()
+        ctx.arc(ex, ey, 2.2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#ffd0d0'
         ctx.beginPath()
         ctx.arc(ex, ey, 1.1, 0, Math.PI * 2)
         ctx.fill()
-      }
-      ctx.fillStyle = '#1d2126'
-      for (const [ex, ey] of [[7, segY - 6], [9, segY - 4], [5, segY - 4.5]] as const) {
+        ctx.fillStyle = '#1d2126'
         ctx.beginPath()
         ctx.arc(ex, ey, 0.6, 0, Math.PI * 2)
         ctx.fill()
@@ -2483,101 +2508,131 @@ function drawMonster(
     case 'wyrm': {
       // serpent dragon: undulating coil segments, bat wings, horned head
       const frost = m.kind === 'frost-wyrm'
+      const elemColor = frost ? '#9fd8ff' : '#ff9a4a'
       const wingFlap = Math.sin(time * 4.5 + m.id)
-      // wings behind: two membrane triangles on wing-arms
-      ctx.globalAlpha = 0.85
+      // elemental core glow breathing through the chest
+      paintAura(ctx, -6, -18 - bob, 20, elemColor, 0.22 + wingFlap * 0.06)
+      // sparks drifting off the spine
+      for (let i = 0; i < 3; i++) {
+        const pAge = ((time * 1.4 + i * 0.36 + m.id * 0.13) % 1)
+        ctx.globalAlpha = (1 - pAge) * 0.75
+        ctx.fillStyle = elemColor
+        ctx.beginPath()
+        ctx.arc(-i * 9 + Math.sin(time * 2.5 + i) * 3, -30 - bob - pAge * 16, 1.8, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      // bat wings: big, clearly behind the body, membrane gradient + ribs
+      ctx.globalAlpha = 0.8
       for (const side of [-1, 1]) {
         ctx.save()
-        ctx.translate(side * 8, -24 - bob)
-        ctx.rotate(side * (0.35 + wingFlap * 0.3))
-        ctx.fillStyle = shadeHex(body, -0.35)
+        ctx.translate(-4, -26 - bob)
+        ctx.rotate(side * (0.25 + wingFlap * 0.28))
+        const wg = ctx.createLinearGradient(0, -4, side * 34, -16)
+        wg.addColorStop(0, shadeHex(body, -0.15))
+        wg.addColorStop(1, shadeHex(body, -0.5))
+        ctx.fillStyle = wg
         ctx.beginPath()
-        ctx.moveTo(0, 0)
-        ctx.quadraticCurveTo(side * 22, -26, side * 30, -6)
-        ctx.quadraticCurveTo(side * 18, -4, 0, 2)
+        ctx.moveTo(0, 2)
+        ctx.quadraticCurveTo(side * 26, -34, side * 44, -14)
+        ctx.quadraticCurveTo(side * 30, -8, side * 26, -4)
+        ctx.quadraticCurveTo(side * 16, -6, side * 12, 2)
+        ctx.quadraticCurveTo(side * 8, -2, 0, 6)
         ctx.closePath()
         ctx.fill()
         ctx.strokeStyle = dark
-        ctx.lineWidth = 1.5
-        for (let i = 1; i <= 2; i++) {
+        ctx.lineWidth = 2
+        for (let i = 1; i <= 3; i++) {
           ctx.beginPath()
-          ctx.moveTo(0, 0)
-          ctx.lineTo(side * (10 + i * 7), -18 + i * 7)
+          ctx.moveTo(0, 2)
+          ctx.quadraticCurveTo(side * (12 + i * 10), -20 - i * 3, side * (14 + i * 10), -12 - i * 2)
           ctx.stroke()
         }
         ctx.restore()
       }
       ctx.globalAlpha = 1
-      // coiling body: segments receding with a swim undulation
-      const undul = (i: number) => Math.sin(time * 3 + m.id + i * 1.1) * (2.5 + i * 1.4)
+      // coiling body: segments receding in a smooth arc behind the head
+      const undul = (i: number) => Math.sin(time * 3 + m.id + i * 1.1) * (1.5 + i * 0.8)
       for (let i = 5; i >= 1; i--) {
-        const r = 10.5 - i * 1.15
+        const r = 11 - i * 1.05
+        const sx = -10 - i * 8.5
+        const sy = -18 - bob + i * 2.2 + undul(i)
         ctx.fillStyle = i % 2 ? dark : body
         ctx.beginPath()
-        ctx.ellipse(-i * 8, -16 - bob + undul(i), r, r * 0.82, 0, 0, Math.PI * 2)
+        ctx.ellipse(sx, sy, r, r * 0.85, 0, 0, Math.PI * 2)
         ctx.fill()
         // belly scales
         ctx.fillStyle = light
         ctx.beginPath()
-        ctx.ellipse(-i * 8, -12.5 - bob + undul(i), r * 0.55, r * 0.3, 0, 0, Math.PI * 2)
+        ctx.ellipse(sx, sy + r * 0.4, r * 0.55, r * 0.28, 0, 0, Math.PI * 2)
         ctx.fill()
-        // dorsal spikes
+        // dorsal fin-spike
         ctx.fillStyle = dark
         ctx.beginPath()
-        ctx.moveTo(-i * 8 - 2.5, -22 - bob + undul(i))
-        ctx.lineTo(-i * 8, -28 - bob + undul(i))
-        ctx.lineTo(-i * 8 + 2.5, -22 - bob + undul(i))
+        ctx.moveTo(sx - 3, sy - r + 1)
+        ctx.lineTo(sx, sy - r - 6)
+        ctx.lineTo(sx + 3, sy - r + 1)
         ctx.closePath()
         ctx.fill()
       }
       // forelegs with claws
       ctx.strokeStyle = dark
-      ctx.lineWidth = 4
+      ctx.lineWidth = 4.5
       ctx.lineCap = 'round'
-      for (const [lx, phase] of [[6, 0], [12, Math.PI]] as const) {
+      for (const [lx, phase] of [[7, 0], [14, Math.PI]] as const) {
         const swing = Math.sin(walkT + phase) * 0.3
         ctx.beginPath()
-        ctx.moveTo(lx, -18 - bob)
+        ctx.moveTo(lx, -20 - bob)
         ctx.lineTo(lx + swing * 5, -2)
         ctx.stroke()
         ctx.fillStyle = '#e8e4d8'
         for (let i = 0; i < 3; i++) {
           ctx.beginPath()
-          ctx.moveTo(lx + swing * 5 - 2 + i * 2, -2)
-          ctx.lineTo(lx + swing * 5 - 3 + i * 2, 2)
-          ctx.lineTo(lx + swing * 5 - 1 + i * 2, -1)
+          ctx.moveTo(lx + swing * 5 - 2.5 + i * 2.2, -2)
+          ctx.lineTo(lx + swing * 5 - 3.5 + i * 2.2, 2.5)
+          ctx.lineTo(lx + swing * 5 - 1.2 + i * 2.2, -0.8)
           ctx.closePath()
           ctx.fill()
         }
       }
-      // horned head with open jaw and glowing maw
-      const hy = -26 - bob + undul(0) * 0.4
-      paintBody(ctx, 16, hy, 10, 7.5, body)
-      ctx.fillStyle = dark
+      // horned head with open jaw and glowing maw — raised on a neck
+      const neckSway = Math.sin(time * 2.2 + m.id) * 2
+      ctx.strokeStyle = body
+      ctx.lineWidth = 8
       ctx.beginPath()
-      ctx.moveTo(13, hy - 6)
-      ctx.lineTo(15, hy - 14)
-      ctx.lineTo(18, hy - 5)
-      ctx.closePath()
-      ctx.fill()
-      ctx.beginPath()
-      ctx.moveTo(19, hy - 6)
-      ctx.lineTo(22, hy - 13)
-      ctx.lineTo(24, hy - 4)
-      ctx.closePath()
-      ctx.fill()
+      ctx.moveTo(4, -20 - bob)
+      ctx.quadraticCurveTo(12, -30 - bob + neckSway * 0.4, 19, -32 - bob + neckSway)
+      ctx.stroke()
+      const hy = -36 - bob + neckSway
+      paintBody(ctx, 21, hy, 11, 8, body)
+      // curved horns swept back
+      ctx.strokeStyle = shadeHex(body, -0.5)
+      ctx.lineWidth = 3
+      ctx.lineCap = 'round'
+      for (const [hx, hyy] of [[18, hy - 5], [23, hy - 6]] as const) {
+        ctx.beginPath()
+        ctx.moveTo(hx, hyy)
+        ctx.quadraticCurveTo(hx - 6, hyy - 8, hx - 10, hyy - 6)
+        ctx.stroke()
+      }
       // jaw + inner glow (breath color)
       ctx.fillStyle = dark
       ctx.beginPath()
-      ctx.moveTo(20, hy + 2)
-      ctx.lineTo(28, hy + 5 + Math.sin(time * 2) * 1.5)
-      ctx.lineTo(20, hy + 6)
+      ctx.moveTo(24, hy + 2)
+      ctx.lineTo(33, hy + 5 + Math.sin(time * 2) * 1.5)
+      ctx.lineTo(24, hy + 6)
       ctx.closePath()
       ctx.fill()
-      paintAura(ctx, 24, hy + 4, 7, frost ? '#9fd8ff' : '#ff9a4a', 0.5)
-      ctx.fillStyle = '#ffd76b'
+      paintAura(ctx, 28, hy + 4, 9, elemColor, 0.6)
+      // glowing element eye with halo
+      paintAura(ctx, 25, hy - 3, 5.5, elemColor, 0.55)
+      ctx.fillStyle = '#ffe9a8'
       ctx.beginPath()
-      ctx.arc(20, hy - 2, 1.6, 0, Math.PI * 2)
+      ctx.ellipse(25, hy - 3, 2.2, 1.4, -0.2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#1a1a24'
+      ctx.beginPath()
+      ctx.ellipse(25, hy - 3, 0.8, 1.2, 0, 0, Math.PI * 2)
       ctx.fill()
       break
     }
@@ -2673,8 +2728,33 @@ function drawMonster(
       ctx.stroke()
       // near wing on top
       drawSteedWing(-1, false)
-      // holy glow at the hooves
-      paintAura(ctx, 0, -4, 16, '#ffe08a', 0.18 + Math.sin(time * 3) * 0.06)
+      // holy glow at the hooves + halo crown + drifting sparkles
+      paintAura(ctx, 0, -4, 18, '#ffe08a', 0.2 + Math.sin(time * 3) * 0.06)
+      ctx.strokeStyle = 'rgba(255, 224, 138, 0.55)'
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.ellipse(12, -46 - bob, 8, 2.2, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      for (let i = 0; i < 4; i++) {
+        const pAge = ((time * 1.2 + i * 0.25 + m.id * 0.17) % 1)
+        const sx = -14 + i * 9 + Math.sin(time * 2 + i * 2.2) * 4
+        const sy = -18 - pAge * 26
+        ctx.globalAlpha = (1 - pAge) * 0.85
+        ctx.fillStyle = i % 2 ? '#ffe08a' : '#fff6d8'
+        // four-point sparkle
+        ctx.beginPath()
+        ctx.moveTo(sx, sy - 2.2)
+        ctx.lineTo(sx + 0.9, sy - 0.9)
+        ctx.lineTo(sx + 2.2, sy)
+        ctx.lineTo(sx + 0.9, sy + 0.9)
+        ctx.lineTo(sx, sy + 2.2)
+        ctx.lineTo(sx - 0.9, sy + 0.9)
+        ctx.lineTo(sx - 2.2, sy)
+        ctx.lineTo(sx - 0.9, sy - 0.9)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
       break
     }
   }
