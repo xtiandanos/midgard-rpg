@@ -570,6 +570,8 @@ test('render runs headless without throwing', () => {
   const g = createGame(c)
   loadMap(g, 'catacombs', { x: 17, y: 6 })
   c.jobTier = 2
+  // relic weapon: exercises the weapon-based aura path
+  g.char.equipment.weapon = { instId: 'w#relic', defId: 'ember-fang-crossbow', plus: 0 }
   for (let i = 0; i < 40; i++) advance(g, 0.034)
   // exercise the new boss shapes (bug, wyrm, steed) in the render path
   const kinds = ['tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'pegasus-of-vigrid']

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { advance, castSkill, createGame, currentMap, respawnPlayer, setTarget, addFloat, type GameState } from './engine'
 import { InputController } from './input'
-import { getSkillsFor } from './skills'
+import { getSkillsFor, GEAR_SKILLS } from './skills'
 
 const ELEM_COLORS_LOCAL: Record<string, string> = {
   neutral: '#dfe9ee',
@@ -3113,6 +3113,42 @@ export function drawPlayer(
   const bootsDef = equip.boots ? EQUIPMENT[equip.boots.defId] : null
   const tier = g.char.jobTier
 
+  // weapon-based aura: relic weapons project their skill's element
+  // (embers, frost motes, wind streaks, shadow wisps, holy sparkles);
+  // legendary/mythic non-relics glow with their rare-metal color
+  const weaponDef = equip.weapon ? EQUIPMENT[equip.weapon.defId] : null
+  const relicElem = weaponDef?.skill ? GEAR_SKILLS[weaponDef.skill]?.element : null
+  const auraColor = relicElem
+    ? EYE_GLOW[relicElem]
+    : weaponDef?.rarity === 'mythic'
+      ? '#7df0d8'
+      : weaponDef?.rarity === 'legendary'
+        ? '#ffd76b'
+        : null
+  const auraAlpha = relicElem ? 0.26 : 0.19
+  if (auraColor) {
+    paintAura(ctx, x, y - 16, 36, auraColor, auraAlpha + Math.sin(g.t * 2.6) * 0.05)
+    // pulsing ring at the feet — the clearest tell of an enchanted weapon
+    ctx.globalAlpha = 0.45 + Math.sin(g.t * 3) * 0.18
+    ctx.strokeStyle = auraColor
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.ellipse(x, y, 16, 7, 0, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+    for (let i = 0; i < 5; i++) {
+      const pAge = ((g.t * 1.5 + i * 0.22) % 1)
+      const px = x + Math.sin(g.t * 2.2 + i * 2.1) * (12 + i * 3)
+      const py = y - 4 - pAge * 36
+      ctx.globalAlpha = (1 - pAge) * 0.85
+      ctx.fillStyle = auraColor
+      ctx.beginPath()
+      ctx.arc(px, py, 2.6 - pAge * 1.2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
+
   // Tier-2 aura; Tier-3: golden-glow ascendance (behind everything)
   if (tier >= 2) {
     ctx.fillStyle = 'rgba(232,200,119,0.16)'
@@ -3659,6 +3695,9 @@ export function drawPlayer(
   ctx.beginPath()
   ctx.arc(0, hy - 10, 2.4, 0, Math.PI * 2)
   ctx.fill()
+
+  // front veil of the weapon aura — a faint enchantment glow over the hero
+  if (auraColor) paintAura(ctx, 0, -14, 26, auraColor, 0.15 + Math.sin(g.t * 3) * 0.04)
 
   ctx.restore() // end hero mirror
 
