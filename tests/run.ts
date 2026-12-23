@@ -43,7 +43,7 @@ const canvasStub = {
 ;(globalThis as Record<string, unknown>).performance = { now: () => 0 }
 
 // ---- imports (after stubs)
-import { MAX_BASE_LV, adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, buyPet, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
+import { MAX_BASE_LV, adoptHero, createCharacter, migrateCharacter, rebalanceStatPoints, totalStatPointsEarned, spentStatPoints, expToNext, derived, gainExp, allocateStat, deallocateStat, respawn, gearStatBonuses, buyItem, buyEquip, buyPet, initialStats, sellStackable, sellEquip, equipFromBag, unequipSlot, refineEquip, socketGem, unsocketGem, useInventoryItem, changeJob, checkJobChange } from '../src/game/character'
 import { DROP_TABLES, EQUIPMENT, ITEMS, SHOP_STOCK, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
 import { getMap, isWalkable } from '../src/game/maps'
@@ -122,15 +122,20 @@ test('regen balance: gear regen ignores refinement, stacks with diminishing retu
   assert.ok(stacked > flat.regenHp, 'second source still adds something')
 })
 
-test('stats can decrease with refund (floor 1)', () => {
+test('stat refund floor is the class base, not 1', () => {
   const c = createCharacter('T', 'warden')
+  const base = initialStats('warden')
   c.statPoints = 5
+  // allocated points refund freely...
   assert.ok(allocateStat(c, 'vit'))
-  assert.equal(c.stats.vit, c.stats.vit)
+  assert.equal(c.stats.vit, base.vit + 1)
   assert.ok(deallocateStat(c, 'vit'))
+  assert.equal(c.stats.vit, base.vit)
   assert.equal(c.statPoints, 5)
+  // ...but the class starting value is untouchable
+  assert.equal(deallocateStat(c, 'vit'), false, 'floor = class base')
   c.stats.str = 1
-  assert.equal(deallocateStat(c, 'str'), false) // floor
+  assert.equal(deallocateStat(c, 'str'), false, 'below base also refused')
 })
 
 test('death freezes movement; respawn unfreezes + EXP penalty', () => {

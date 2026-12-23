@@ -309,7 +309,9 @@ export function allocateStat(c: Character, stat: StatKey): boolean {
 
 // decrease a stat and refund the point (min value 1) — free respec
 export function deallocateStat(c: Character, stat: StatKey): boolean {
-  if (c.stats[stat] <= 1) return false
+  // never strip a stat below the class's starting value — that base is
+  // part of the class identity, refundable points only go down to it
+  if (c.stats[stat] <= initialStats(c.classId)[stat]) return false
   c.stats[stat]--
   c.statPoints++
   return true

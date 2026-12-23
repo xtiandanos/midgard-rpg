@@ -1,4 +1,4 @@
-import { derived, allocateStat, deallocateStat, gearStatBonuses, expToNext, jobExpToNext, totalStatPointsEarned, STAT_LABELS, type Character, type StatKey } from '../game/character'
+import { derived, allocateStat, deallocateStat, gearStatBonuses, expToNext, jobExpToNext, totalStatPointsEarned, initialStats, STAT_LABELS, type Character, type StatKey } from '../game/character'
 import { CLASSES } from '../game/classes'
 
 // StatsPanel — the character sheet: dual EXP bars, stat allocation with
@@ -74,9 +74,9 @@ export default function StatsPanel({
                 </span>
                 <button
                   className="mc-stat-plus"
-                  disabled={hero.stats[k] <= 1}
+                  disabled={hero.stats[k] <= initialStats(hero.classId)[k]}
                   onClick={() => apply((c) => deallocateStat(c, k))}
-                  title={`Decrease ${STAT_LABELS[k].label} (refunds 1 point, min 1)`}
+                  title={`Decrease ${STAT_LABELS[k].label} (refunds 1 point, floor = class base)`}
                 >
                   −
                 </button>
