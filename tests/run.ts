@@ -347,7 +347,7 @@ test('level 200 cap with stat points stopping at 120', () => {
   assert.ok(totalStatPointsEarned(150) === totalStatPointsEarned(120), 'flat between 120 and 200')
 })
 
-test('boots: equippable slot with bonuses; every boss drops boots at 50%', () => {
+test('boots: equippable slot with bonuses; every boss drops boots at grade-based rates', () => {
   const c = createCharacter('T', 'vanguard')
   c.silver = 1000
   assert.ok(buyEquip(c, 'wolves-paw-boots', 330))
@@ -357,12 +357,18 @@ test('boots: equippable slot with bonuses; every boss drops boots at 50%', () =>
   assert.ok(equipFromBag(c, b.instId))
   assert.equal(derived(c).def - baseDef, 4)
   assert.ok(unequipSlot(c, 'boots'))
-  // each boss table carries exactly one 50% boots drop
-  // every world boss AND every MVP mini-boss carries exactly one 50% boots drop
+  // each boss table carries exactly one boots drop, rate scaled by grade:
+  // rare 50% / epic 25% / mythic 10%
+  const BOOT_RATES: Record<string, number> = {
+    'wolves-paw-boots': 0.5,
+    'stormstride-boots': 0.25,
+    'hermod-boots': 0.1,
+  }
+  assert.equal(bootsDrops[0][1], BOOT_RATES[bootsDrops[0][0]], `${boss} boots drop at grade rate`)
   for (const boss of ['garmr', 'vidofnir', 'mokkurkalfi', 'grendr', 'skogsra', 'hildisvini', 'draugr-jarl', 'nidthogg', 'hrym', 'hrungnir', 'geri', 'pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'jotun-king', 'surtr', 'logi', 'hel', 'naglfar', 'fenrir-elder', 'mossheart']) {
-    const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id, chance]) => EQUIPMENT[id]?.slot === 'boots')
+    const bootsDrops = (DROP_TABLES[boss] ?? []).filter(([id]) => EQUIPMENT[id]?.slot === 'boots')
     assert.equal(bootsDrops.length, 1, `${boss} drops boots`)
-    assert.equal(bootsDrops[0][1], 0.5, `${boss} boots drop at 50%`)
+    assert.equal(bootsDrops[0][1], BOOT_RATES[bootsDrops[0][0]], `${boss} boots drop at grade rate`)
   }
 })
 

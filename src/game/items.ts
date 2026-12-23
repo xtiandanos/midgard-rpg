@@ -276,7 +276,7 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   acolyte: [['draugr-relic', 0.5], ['rune-ward', 0.04]],
   bogtroll: [['troll-hide', 0.6], ['rune-luck', 0.04]],
   'fenrir-elder': [['elder-fang', 1], ['wolf-fang', 1], ['rune-frag', 0.5], ['gale-bow', 0.15], ['night-fang', 0.15], ['gem-ruby', 0.15], ['wolves-paw-boots', 0.5]],
-  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2], ['gem-emerald', 0.15], ['stormstride-boots', 0.5]],
+  mossheart: [['mossheart-seed', 1], ['troll-hide', 1], ['rune-frag', 0.5], ['carapace-cuirass', 0.15], ['bone-charm', 0.2], ['gem-emerald', 0.15], ['stormstride-boots', 0.25]],
   'storm-hawk': [['storm-feather', 0.5], ['moth-dust', 0.3], ['gem-topaz', 0.06]],
   venomthorn: [['thorn-sap', 0.5], ['moss-clump', 0.3], ['gem-amethyst', 0.06]],
   'barrow-wight': [['wight-shroud', 0.45], ['draugr-relic', 0.35], ['gem-sapphire', 0.06]],
@@ -315,47 +315,47 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   grendr: [
     ['troll-hide', 1], ['mossheart-seed', 0.5], ['gem-emerald', 0.9], ['gem-garnet', 0.5],
     ['carapace-cuirass', 0.4], ['dragonscale-mail', 0.18], ['aegis-of-jormun', 0.08],
-    ['stormstride-boots', 0.5], ['myrkr-edge', 0.06], ['dusk-anvil', 0.06],
+    ['stormstride-boots', 0.25], ['myrkr-edge', 0.06], ['dusk-anvil', 0.06],
     ['graveweb-vestment', 0.06],
   ],
   skogsra: [
     ['grave-petal', 1], ['wight-shroud', 0.8], ['gem-garnet', 0.7], ['rune-luck', 0.4],
     ['moss-weave-robe', 0.35], ['heart-of-the-grove', 0.1], ['nornweave-staff', 0.08],
-    ['stormstride-boots', 0.5], ['galeweaver-blade', 0.06],
+    ['stormstride-boots', 0.25], ['galeweaver-blade', 0.06],
     ['njord-galebow', 0.06], ['storm-hymn-staff', 0.06],
   ],
   hildisvini: [
     ['wolf-fang', 1], ['elder-fang', 0.5], ['gem-ruby', 0.9], ['gem-emerald', 0.5],
     ['gale-bow', 0.35], ['starfall-longbow', 0.1], ['freyja-tear', 0.06],
-    ['stormstride-boots', 0.5], ['dawnbrand-staff', 0.06], ['ember-flurry-fang', 0.06],
+    ['stormstride-boots', 0.25], ['dawnbrand-staff', 0.06], ['ember-flurry-fang', 0.06],
   ],
   'draugr-jarl': [
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
     ['spiritsong-circlet', 0.3], ['allseer-helm', 0.15], ['vigrid-crown', 0.08],
-    ['stormstride-boots', 0.5], ['helshade-crossbow', 0.06], ['grave-whisper-staff', 0.06],
+    ['stormstride-boots', 0.25], ['helshade-crossbow', 0.06], ['grave-whisper-staff', 0.06],
     ['umbra-weave-robe', 0.06],
   ],
   nidthogg: [
     ['thorn-sap', 1], ['gloom-spore', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5],
     ['spiritsong-circlet', 0.2], ['void-edge', 0.12], ['duskrender', 0.08],
-    ['stormstride-boots', 0.5], ['nightpiercer-scepter', 0.06], ['surtr-scepter', 0.06],
+    ['stormstride-boots', 0.25], ['nightpiercer-scepter', 0.06], ['surtr-scepter', 0.06],
     ['umbral-quilt', 0.06],
   ],
   hrym: [
     ['relic-ice', 1], ['jarl-signet', 1], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
     ['draupnir-ring', 0.12], ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.08],
-    ['hermod-boots', 0.5], ['rime-lock-crossbow', 0.06],
+    ['hermod-boots', 0.1], ['rime-lock-crossbow', 0.06],
     ['skadi-staff', 0.06], ['hrim-anvil', 0.06],
   ],
   hrungnir: [
     ['troll-hide', 1], ['relic-ice', 0.8], ['gem-diamond', 0.5], ['gem-starsilver', 0.4],
     ['titan-maul', 0.2], ['svart-anvil', 0.08], ['world-anvil-maul', 0.06],
-    ['hermod-boots', 0.5], ['tempest-word-scepter', 0.06], ['gale-bellow-maul', 0.06],
+    ['hermod-boots', 0.1], ['tempest-word-scepter', 0.06], ['gale-bellow-maul', 0.06],
   ],
   geri: [
     ['wolf-fang', 1], ['relic-ice', 0.7], ['gem-starsilver', 0.5], ['gem-sapphire', 0.8],
     ['night-fang', 0.2], ['duskrender', 0.08], ['skugg-blade', 0.06],
-    ['hermod-boots', 0.5], ['myrk-fang', 0.06], ['eclipse-weave', 0.06],
+    ['hermod-boots', 0.1], ['myrk-fang', 0.06], ['eclipse-weave', 0.06],
   ],
   'jotun-king': [
     ['kings-crown-shard', 1], ['jarl-signet', 1], ['relic-ice', 1], ['rune-frag', 1],
@@ -364,26 +364,26 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['svart-anvil', 0.06], ['skugg-blade', 0.06],
     ['himinbjorg-plate', 0.05], ['vigrid-crown', 0.08], ['draupnir-ring', 0.06],
     ['stormfang-blade', 0.06], ['tempest-strike-fang', 0.06], ['natt-plate', 0.06],
-    ['hermod-boots', 0.5],
+    ['hermod-boots', 0.1],
   ],
   // Muspelheim Wastes + Helheim Depths world bosses
   surtr: [
     ['ember-core', 1], ['troll-hide', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['titans-verdict', 0.15], ['world-anvil-maul', 0.1], ['draupnir-ring', 0.1],
-    ['hermod-boots', 0.5],
+    ['hermod-boots', 0.1],
   ],
   logi: [
     ['ember-core', 1], ['gem-topaz', 0.9], ['rune-wrath', 0.5], ['gungnir-shard', 0.08],
-    ['vigrid-crown', 0.1], ['hermod-boots', 0.5],
+    ['vigrid-crown', 0.1], ['hermod-boots', 0.1],
   ],
   hel: [
     ['hel-shroud', 1], ['dirge-scroll', 0.8], ['gem-diamond', 0.9], ['gem-starsilver', 0.6],
     ['skugg-blade', 0.12], ['galdra-staff', 0.1], ['freyja-tear', 0.1],
-    ['himinbjorg-plate', 0.1], ['vigrid-crown', 0.12], ['hermod-boots', 0.5],
+    ['himinbjorg-plate', 0.1], ['vigrid-crown', 0.12], ['hermod-boots', 0.1],
   ],
   naglfar: [
     ['hel-shroud', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5], ['svart-anvil', 0.08],
-    ['skugg-blade', 0.1], ['allseer-helm', 0.12], ['hermod-boots', 0.5],
+    ['skugg-blade', 0.1], ['allseer-helm', 0.12], ['hermod-boots', 0.1],
   ],
   // arachnid, wyrm and steed world bosses
   'pegasus-of-vigrid': [
@@ -394,22 +394,22 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
   'tomb-tarantula': [
     ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.9], ['gem-diamond', 0.4],
     ['spiritsong-circlet', 0.25], ['allseer-helm', 0.12], ['duskrender', 0.06],
-    ['stormstride-boots', 0.5],
+    ['stormstride-boots', 0.25],
   ],
   'flame-scorpion': [
     ['ember-core', 1], ['gem-ruby', 0.9], ['rune-wrath', 0.7],
     ['svart-anvil', 0.08], ['gungnir-shard', 0.06],
-    ['hermod-boots', 0.5],
+    ['hermod-boots', 0.1],
   ],
   emberwyrm: [
     ['ember-core', 1], ['troll-hide', 0.8], ['gem-ruby', 0.8], ['rune-wrath', 0.6],
     ['dragons-bane', 0.15], ['dragonscale-mail', 0.12], ['aegis-of-jormun', 0.06],
-    ['hermod-boots', 0.5],
+    ['hermod-boots', 0.1],
   ],
   'frost-wyrm': [
     ['relic-ice', 1], ['jarl-signet', 0.8], ['gem-starsilver', 0.6], ['gem-diamond', 0.5],
     ['ymir-core-scepter', 0.1], ['himinbjorg-plate', 0.1], ['draupnir-ring', 0.1],
-    ['hermod-boots', 0.5],
+    ['hermod-boots', 0.1],
   ],
 }
 
