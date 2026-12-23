@@ -333,6 +333,7 @@ export interface Monster {
   hitAt: number // last time it was hit (flash)
   dead: boolean
   respawnAt: number
+  safeUntil?: number // ejected from an NPC safe zone — no re-aggro until this time
   exp: number
   jobExp: number
   silver: number
@@ -355,13 +356,13 @@ export interface SpawnZone {
   r: number
 }
 
-// zones scale with the 3x maps; counts up ~60% for density
+// zones scale with the 3x maps; monster density doubled twice per request
 const SCALE = 3
 function zone(kind: string, lv: number, count: number, cx: number, cy: number, r: number): SpawnZone {
   return {
     kind,
     lv,
-    count: Math.round(count * 2),
+    count: Math.round(count * 4),
     cx: cx * SCALE + 1,
     cy: cy* SCALE + 1,
     r: r * SCALE * 1.5,

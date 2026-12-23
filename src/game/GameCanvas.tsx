@@ -1396,6 +1396,9 @@ function angryBrow(
   ctx.stroke()
 }
 
+// global sprite scale — characters render larger than their hitboxes
+const CHAR_SCALE = 1.35
+
 export function drawMonster(
   ctx: CanvasRenderingContext2D,
   g: GameState,
@@ -1413,7 +1416,7 @@ export function drawMonster(
   const bob = Math.sin(time * 4 + m.id) * 1.5
   const mvp = t.mvp
   const boss = !!t.boss
-  const scale = (boss ? 1.35 : mvp ? 1.55 : 1) * (m.radius / 0.55)
+  const scale = (boss ? 1.35 : mvp ? 1.55 : 1) * (m.radius / 0.55) * CHAR_SCALE
 
   const flash = time - m.hitAt < 0.15
   const body = flash ? '#ffffff' : t.color
@@ -3110,6 +3113,7 @@ export function drawPlayer(
   // mirror around the hero's vertical axis so they face travel direction
   ctx.save()
   ctx.translate(x, y)
+  ctx.scale(CHAR_SCALE, CHAR_SCALE)
 
   const equip = g.char.equipment
   const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
@@ -3667,7 +3671,7 @@ export function drawPlayer(
 
   ctx.restore() // end hero mirror
 
-  drawHeroWeapon(ctx, g, x, y, bob, classColor)
+  drawHeroWeapon(ctx, g, x, y, bob, classColor, CHAR_SCALE)
 }
 
 function drawHeroWeapon(
@@ -3677,12 +3681,17 @@ function drawHeroWeapon(
   y: number,
   bob: number,
   _classColor: string,
+  scale = 1,
 ) {
   const cls = g.char.classId
   const swing = Math.max(0, 1 - g.attackCd * 3) // 1 right after firing
   const weaponDefId = g.char.equipment.weapon?.defId
   const wdef = weaponDefId ? EQUIPMENT[weaponDefId] : null
   const tint = wdef ? RARITY_COLORS[wdef.rarity] : null
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(scale, scale)
+  ctx.translate(-x, -y)
 
   ctx.save()
   ctx.translate(x, y)
@@ -3816,6 +3825,7 @@ function drawHeroWeapon(
     ctx.fillRect(7, -15 + bob, 8, 2.6)
   }
 
+  ctx.restore()
   ctx.restore()
 }
 

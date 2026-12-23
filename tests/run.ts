@@ -521,6 +521,45 @@ test('input controller fires taps and joystick', () => {
   assert.equal(taps[0].x, 400)
 })
 
+test('NPC safe zones: monsters cannot chase into the village; auto-potion saves at 5%', () => {
+  const c = createCharacter('Villager', 'vanguard')
+  c.silver = 5000
+  const g = createGame(c)
+  loadMap(g, 'meadow', { x: 20.5, y: 34 })
+  g.autoAttack = false // hero stays planted at the NPC; no auto-chase out of town
+  // an aggressive monster dropped right next to the plaza NPCs, hero beside them
+  const st = monsterStats('garmr', 15)
+  const npc = getMap('meadow').npcs[0]
+  const m = {
+    id: g.nextId.n++, kind: 'garmr', lv: 15, radius: 1.5, speed: 2, facing: 1 as 1 | -1,
+    zoneR: 5, hp: st.maxHp, maxHp: st.maxHp, x: npc.x + 2, y: npc.y + 2, homeX: 30, homeY: 14,
+    tx: npc.x + 2, ty: npc.y + 2, roamAt: 0, aggro: true, atkCd: 2, hitAt: -99, dead: false,
+    respawnAt: 0, exp: st.exp, jobExp: st.jobExp, silver: st.silver, atk: st.atk, def: st.def,
+  }
+  g.monsters = [m as never]
+  g.player.x = npc.x
+  g.player.y = npc.y
+  for (let i = 0; i < 60; i++) advance(g, 0.25)
+  const dist = Math.hypot(m.x - npc.x, m.y - npc.y)
+  assert.ok(dist >= 8, `monster kept out of the NPC safe zone (dist=${dist.toFixed(1)})`)
+  assert.ok(!g.char.dead, 'hero unharmed in the safe zone')
+  assert.ok(Math.hypot(m.x - g.player.x, m.y - g.player.y) > 5, 'monster never reaches the hero inside the zone')
+
+  // auto-potion: toggle on, drop HP below 5%, potions get drunk automatically
+  const potions0 = c.potions
+  c.hp = Math.floor(derived(c).maxHp * 0.03)
+  g.autoPotion = true
+  advance(g, 0.2)
+  assert.ok(c.hp > derived(c).maxHp * 0.03, 'auto-potion restored HP from critical')
+  assert.ok(c.potions < potions0, 'a belt potion was consumed')
+  // no potion in stock → no crash, no use
+  c.potions = 0
+  c.spPotions = 0
+  c.hp = 1
+  advance(g, 0.5)
+  assert.ok(c.hp >= 1, 'no potion: hero survives on regen alone without errors')
+})
+
 test('render runs headless without throwing', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)

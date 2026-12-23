@@ -109,6 +109,8 @@ export interface GameState {
   worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number }>
   loot: GroundLoot[] // drops lying on the floor, collected by hero or pet
   pet: PetInst | null // companion — follows the hero and fetches loot
+  autoPotion: boolean // auto-drink HP/SP potions when critically low
+  potionCd: number // anti-spam cooldown between auto-potion drinks
   // stuck watchers: last position + when it was first seen there; when
   // coordinates stop changing, movement is rerouted through a detour
   heroStuck: { x: number; y: number; since: number; tries: number }
@@ -176,6 +178,8 @@ export function createGame(char: Character): GameState {
     petStuck: { x: 0, y: 0, since: 0, tries: 0, goalD: 0 },
     petDetour: null,
     petSkip: null,
+    autoPotion: false,
+    potionCd: 0,
   }
   // a hero saved while dead comes back to life on load — a frozen corpse
   // save was indistinguishable from a broken game
@@ -797,6 +801,25 @@ export function update(g: GameState, dt: number): void {
     if (g.char.sp < d.maxSp) g.char.sp = Math.min(d.maxSp, g.char.sp + d.regenSp * dt)
   }
 
+  // ---- auto-potion: drink from belt-then-bag when HP/SP critically low.
+  // Threshold is deliberately low (5%): last-resort lifesaving, not a
+  // replacement for playing well. Only fires with potions in stock.
+  if (alive && g.autoPotion) {
+    g.potionCd -= dt
+    if (g.potionCd <= 0) {
+      const hpFrac = g.char.hp / d.maxHp
+      const spFrac = g.char.sp / d.maxSp
+      const AUTO_POT = 0.05
+      const hasHp = g.char.potions > 0 || (g.char.inventory['potion'] ?? 0) > 0
+      const hasSp = g.char.spPotions > 0 || (g.char.inventory['sp-potion'] ?? 0) > 0
+      if (hpFrac < AUTO_POT && hasHp) {
+        if (!usePotion(g)) g.potionCd = 1
+      } else if (spFrac < AUTO_POT && hasSp) {
+        if (!useSpPotion(g)) g.potionCd = 1
+      }
+    }
+  }
+
   // ---- movement
   if (alive && p.moving) {
     // stuck watcher: if coordinates stopped changing, reroute through a
@@ -1151,6 +1174,23 @@ function clampToMap(g: GameState): void {
   g.player.y = Math.max(0.2, Math.min(map.h - 0.2, g.player.y))
 }
 
+// monsters (world bosses included) never enter NPC safe zones — towns and
+// camps stay peaceful, heroes can rest by their smiths unmolested
+const SAFE_NPC_R = 9
+
+function npcDist(map: GameMap, x: number, y: number): number {
+  let best = Infinity
+  for (const n of map.npcs) {
+    const d = Math.hypot(n.x - x, n.y - y)
+    if (d < best) best = d
+  }
+  return best
+}
+
+function nearNpc(map: GameMap, x: number, y: number): boolean {
+  return npcDist(map, x, y) < SAFE_NPC_R
+}
+
 function moveEntity(
   map: GameMap,
   e: { x: number; y: number; tx: number; ty: number },
@@ -1164,13 +1204,18 @@ function moveEntity(
   const step = Math.min(dist, speed * dt)
   const nx = e.x + (dx / dist) * step
   const ny = e.y + (dy / dist) * step
-  // monsters respect walls too — slide on axes instead of passing through
-  if (isWalkable(map, Math.floor(nx), Math.floor(ny))) {
+  // monsters respect walls AND NPC safe zones. Inside a zone, moves that
+  // INCREASE the distance to the nearest NPC are always allowed (escape is
+  // never blocked) — only moves that dig deeper are refused.
+  const cd = npcDist(map, e.x, e.y)
+  const ok = (px: number, py: number): boolean =>
+    isWalkable(map, Math.floor(px), Math.floor(py)) && !nearNpc(map, px, py)
+  if (ok(nx, ny)) {
     e.x = nx
     e.y = ny
-  } else if (isWalkable(map, Math.floor(nx), Math.floor(e.y))) {
+  } else if (ok(nx, e.y)) {
     e.x = nx
-  } else if (isWalkable(map, Math.floor(e.x), Math.floor(ny))) {
+  } else if (ok(e.x, ny)) {
     e.y = ny
   }
 }
@@ -1250,6 +1295,39 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
 
     if (!playerAlive) m.aggro = false
 
+    // NPC safe zones: any monster caught inside one drops its chase and is
+    // ejected away from the centroid of the nearby NPCs (through gaps in
+    // the ring — fleeing toward home alone can approach another NPC)
+    if (nearNpc(map, m.x, m.y)) {
+      m.aggro = false
+      let cx = 0
+      let cy = 0
+      let n = 0
+      for (const npc of map.npcs) {
+        if (Math.hypot(npc.x - m.x, npc.y - m.y) < SAFE_NPC_R + 4) {
+          cx += npc.x
+          cy += npc.y
+          n++
+        }
+      }
+      if (n > 0) {
+        const ax = m.x - cx / n
+        const ay = m.y - cy / n
+        const l = Math.hypot(ax, ay) || 1
+        const ex = m.x + (ax / l) * m.speed * 1.5 * dt
+        const ey = m.y + (ay / l) * m.speed * 1.5 * dt
+        if (isWalkable(map, Math.floor(ex), Math.floor(ey))) {
+          m.x = ex
+          m.y = ey
+        }
+      }
+      // brief truce: no re-aggro right after ejection, or it re-chases and
+      // re-enters the zone the very next tick
+      m.safeUntil = g.t + 3
+      m.tx = m.x
+      m.ty = m.y
+    }
+
     // leash: too far from home → give up and heal
     if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 40) {
       m.aggro = false
@@ -1287,7 +1365,7 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       } else {
         m.aggro = false
       }
-    } else if (t.aggressive && distP < 9 && playerAlive) {
+    } else if (t.aggressive && distP < 9 && playerAlive && !nearNpc(map, m.x, m.y) && !(m.safeUntil && m.safeUntil > g.t)) {
       if (t.mvp && !m.aggro) g.sfx.push('boss')
       m.aggro = true
     } else {
