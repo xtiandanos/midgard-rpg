@@ -166,17 +166,6 @@ export default function WorldScreen({
         >
           {g?.autoCast ?? false ? '✨ Cast ON' : '✨ Cast OFF'}
         </button>
-        <button
-          className="mc-btn mc-auto-btn"
-          data-on={(g?.autoPotion ?? false) || undefined}
-          onClick={() => {
-            if (g) g.autoPotion = !g.autoPotion
-            setHudTick((n) => n + 1)
-          }}
-          title="Auto-potion: drinks HP/SP potions automatically when below 5% (needs potions in stock)"
-        >
-          {g?.autoPotion ?? false ? '🧪 Pot ON' : '🧪 Pot OFF'}
-        </button>
         <button className="mc-btn mc-menu-btn" onClick={() => setNpc('settings')} title="Settings">
           ⚙️
         </button>

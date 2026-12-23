@@ -109,7 +109,6 @@ export interface GameState {
   worldBoss: Record<string, { nextAt: number; spawned?: boolean; id?: number }>
   loot: GroundLoot[] // drops lying on the floor, collected by hero or pet
   pet: PetInst | null // companion — follows the hero and fetches loot
-  autoPotion: boolean // auto-drink HP/SP potions when critically low
   potionCd: number // anti-spam cooldown between auto-potion drinks
   // stuck watchers: last position + when it was first seen there; when
   // coordinates stop changing, movement is rerouted through a detour
@@ -178,7 +177,6 @@ export function createGame(char: Character): GameState {
     petStuck: { x: 0, y: 0, since: 0, tries: 0, goalD: 0 },
     petDetour: null,
     petSkip: null,
-    autoPotion: false,
     potionCd: 0,
   }
   // a hero saved while dead comes back to life on load — a frozen corpse
@@ -804,7 +802,7 @@ export function update(g: GameState, dt: number): void {
   // ---- auto-potion: drink from belt-then-bag when HP/SP critically low.
   // Threshold is deliberately low (5%): last-resort lifesaving, not a
   // replacement for playing well. Only fires with potions in stock.
-  if (alive && g.autoPotion) {
+  if (alive && g.autoAttack) {
     g.potionCd -= dt
     if (g.potionCd <= 0) {
       const hpFrac = g.char.hp / d.maxHp

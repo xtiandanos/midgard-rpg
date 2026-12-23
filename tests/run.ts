@@ -548,7 +548,7 @@ test('NPC safe zones: monsters cannot chase into the village; auto-potion saves 
   // auto-potion: toggle on, drop HP below 5%, potions get drunk automatically
   const potions0 = c.potions
   c.hp = Math.floor(derived(c).maxHp * 0.03)
-  g.autoPotion = true
+  g.autoAttack = true // auto-potion rides on the Auto ON switch
   advance(g, 0.2)
   assert.ok(c.hp > derived(c).maxHp * 0.03, 'auto-potion restored HP from critical')
   assert.ok(c.potions < potions0, 'a belt potion was consumed')
