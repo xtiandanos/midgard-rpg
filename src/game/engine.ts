@@ -111,6 +111,7 @@ export interface GameState {
   loot: GroundLoot[] // drops lying on the floor, collected by hero or pet
   pet: PetInst | null // companion — follows the hero and fetches loot
   potionCd: number // anti-spam cooldown between auto-potion drinks
+  potionThreshold: number // auto-potion trigger fraction (synced from Settings)
   // stuck watchers: last position + when it was first seen there; when
   // coordinates stop changing, movement is rerouted through a detour
   heroStuck: { x: number; y: number; since: number; tries: number }
@@ -179,6 +180,7 @@ export function createGame(char: Character): GameState {
     petDetour: null,
     petSkip: null,
     potionCd: 0,
+    potionThreshold: 0.1,
   }
   // a hero saved while dead comes back to life on load — a frozen corpse
   // save was indistinguishable from a broken game
@@ -833,15 +835,15 @@ export function update(g: GameState, dt: number): void {
     if (g.char.sp < d.maxSp) g.char.sp = Math.min(d.maxSp, g.char.sp + d.regenSp * dt)
   }
 
-  // ---- auto-potion: drink from belt-then-bag when HP/SP fall to 10%.
-  // Early enough to save you, late enough that it's still emergency use.
-  // Only fires with potions in stock and when Auto ON is enabled.
+  // ---- auto-potion: drink from belt-then-bag when HP/SP fall below the
+  // trigger set in Settings (default 10%). Only fires with potions in
+  // stock and when Auto ON is enabled.
   if (alive && g.autoAttack) {
     g.potionCd -= dt
     if (g.potionCd <= 0) {
       const hpFrac = g.char.hp / d.maxHp
       const spFrac = g.char.sp / d.maxSp
-      const AUTO_POT = 0.10
+      const AUTO_POT = Math.max(0.02, Math.min(0.5, g.potionThreshold))
       const hasHp = g.char.potions > 0 || (g.char.inventory['potion'] ?? 0) > 0
       const hasSp = g.char.spPotions > 0 || (g.char.inventory['sp-potion'] ?? 0) > 0
       if (hpFrac < AUTO_POT && hasHp) {

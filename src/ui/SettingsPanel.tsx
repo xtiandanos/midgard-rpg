@@ -9,6 +9,7 @@ interface Settings {
   music: number
   sfx: number
   muted: boolean
+  potionThreshold: number // auto-potion fires when HP/SP fall below this fraction
 }
 
 function load(): Settings {
@@ -20,12 +21,13 @@ function load(): Settings {
         music: typeof s.music === 'number' ? s.music : 0.4,
         sfx: typeof s.sfx === 'number' ? s.sfx : 0.6,
         muted: !!s.muted,
+        potionThreshold: typeof s.potionThreshold === 'number' ? s.potionThreshold : 0.1,
       }
     }
   } catch {
     // ignore
   }
-  return { music: 0.4, sfx: 0.6, muted: false }
+  return { music: 0.4, sfx: 0.6, muted: false, potionThreshold: 0.1 }
 }
 
 // SettingsPanel — audio volumes, save export/import, wipe save.
@@ -112,6 +114,22 @@ export default function SettingsPanel({
         />
         <span>Mute everything</span>
       </label>
+      <label className="mc-slider">
+        <span>🧪 Auto-potion trigger</span>
+        <input
+          type="range"
+          min="0.05"
+          max="0.3"
+          step="0.05"
+          value={settings.potionThreshold}
+          onChange={(e) => setSettings((s) => ({ ...s, potionThreshold: +e.target.value }))}
+          title="Auto ON: potions are drunk automatically when HP or SP fall below this"
+        />
+        <em>{Math.round(settings.potionThreshold * 100)}%</em>
+      </label>
+      <p className="mc-inv-empty" style={{ margin: 0 }}>
+        With Auto ON, HP/SP potions are auto-drunk when the bar falls below this value (belt first, then bag).
+      </p>
 
       <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: {GAME_VERSION}</p>
       <h3 className="mc-contracts-title">Save data</h3>

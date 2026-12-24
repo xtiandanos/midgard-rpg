@@ -49,6 +49,13 @@ export default function WorldScreen({
       setHudTick((n) => n + 1)
       const g = gameRef.current
       if (g) {
+        // sync the Settings panel's auto-potion trigger into the engine
+        try {
+          const st = JSON.parse(localStorage.getItem('midgard-settings') ?? '{}')
+          if (typeof st.potionThreshold === 'number') g.potionThreshold = st.potionThreshold
+        } catch {
+          // ignore
+        }
         const snap = JSON.stringify(g.char)
         if (snap !== lastSnap.current) {
           if (lastSnap.current !== '') onUpdateRef.current({ ...g.char })
