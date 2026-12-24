@@ -1,4 +1,4 @@
-import { MONSTER_TYPES } from '../game/monsters'
+import { MONSTER_TYPES, monsterStats } from '../game/monsters'
 import type { Character } from '../game/character'
 
 // Bestiary — every species: seen/killed tracking, element, personality,
@@ -42,6 +42,11 @@ export default function Bestiary({
                 {seen && (
                   <span className="mc-bestiary-kills">
                     seen {e.seen} · slain {e.kills}
+                  </span>
+                )}
+                {seen && (
+                  <span className="mc-bestiary-pers" title="AGI: attack speed + dodge · DEX: accuracy + crit">
+                    AGI {monsterStats(t.id, 10).agi} · DEX {monsterStats(t.id, 10).dex}
                   </span>
                 )}
               </div>

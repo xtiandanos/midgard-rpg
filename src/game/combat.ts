@@ -28,8 +28,9 @@ export function hitMonster(
   const power = base * (opts.power / 100) * atkBuff
   const def = m.def * (1 - (opts.pierceDef ?? 0))
 
-  // hit roll vs monster evasion (monsters dodge rarely; keep it snappy)
-  if (rnd() < 0.04) return { dmg: 0, crit: false, missed: true }
+  // hit roll vs monster evasion — AGI raises dodge, hero HIT pierces it
+  const dodge = Math.max(0.02, Math.min(0.14, 0.02 + (m.agi ?? 10) * 0.005 - d.hit * 0.0015))
+  if (rnd() < dodge) return { dmg: 0, crit: false, missed: true }
 
   const critChance = (d.crit * buffs.crit) / 100 + (opts.critBonus ?? 0)
   const crit = rnd() < critChance
@@ -46,14 +47,18 @@ export function hitPlayer(
   buffs: Buffs,
 ): DamageResult {
   const d = derived(char)
-  // flee roll: dodge entirely
-  const dodgeChance = Math.max(0.05, Math.min(0.5, (d.flee - m.lv) * 0.01))
+  const mdex = m.dex ?? 10
+  // flee roll: player FLEE vs the monster's DEX — accurate monsters land more
+  const dodgeChance = Math.max(0.03, Math.min(0.5, (d.flee - mdex * 0.6) * 0.01))
   if (rnd() < dodgeChance) return { dmg: 0, crit: false, missed: true }
 
   const def = d.def * buffs.def
   let dmg = m.atk * (0.9 + rnd() * 0.2) - def * 0.5
+  // DEX gives monsters a chance to crit the hero
+  if (rnd() < Math.min(0.15, mdex * 0.004)) dmg *= 1.5
   dmg = Math.max(1, Math.round(dmg))
-  return { dmg, crit: false, missed: false }
+  const crit = false
+  return { dmg, crit, missed: false }
 }
 
 export function monsterElement(m: Monster): Element {

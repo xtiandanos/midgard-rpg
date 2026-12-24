@@ -19,6 +19,7 @@ export interface MonsterType {
   speed: number
   aggressive: boolean
   radius: number
+  ranged?: number // ranged attack range in tiles — fires projectiles instead of melee
   personality: Personality // assist = pack AI: kin aggro when one is hit
   mvp?: boolean // mini-boss: 5x HP, 2x rewards, crown render
   boss?: boolean // world boss: random spawn windows, brutal stats, huge rewards
@@ -100,8 +101,8 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
   },
   'storm-hawk': {
     id: 'storm-hawk', name: 'Storm Hawk', element: 'wind', shape: 'orb', color: '#8a94b8',
-    hpBase: 32, dmgBase: 5, speed: 2.8, aggressive: true, radius: 0.5,
-    personality: 'aggressive', desc: 'Rides the gale with borrowed thunder under its wings.',
+    hpBase: 32, dmgBase: 5, speed: 2.8, aggressive: true, radius: 0.5, ranged: 4.5,
+    personality: 'aggressive', desc: 'Rides the gale, hurling wind lances from above.',
   },
   venomthorn: {
     id: 'venomthorn', name: 'Venomthorn', element: 'shadow', shape: 'slug', color: '#5c7a3c',
@@ -125,8 +126,8 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
   },
   'frost-revenant': {
     id: 'frost-revenant', name: 'Frost Revenant', element: 'ice', shape: 'wraith', color: '#3e6a8c',
-    hpBase: 60, dmgBase: 12, speed: 1.8, aggressive: true, radius: 0.6,
-    personality: 'aggressive', desc: 'The cold that kept, kept everything else.',
+    hpBase: 60, dmgBase: 12, speed: 1.8, aggressive: true, radius: 0.6, ranged: 4.5,
+    personality: 'aggressive', desc: 'Lances of black frost from beyond the veil.',
   },
   'rime-jarl': {
     id: 'rime-jarl', name: 'Rime-Jarl', element: 'ice', shape: 'giant', color: '#6a92b4',
@@ -220,8 +221,8 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
   // ---- Muspelheim Wastes (fire)
   'ember-wisp': {
     id: 'ember-wisp', name: 'Ember Wisp', element: 'fire', shape: 'orb', color: '#d97a3c',
-    hpBase: 55, dmgBase: 13, speed: 2.6, aggressive: true, radius: 0.5,
-    personality: 'aggressive', desc: 'A spark that refused to go out. Now it spreads.',
+    hpBase: 55, dmgBase: 13, speed: 2.6, aggressive: true, radius: 0.5, ranged: 4.5,
+    personality: 'aggressive', desc: 'Spits cinders from a distance, then watches you burn.',
   },
   'cinder-hound': {
     id: 'cinder-hound', name: 'Cinder Hound', element: 'fire', shape: 'wolf', color: '#a84a2c',
@@ -263,8 +264,8 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
   },
   'hel-raven': {
     id: 'hel-raven', name: 'Hel-Raven', element: 'shadow', shape: 'orb', color: '#3c3c5a',
-    hpBase: 65, dmgBase: 18, speed: 2.8, aggressive: true, radius: 0.55,
-    personality: 'aggressive', desc: 'It carries whispers from below. Do not listen.',
+    hpBase: 65, dmgBase: 18, speed: 2.8, aggressive: true, radius: 0.55, ranged: 5,
+    personality: 'aggressive', desc: 'Throws whispers that wound. Do not listen.',
   },
   'shade-knight': {
     id: 'shade-knight', name: 'Shade Knight', element: 'shadow', shape: 'wraith', color: '#46466a',
@@ -334,6 +335,8 @@ export interface Monster {
   dead: boolean
   respawnAt: number
   safeUntil?: number // ejected from an NPC safe zone — no re-aggro until this time
+  agi?: number // attack speed + dodge (defaults 10 when absent)
+  dex?: number // accuracy + crit chance (defaults 10 when absent)
   exp: number
   jobExp: number
   silver: number
@@ -365,7 +368,7 @@ function zone(kind: string, lv: number, count: number, cx: number, cy: number, r
     count: Math.round(count * 4),
     cx: cx * SCALE + 1,
     cy: cy* SCALE + 1,
-    r: r * SCALE * 1.5,
+    r: r * SCALE * 2.2,
   }
 }
 
@@ -433,10 +436,18 @@ export function monsterStats(kind: string, lv: number) {
   const mvp = t.mvp ? 5 : 1
   const boss = t.boss ? 8 : 1 // world bosses: brutal HP, hurt hard
   const reward = t.boss ? 10 : t.mvp ? 2 : 1 // ...and pay like it
+  // AGI/DEX: derived from the creature's build — speed becomes attack
+  // speed + dodge (AGI), small frame becomes accuracy + crit (DEX). Fast
+  // little critters fight very differently from big slow tanks.
+  const elite = t.boss ? 1.3 : t.mvp ? 1.15 : 1
+  const agi = Math.round((4 + t.speed * 6) * elite)
+  const dex = Math.round((16 / Math.max(0.4, t.radius)) * elite)
   return {
     maxHp: Math.round(t.hpBase * Math.pow(lv, 1.3) * mvp * boss),
     atk: Math.round((t.dmgBase + lv * 1.4) * (t.mvp ? 1.3 : 1) * (t.boss ? 1.5 : 1)),
     def: Math.round(lv * 0.7 * (t.boss ? 1.5 : 1)),
+    agi,
+    dex,
     exp: Math.round(7 * Math.pow(lv, 1.15) * reward),
     jobExp: Math.round(4 * Math.pow(lv, 1.15) * reward),
     silver: Math.round((2 + lv * 2) * reward),
@@ -500,7 +511,7 @@ export function bossAnchors(
     ...b,
     wx: b.cx * SCALE + 1,
     wy: b.cy * SCALE + 1,
-    wr: b.r * SCALE * 1.5,
+    wr: b.r * SCALE * 2.2,
   }))
 }
 

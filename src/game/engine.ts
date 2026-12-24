@@ -49,6 +49,7 @@ export interface Projectile {
   critBonus: number
   steal: boolean
   dead: boolean
+  hostile?: boolean // fired by a monster — impacts damage the HERO
 }
 
 export interface Blast {
@@ -525,6 +526,39 @@ function spawnProjectile(
 function updateProjectiles(g: GameState, dt: number): void {
   for (let i = g.projectiles.length - 1; i >= 0; i--) {
     const p = g.projectiles[i]
+    if (p.hostile) {
+      // monster shot: homes on the hero's current position
+      const dx = g.player.x - p.x
+      const dy = g.player.y - p.y
+      const dist = Math.hypot(dx, dy)
+      const step = p.speed * dt
+      if (dist <= step || dist < 0.3) {
+        const owner = g.monsters.find((m) => m.id === p.targetId)
+        const shooter = owner ?? ({ id: p.targetId, kind: 'mossling', lv: 10, atk: p.power, dex: 10, def: 1, agi: 10, element: p.element } as unknown as Monster)
+        const buffs = activeBuffs(g)
+        const res = hitPlayer(g.char, shooter as Monster, buffs)
+        if (res.missed) addFloat(g, g.player.x, g.player.y, 'Dodge', '#c9d8f4')
+        else {
+          g.char.hp = Math.max(0, g.char.hp - res.dmg)
+          if (res.crit) addFloat(g, g.player.x, g.player.y, 'CRIT!', '#ff7a6b')
+          addFloat(g, g.player.x, g.player.y, `-${res.dmg}`, '#ff7a6b')
+          g.sfx.push('hurt')
+          if (g.char.hp <= 0 && !g.char.dead) {
+            g.char.hp = 0
+            g.char.dead = true
+            g.targetMonster = null
+            g.casting = null
+            g.sfx.push('death')
+          }
+        }
+        addBlast(g, { x: g.player.x, y: g.player.y, r: 1, life: 0.4, color: hexToNum(ELEM_COLORS[p.element]), style: (p.element === 'neutral' ? 'spark' : p.element) as Blast['style'] })
+        g.projectiles.splice(i, 1)
+        continue
+      }
+      p.x += (dx / dist) * step
+      p.y += (dy / dist) * step
+      continue
+    }
     const target = g.monsters.find((m) => m.id === p.targetId && !m.dead)
     if (target) {
       p.x = p.x
@@ -1153,6 +1187,8 @@ function updateWorldBoss(g: GameState): void {
           exp: st.exp,
           jobExp: st.jobExp,
           silver: st.silver,
+          agi: st.agi,
+          dex: st.dex,
           atk: st.atk,
           def: st.def,
           enraged: false,
@@ -1272,6 +1308,8 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
             exp: st.exp,
             jobExp: st.jobExp,
             silver: st.silver,
+            agi: st.agi,
+            dex: st.dex,
             atk: st.atk,
             def: st.def,
             enraged: false,
@@ -1326,17 +1364,21 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       m.ty = m.y
     }
 
-    // leash: too far from home → give up and heal
-    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > 40) {
+    // leash: too far from home → give up and heal (scales with zone size)
+    if (Math.hypot(m.x - m.homeX, m.y - m.homeY) > Math.max(40, (m.zoneR ?? 12) * 1.3)) {
       m.aggro = false
       m.hp = m.maxHp
     }
 
     if (m.aggro && playerAlive) {
+      const atkRange = t.ranged ?? 1.1
+      const agi = m.agi ?? 10
+      // AGI shortens the attack cooldown — quick critters strike faster
+      const atkSpeed = Math.max(0.8, 1.4 - agi * 0.03)
       if (distP <= 1.1) {
         m.atkCd -= dt
         if (m.atkCd <= 0) {
-          m.atkCd = 1.4
+          m.atkCd = atkSpeed
           const buffs = activeBuffs(g)
           const res = hitPlayer(g.char, m, buffs)
           if (res.missed) {
@@ -1355,12 +1397,28 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
             }
           }
         }
-      } else if (distP < 14) {
+      } else if (t.ranged && distP <= t.ranged) {
+        // ranged monsters hold distance and fire hostile projectiles
+        m.facing = g.player.x - m.x - (g.player.y - m.y) >= 0 ? 1 : -1
+        m.atkCd -= dt
+        if (m.atkCd <= 0) {
+          m.atkCd = atkSpeed + 0.4 // shots trade speed for range
+          g.projectiles.push({
+            id: g.nextId.n++, kind: 'orb', color: ELEM_COLORS[t.element],
+            x: m.x, y: m.y - 1, sx: m.x, sy: m.y - 1,
+            targetId: m.id, speed: 6.5, power: m.atk, element: t.element,
+            magic: false, pierceDef: 0, critBonus: 0, steal: false, dead: false,
+            hostile: true,
+          })
+          g.sfx.push('cast')
+        }
+      } else if (distP < 14 && distP > atkRange * 0.7) {
+        // chase, but ranged monsters keep their distance once in range
         m.facing = g.player.x - m.x - (g.player.y - m.y) >= 0 ? 1 : -1
         moveEntity(map, m, m.speed, dt)
         m.tx = g.player.x
         m.ty = g.player.y
-      } else {
+      } else if (distP >= 14) {
         m.aggro = false
       }
     } else if (t.aggressive && distP < 9 && playerAlive && !nearNpc(map, m.x, m.y) && !(m.safeUntil && m.safeUntil > g.t)) {
@@ -1370,8 +1428,9 @@ function updateMonsters(g: GameState, dt: number, playerAlive: boolean): void {
       // roam around home
       if (g.t > m.roamAt) {
         m.roamAt = g.t + 3 + Math.random() * 4
-        m.tx = m.homeX + (Math.random() - 0.5) * 24
-        m.ty = m.homeY + (Math.random() - 0.5) * 24
+        const spread = (m.zoneR ?? 12) * 2
+        m.tx = m.homeX + (Math.random() - 0.5) * spread
+        m.ty = m.homeY + (Math.random() - 0.5) * spread
       }
       if (Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.2) {
         m.facing = m.tx - m.x - (m.ty - m.y) >= 0 ? 1 : -1

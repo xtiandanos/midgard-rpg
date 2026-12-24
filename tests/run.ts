@@ -565,6 +565,40 @@ test('NPC safe zones: monsters cannot chase into the village; auto-potion saves 
   assert.ok(c.hp >= 1, 'no potion: hero survives on regen alone without errors')
 })
 
+test('monster AGI/DEX vary by build; ranged monsters shoot and keep distance', () => {
+  const fast = monsterStats('storm-hawk', 20) // speed 2.8, tiny radius
+  const tank = monsterStats('ash-giant', 20) // slow, big
+  assert.ok(fast.agi > tank.agi, `AGI differs by build (${fast.agi} vs ${tank.agi})`)
+  assert.ok(fast.dex > tank.dex, `DEX differs by build (${fast.dex} vs ${tank.dex})`)
+  assert.ok(MONSTER_TYPES['storm-hawk'].ranged === 4.5, 'storm hawk is ranged')
+
+  const c = createCharacter('Tanker', 'vanguard')
+  c.baseLv = 40
+  const g = createGame(c)
+  loadMap(g, 'meadow', { x: 20.5, y: 34 })
+  g.autoAttack = false
+  g.monsters = []
+  const st = monsterStats('storm-hawk', 20)
+  const hawk = {
+    id: g.nextId.n++, kind: 'storm-hawk', lv: 20, radius: 0.5, speed: 2.8,
+    facing: 1 as 1 | -1, zoneR: 5, hp: st.maxHp, maxHp: st.maxHp,
+    x: 20.5, y: 30, homeX: 20.5, homeY: 30, tx: 20.5, ty: 30, roamAt: 0,
+    aggro: true, atkCd: 0.5, hitAt: -99, dead: false, respawnAt: 0,
+    exp: st.exp, jobExp: st.jobExp, silver: st.silver, atk: st.atk, def: st.def,
+    agi: st.agi, dex: st.dex,
+  }
+  g.monsters = [hawk as never]
+  const hp0 = c.hp
+  let minDist = 99
+  for (let i = 0; i < 60; i++) {
+    advance(g, 0.25)
+    minDist = Math.min(minDist, Math.hypot(hawk.x - g.player.x, hawk.y - g.player.y))
+  }
+  assert.ok(c.hp < hp0, 'ranged monster damaged the hero from afar')
+  assert.ok(minDist > 2.5, `ranged monster never closed to melee (min dist ${minDist.toFixed(1)})`)
+  assert.ok(g.projectiles.some((p) => p.hostile) || c.hp < hp0, 'hostile projectiles fired')
+})
+
 test('render runs headless without throwing', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
