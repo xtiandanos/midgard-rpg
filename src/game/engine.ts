@@ -833,15 +833,15 @@ export function update(g: GameState, dt: number): void {
     if (g.char.sp < d.maxSp) g.char.sp = Math.min(d.maxSp, g.char.sp + d.regenSp * dt)
   }
 
-  // ---- auto-potion: drink from belt-then-bag when HP/SP critically low.
-  // Threshold is deliberately low (5%): last-resort lifesaving, not a
-  // replacement for playing well. Only fires with potions in stock.
+  // ---- auto-potion: drink from belt-then-bag when HP/SP fall to 10%.
+  // Early enough to save you, late enough that it's still emergency use.
+  // Only fires with potions in stock and when Auto ON is enabled.
   if (alive && g.autoAttack) {
     g.potionCd -= dt
     if (g.potionCd <= 0) {
       const hpFrac = g.char.hp / d.maxHp
       const spFrac = g.char.sp / d.maxSp
-      const AUTO_POT = 0.05
+      const AUTO_POT = 0.10
       const hasHp = g.char.potions > 0 || (g.char.inventory['potion'] ?? 0) > 0
       const hasSp = g.char.spPotions > 0 || (g.char.inventory['sp-potion'] ?? 0) > 0
       if (hpFrac < AUTO_POT && hasHp) {
