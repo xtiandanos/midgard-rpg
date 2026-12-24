@@ -2316,8 +2316,9 @@ export function drawMonster(
       const strike = Math.max(0, Math.min(1, (m.atkCd - 1.05) / 0.35))
       const breath = Math.sin(time * 1.4 + m.id)
 
-      // frost aura breathing
-      paintAura(ctx, 0, -26, 34, '#9fd8ff', 0.16 + breath * 0.06)
+      // elemental aura breathing (frost giants blue, fire giants ember...)
+      const gElem = EYE_GLOW[t.element]
+      paintAura(ctx, 0, -26, 34, gElem, 0.16 + breath * 0.06)
 
       // two-segment legs with fur boots
       const drawGLeg = (hipX: number, phase: number) => {
@@ -2354,7 +2355,7 @@ export function drawMonster(
       // glowing runes on the plates
       const runeGlow = 0.5 + Math.sin(time * 2.6) * 0.4
       ctx.globalAlpha = runeGlow
-      ctx.strokeStyle = '#37e6ff'
+      ctx.strokeStyle = gElem
       ctx.lineWidth = 1.4
       for (let i = 0; i < 3; i++) {
         const rx = -9 + i * 8
@@ -2380,26 +2381,112 @@ export function drawMonster(
       ctx.moveTo(17, -40)
       ctx.quadraticCurveTo(27, -34 + strike * 8, 28, -18 + strike * 16)
       ctx.stroke()
-      // axe head on the striking arm
+      // shield on the off arm — Sentinels and Jarls guard as well as smash
+      if (m.kind === 'jotun' || m.kind === 'rime-jarl') {
+        const ice = m.kind === 'rime-jarl'
+        ctx.save()
+        ctx.translate(-26, -24 + strike * 3)
+        ctx.rotate(-0.15)
+        ctx.fillStyle = ice ? '#bcd8e8' : '#5c4a34'
+        ctx.beginPath()
+        ctx.ellipse(0, 0, 9, 13, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = ice ? '#7aa8cc' : '#4a3a2c'
+        ctx.lineWidth = 2.5
+        ctx.stroke()
+        ctx.fillStyle = ice ? '#e6f7ff' : '#8a8f98'
+        ctx.beginPath()
+        ctx.arc(0, -2, 3, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
+      // weapon on the striking arm: axe / greatsword / mace per kind
+      const wKind = m.kind === 'surtr' || m.kind === 'jotun-king'
+        ? 'sword'
+        : m.kind === 'naglfar' || m.kind === 'rime-jarl'
+          ? 'mace'
+          : 'axe'
       ctx.save()
       ctx.translate(28, -16 + strike * 16)
       ctx.rotate(-0.4 + strike * 1.4)
-      ctx.strokeStyle = '#4a3a2c'
-      ctx.lineWidth = 3.4
-      ctx.beginPath()
-      ctx.moveTo(-6, 6)
-      ctx.lineTo(4, -8)
-      ctx.stroke()
-      const axeG = ctx.createLinearGradient(-8, -16, 10, -2)
-      axeG.addColorStop(0, '#e6f7ff')
-      axeG.addColorStop(1, '#7aa8cc')
-      ctx.fillStyle = axeG
-      ctx.beginPath()
-      ctx.moveTo(2, -14)
-      ctx.quadraticCurveTo(12, -12, 12, -2)
-      ctx.quadraticCurveTo(6, -6, 2, -6)
-      ctx.closePath()
-      ctx.fill()
+      if (wKind === 'axe') {
+        const fire = m.kind === 'ash-giant'
+        ctx.strokeStyle = '#4a3a2c'
+        ctx.lineWidth = 3.4
+        ctx.beginPath()
+        ctx.moveTo(-6, 6)
+        ctx.lineTo(4, -8)
+        ctx.stroke()
+        const axeG = ctx.createLinearGradient(-8, -16, 10, -2)
+        if (fire) {
+          axeG.addColorStop(0, '#ffd7a0')
+          axeG.addColorStop(1, '#e8642c')
+        } else {
+          axeG.addColorStop(0, '#e6f7ff')
+          axeG.addColorStop(1, '#7aa8cc')
+        }
+        ctx.fillStyle = axeG
+        ctx.beginPath()
+        ctx.moveTo(2, -14)
+        ctx.quadraticCurveTo(12, -12, 12, -2)
+        ctx.quadraticCurveTo(6, -6, 2, -6)
+        ctx.closePath()
+        ctx.fill()
+      } else if (wKind === 'sword') {
+        // longsword — Surtr's burns with elemental fire
+        const flame = m.kind === 'surtr'
+        ctx.strokeStyle = '#4a3a2c'
+        ctx.lineWidth = 3.4
+        ctx.beginPath()
+        ctx.moveTo(0, 8)
+        ctx.lineTo(0, -2)
+        ctx.stroke()
+        ctx.fillStyle = flame ? '#8a4a2a' : '#8a8f98'
+        ctx.beginPath()
+        ctx.roundRect(-7, -4, 14, 3.4, 1.6)
+        ctx.fill()
+        const bladeG = ctx.createLinearGradient(0, -30, 0, -2)
+        if (flame) {
+          bladeG.addColorStop(0, '#ffd76b')
+          bladeG.addColorStop(0.5, '#ff9a4a')
+          bladeG.addColorStop(1, '#e8642c')
+        } else {
+          bladeG.addColorStop(0, '#e6f7ff')
+          bladeG.addColorStop(1, '#7aa8cc')
+        }
+        ctx.fillStyle = bladeG
+        ctx.beginPath()
+        ctx.moveTo(-3.4, -4)
+        ctx.lineTo(-3.4, -26)
+        ctx.quadraticCurveTo(0, -32, 3.4, -26)
+        ctx.lineTo(3.4, -4)
+        ctx.closePath()
+        ctx.fill()
+        if (flame) paintAura(ctx, 0, -16, 15, '#ff9a4a', 0.5)
+      } else {
+        // mace: studded shaft + spiked head (iron nails for the Naglfar)
+        ctx.strokeStyle = '#4a3a2c'
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.moveTo(0, 8)
+        ctx.lineTo(0, -8)
+        ctx.stroke()
+        ctx.fillStyle = m.kind === 'naglfar' ? '#3c3444' : '#8cbadc'
+        ctx.beginPath()
+        ctx.arc(0, -14, 8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#d9d2c2'
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2
+          ctx.beginPath()
+          ctx.moveTo(Math.cos(a) * 7, -14 + Math.sin(a) * 7)
+          ctx.lineTo(Math.cos(a) * 12, -14 + Math.sin(a) * 12)
+          ctx.lineTo(Math.cos(a + 0.5) * 7, -14 + Math.sin(a + 0.5) * 7)
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
       ctx.restore()
 
       // head: deep-set glowing eyes, frost beard, horned helm

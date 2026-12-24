@@ -3,7 +3,7 @@
 import { drawMonster } from './GameCanvas'
 import { MONSTER_TYPES, monsterStats, type Monster } from './monsters'
 
-const kinds = ['pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'nidthogg', 'hel', 'mossling', 'gloomcap', 'fenrir', 'jotun', 'ravenscar', 'draugr', 'mossheart']
+const kinds = ['pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'nidthogg', 'hel', 'mossling', 'gloomcap', 'fenrir', 'jotun', 'ravenscar', 'surtr', 'jotun-king', 'naglfar', 'rime-jarl', 'ash-giant', 'draugr', 'mossheart']
 const g = {
   player: { x: 0, y: 0 },
   bossFlags: {},
@@ -27,13 +27,20 @@ for (const kind of kinds) {
   document.body.append(fig)
   const ctx = cv.getContext('2d')!
   // drawMonster maps world -> screen via worldToScreen(m.x, m.y) - cam;
-  // pick world coords whose iso projection lands at the canvas center
+  // pick world coords whose iso projection lands at the canvas center,
+  // and zoom out for the big builds so weapons/shields stay in frame
   m.x = 7.5
   m.y = 3.75
+  const zoom = m.radius > 1.2 ? 0.45 : 1
   const draw = (tms: number) => {
     const time = tms / 1000
     ctx.clearRect(0, 0, cv.width, cv.height)
-    drawMonster(ctx, g, m, -30, 0, time)
+    ctx.save()
+    ctx.translate(cv.width / 2, cv.height / 2 + 30)
+    ctx.scale(zoom, zoom)
+    ctx.translate(-120, -180)
+    drawMonster(ctx, g, m, 0, 0, time)
+    ctx.restore()
     requestAnimationFrame(draw)
   }
   requestAnimationFrame(draw)
