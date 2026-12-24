@@ -32,11 +32,13 @@ export const SKILL_TREES: Record<string, Skill[]> = {
   vanguard: [
     { id: 'bash', name: 'Bash', glyph: '💥', jobReq: 1, sp: 8, cast: 0, cd: 4, range: 1.7, element: 'neutral', kind: 'attack', power: 220, desc: 'A crushing blow, 220% ATK' },
     { id: 'cleave', name: 'Cleave', glyph: '🌀', jobReq: 1, sp: 12, cast: 0, cd: 6, range: 1.7, element: 'neutral', kind: 'aoe', power: 160, radius: 1.8, desc: 'Sweep all enemies around you, 160% ATK' },
+    { id: 'skewer', name: 'Skewer', glyph: '🗡', jobReq: 12, sp: 15, cast: 0.2, cd: 7, range: 2.2, element: 'neutral', kind: 'attack', power: 240, pierceDef: 0.35, desc: 'Impale through armor, 240% ATK, ignores 35% DEF' },
     { id: 'provoke', name: 'Provoke', glyph: '😤', jobReq: 10, sp: 10, cast: 0, cd: 12, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'atk', pct: 20, dur: 10 }, desc: 'Rage: +20% ATK for 10s' },
     { id: 'guard', name: 'Guard Stance', glyph: '🛡', jobReq: 20, sp: 15, cast: 0, cd: 18, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'def', pct: 50, dur: 12 }, desc: '+50% DEF for 12s' },
   ],
   warden: [
     { id: 'double-shot', name: 'Double Shot', glyph: '➹', jobReq: 1, sp: 9, cast: 0, cd: 3.5, range: 4.5, element: 'neutral', kind: 'attack', power: 130, targets: 1, desc: 'Two rapid arrows, 130% ATK each' },
+    { id: 'piercing-volley', name: 'Piercing Volley', glyph: '🏹', jobReq: 12, sp: 16, cast: 0.3, cd: 8, range: 4.5, element: 'neutral', kind: 'attack', power: 150, targets: 3, pierceDef: 0.3, desc: '150% ATK to 3 enemies, ignores 30% DEF' },
     { id: 'scatter-shot', name: 'Scatter Shot', glyph: '🎯', jobReq: 1, sp: 11, cast: 0, cd: 5, range: 4.5, element: 'neutral', kind: 'aoe', power: 130, radius: 1.6, desc: 'A fan of arrows, 130% ATK to all in the area' },
     { id: 'piercing', name: 'Piercing Arrow', glyph: '🎯', jobReq: 10, sp: 14, cast: 0.4, cd: 7, range: 5, element: 'wind', kind: 'attack', power: 260, desc: '260% ATK, ignores half DEF' },
     { id: 'eagle-eye', name: 'Eagle Eye', glyph: '👁', jobReq: 20, sp: 12, cast: 0, cd: 15, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'crit', pct: 50, dur: 10 }, desc: '+50% CRIT for 10s' },
@@ -45,11 +47,13 @@ export const SKILL_TREES: Record<string, Skill[]> = {
   seidr: [
     { id: 'firebolt', name: 'Firebolt', glyph: '🔥', jobReq: 1, sp: 10, cast: 0.5, cd: 2.5, range: 4.5, element: 'fire', kind: 'attack', power: 200, desc: 'Hurl fire, 200% MATK' },
     { id: 'frost-nova', name: 'Frost Nova', glyph: '❄', jobReq: 10, sp: 18, cast: 0.5, cd: 8, range: 4, element: 'ice', kind: 'aoe', power: 140, radius: 2, desc: 'Freeze the area, 140% MATK' },
+    { id: 'arcane-bolt', name: 'Arcane Bolt', glyph: '🔮', jobReq: 12, sp: 17, cast: 0.4, cd: 6, range: 4.5, element: 'neutral', kind: 'attack', power: 240, desc: 'Pure arcane force, 240% MATK' },
     { id: 'chain-lightning', name: 'Chain Lightning', glyph: '⚡', jobReq: 20, sp: 22, cast: 0.6, cd: 9, range: 4.5, element: 'wind', kind: 'attack', power: 130, targets: 3, desc: 'Arcs to 3 enemies, 130% MATK' },
     { id: 'frost-weapon', name: 'Frost Weapon', glyph: '🧊', jobReq: 20, sp: 15, cast: 0, cd: 20, range: 0, element: 'ice', kind: 'buff', power: 0, buff: { stat: 'matk', pct: 20, dur: 15 }, desc: '+20% MATK for 15s' },
   ],
   volva: [
     { id: 'mend-ward', name: 'Mend Ward', glyph: '💚', jobReq: 1, sp: 12, cast: 0.5, cd: 4, range: 0, element: 'holy', kind: 'heal', power: 25, desc: 'Heal 25% of max HP' },
+    { id: 'holy-lance', name: 'Holy Lance', glyph: '⛪', jobReq: 12, sp: 15, cast: 0.4, cd: 7, range: 4.5, element: 'holy', kind: 'attack', power: 230, desc: 'A lance of light, 230% MATK' },
     { id: 'holy-wave', name: 'Sacred Wave', glyph: '💫', jobReq: 1, sp: 12, cast: 0.4, cd: 7, range: 4.5, element: 'holy', kind: 'aoe', power: 140, radius: 2, desc: 'A holy ripple, 140% MATK to all nearby' },
     { id: 'smite', name: 'Smite', glyph: '🌟', jobReq: 10, sp: 14, cast: 0.5, cd: 5, range: 4.5, element: 'holy', kind: 'attack', power: 180, desc: 'Holy strike, 180% MATK' },
     { id: 'blessing', name: 'Blessing', glyph: '🕊', jobReq: 20, sp: 18, cast: 0, cd: 20, range: 0, element: 'holy', kind: 'buff', power: 0, buff: { stat: 'matk', pct: 15, dur: 20 }, desc: '+15% MATK and +15% ATK for 20s' },
@@ -57,12 +61,14 @@ export const SKILL_TREES: Record<string, Skill[]> = {
   ],
   smith: [
     { id: 'coin-throw', name: 'Coin Throw', glyph: '🪙', jobReq: 1, sp: 6, cast: 0, cd: 3, range: 4, element: 'neutral', kind: 'attack', power: 250, silverCost: 5, desc: 'Throw money. 250% ATK, costs 5 silver' },
+    { id: 'molten-swing', name: 'Molten Swing', glyph: '🌋', jobReq: 12, sp: 17, cast: 0.3, cd: 8, range: 1.9, element: 'fire', kind: 'aoe', power: 210, radius: 1.8, desc: 'A slag-heavy swing, 210% ATK to all nearby' },
     { id: 'hammer-fall', name: 'Hammer Fall', glyph: '🔨', jobReq: 10, sp: 16, cast: 0.5, cd: 8, range: 1.9, element: 'neutral', kind: 'aoe', power: 180, radius: 1.8, desc: 'Ground slam, 180% ATK' },
     { id: 'overcharge', name: 'Overcharge', glyph: '⚙', jobReq: 20, sp: 12, cast: 0, cd: 16, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'aspd', pct: 30, dur: 10 }, desc: '+30% ASPD for 10s' },
     { id: 'trade-eye', name: 'Trade Eye', glyph: '💰', jobReq: 20, sp: 10, cast: 0, cd: 25, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'silver', pct: 30, dur: 30 }, desc: '+30% silver drops for 30s' },
   ],
   shadewalker: [
     { id: 'venom-slash', name: 'Venom Slash', glyph: '🗡', jobReq: 1, sp: 8, cast: 0, cd: 3, range: 1.7, element: 'shadow', kind: 'attack', power: 160, desc: 'Shadowed cut, 160% ATK' },
+    { id: 'cutthroat', name: 'Cutthroat', glyph: '🩸', jobReq: 12, sp: 14, cast: 0, cd: 7, range: 1.7, element: 'shadow', kind: 'attack', power: 280, critBonus: 0.25, desc: '280% ATK, +25% crit chance' },
     { id: 'fan-of-knives', name: 'Fan of Knives', glyph: '🔪', jobReq: 1, sp: 10, cast: 0, cd: 6, range: 1.8, element: 'shadow', kind: 'aoe', power: 150, radius: 1.8, desc: 'Blades fly in a fan, 150% ATK to all nearby' },
     { id: 'backstab', name: 'Backstab', glyph: '🔻', jobReq: 10, sp: 12, cast: 0, cd: 6, range: 1.7, element: 'shadow', kind: 'attack', power: 300, desc: '300% ATK with doubled crit chance' },
     { id: 'steal', name: 'Steal', glyph: '🤲', jobReq: 20, sp: 8, cast: 0, cd: 8, range: 1.7, element: 'neutral', kind: 'attack', power: 100, desc: '100% ATK + bonus silver on hit' },
