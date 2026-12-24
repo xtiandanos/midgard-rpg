@@ -948,7 +948,7 @@ export function update(g: GameState, dt: number): void {
   }
 
   // ---- auto-attack & chase
-  g.attackCd -= dt * buffMult(g, 'aspd')
+  g.attackCd = Math.max(-1, g.attackCd - dt * buffMult(g, 'aspd'))
   // aggression mode: lock onto the nearest enemy within a wide leash
   if (alive && g.autoAttack && g.targetMonster == null && !g.casting) {
     let near: Monster | null = null

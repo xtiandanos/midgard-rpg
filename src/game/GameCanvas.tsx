@@ -1467,6 +1467,10 @@ export function drawMonster(
     ctx.translate(ldir * lungeT * 6, 0)
   }
 
+  // face the travel/aggro direction — monsters used to render right-facing
+  // only because the facing flag was never applied to the render
+  ctx.scale(m.facing || 1, 1)
+
   const leg = (lx: number, lz: number, w: number, h: number) => {
     ctx.save()
     ctx.translate(lx, lz)
@@ -2687,15 +2691,27 @@ export function drawMonster(
         ctx.quadraticCurveTo(hx - 6, hyy - 8, hx - 10, hyy - 6)
         ctx.stroke()
       }
-      // jaw + inner glow (breath color)
+      // snapping jaw: opens and closes on a hinge, breath glow between
+      const jawOpen = 1.5 + Math.sin(time * 3) * 2.5 // 0..4 gap
       ctx.fillStyle = dark
       ctx.beginPath()
-      ctx.moveTo(24, hy + 2)
-      ctx.lineTo(33, hy + 5 + Math.sin(time * 2) * 1.5)
-      ctx.lineTo(24, hy + 6)
+      ctx.moveTo(22, hy + 1) // hinge
+      ctx.lineTo(33, hy + 3 + jawOpen)
+      ctx.lineTo(23, hy + 6)
       ctx.closePath()
       ctx.fill()
-      paintAura(ctx, 28, hy + 4, 9, elemColor, 0.6)
+      // teeth on the upper jaw
+      ctx.fillStyle = '#f4efe2'
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath()
+        ctx.moveTo(24 + i * 3, hy + 1)
+        ctx.lineTo(25.5 + i * 3, hy + 4 + jawOpen * 0.4)
+        ctx.lineTo(27 + i * 3, hy + 1)
+        ctx.closePath()
+        ctx.fill()
+      }
+      // breath glow follows the mouth
+      paintAura(ctx, 30, hy + 3 + jawOpen * 0.5, 8 + jawOpen, elemColor, 0.55)
       // glowing element eye with halo
       paintAura(ctx, 25, hy - 3, 5.5, elemColor, 0.55)
       ctx.fillStyle = '#ffe9a8'
@@ -3104,7 +3120,7 @@ export function drawPlayer(
   // mirror around the hero's vertical axis so they face travel direction
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(CHAR_SCALE, CHAR_SCALE)
+  ctx.scale(CHAR_SCALE * (p.facing || 1), CHAR_SCALE)
 
   const equip = g.char.equipment
   const armorDef = equip.armor ? EQUIPMENT[equip.armor.defId] : null
@@ -3703,7 +3719,7 @@ export function drawPlayer(
 
   ctx.restore() // end hero mirror
 
-  drawHeroWeapon(ctx, g, x, y, bob, classColor, CHAR_SCALE)
+  drawHeroWeapon(ctx, g, x, y, bob, classColor, CHAR_SCALE, p.facing || 1)
 }
 
 function drawHeroWeapon(
@@ -3714,20 +3730,23 @@ function drawHeroWeapon(
   bob: number,
   _classColor: string,
   scale = 1,
+  facing = 1,
 ) {
   const cls = g.char.classId
-  const swing = Math.max(0, 1 - g.attackCd * 3) // 1 right after firing
+  // clamp! attackCd decrements forever, so an unclamped swing drew the
+  // weapon blades with effectively unlimited length after a few minutes
+  const swing = Math.max(0, Math.min(1, 1 - g.attackCd * 3)) // 1 right after firing
   const weaponDefId = g.char.equipment.weapon?.defId
   const wdef = weaponDefId ? EQUIPMENT[weaponDefId] : null
   const tint = wdef ? RARITY_COLORS[wdef.rarity] : null
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(scale, scale)
+  ctx.scale(scale * facing, scale)
   ctx.translate(-x, -y)
 
   ctx.save()
   ctx.translate(x, y)
-  ctx.rotate(swing * 0.35) // weapon arc on attack
+  ctx.rotate(swing * 0.35 * facing) // weapon arc on attack
 
   if (cls === 'warden') {
     // bow: arc + string that draws back + nocked arrow
