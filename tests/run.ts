@@ -578,9 +578,9 @@ test('monster AGI/DEX vary by build; ranged monsters shoot and keep distance', (
   loadMap(g, 'meadow', { x: 20.5, y: 34 })
   g.autoAttack = false
   g.monsters = []
-  const st = monsterStats('storm-hawk', 20)
+  const st = monsterStats('storm-hawk', 5) // low lv: hero must survive the barrage
   const hawk = {
-    id: g.nextId.n++, kind: 'storm-hawk', lv: 20, radius: 0.5, speed: 2.8,
+    id: g.nextId.n++, kind: 'storm-hawk', lv: 5, radius: 0.5, speed: 2.8,
     facing: 1 as 1 | -1, zoneR: 5, hp: st.maxHp, maxHp: st.maxHp,
     x: 20.5, y: 30, homeX: 20.5, homeY: 30, tx: 20.5, ty: 30, roamAt: 0,
     aggro: true, atkCd: 0.5, hitAt: -99, dead: false, respawnAt: 0,

@@ -37,6 +37,7 @@ export const SKILL_TREES: Record<string, Skill[]> = {
   ],
   warden: [
     { id: 'double-shot', name: 'Double Shot', glyph: '➹', jobReq: 1, sp: 9, cast: 0, cd: 3.5, range: 4.5, element: 'neutral', kind: 'attack', power: 130, targets: 1, desc: 'Two rapid arrows, 130% ATK each' },
+    { id: 'scatter-shot', name: 'Scatter Shot', glyph: '🎯', jobReq: 1, sp: 11, cast: 0, cd: 5, range: 4.5, element: 'neutral', kind: 'aoe', power: 130, radius: 1.6, desc: 'A fan of arrows, 130% ATK to all in the area' },
     { id: 'piercing', name: 'Piercing Arrow', glyph: '🎯', jobReq: 10, sp: 14, cast: 0.4, cd: 7, range: 5, element: 'wind', kind: 'attack', power: 260, desc: '260% ATK, ignores half DEF' },
     { id: 'eagle-eye', name: 'Eagle Eye', glyph: '👁', jobReq: 20, sp: 12, cast: 0, cd: 15, range: 0, element: 'neutral', kind: 'buff', power: 0, buff: { stat: 'crit', pct: 50, dur: 10 }, desc: '+50% CRIT for 10s' },
     { id: 'arrow-rain', name: 'Arrow Rain', glyph: '🌧', jobReq: 20, sp: 20, cast: 0.6, cd: 10, range: 5, element: 'neutral', kind: 'aoe', power: 150, radius: 2, desc: 'Rain arrows on an area, 150% ATK' },
