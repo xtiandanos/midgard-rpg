@@ -47,9 +47,10 @@ import { MAX_BASE_LV, adoptHero, createCharacter, migrateCharacter, rebalanceSta
 import { DROP_TABLES, EQUIPMENT, ITEMS, SHOP_STOCK, socketCount } from '../src/game/items'
 import { createGame, advance, setTarget, castSkill, usePotion, useSpPotion, respawnPlayer, loadMap, currentMap, killMonster } from '../src/game/engine'
 import { getMap, isWalkable } from '../src/game/maps'
-import { spawnMonstersForMap, bossAnchors, bossMapIds, monsterStats, MONSTER_TYPES, ZONES } from '../src/game/monsters'
+import { spawnMonstersForMap, bossAnchors, bossMapIds, findMonsterHabitat, monsterStats, MONSTER_TYPES, ZONES } from '../src/game/monsters'
 import { PETS } from '../src/game/pets'
 import { GEAR_SKILLS, getSkillsFor } from '../src/game/skills'
+import { STORY, CONTRACTS } from '../src/game/quests'
 import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
 import { InputController } from '../src/game/input'
@@ -597,6 +598,24 @@ test('monster AGI/DEX vary by build; ranged monsters shoot and keep distance', (
   assert.ok(c.hp < hp0, 'ranged monster damaged the hero from afar')
   assert.ok(minDist > 2.5, `ranged monster never closed to melee (min dist ${minDist.toFixed(1)})`)
   assert.ok(g.projectiles.some((p) => p.hostile) || c.hp < hp0, 'hostile projectiles fired')
+})
+
+test('quest locate: every huntable monster resolves to a walkable habitat', () => {
+  // contracts + kill-type story chapters must all be locatable
+  for (const c of CONTRACTS) {
+    const spot = findMonsterHabitat(c.kind)
+    assert.ok(spot, `contract target ${c.kind} has a habitat`)
+    const map = getMap(spot.mapId)
+    assert.ok(isWalkable(map, Math.floor(spot.x), Math.floor(spot.y)), `${c.kind} habitat walkable`)
+  }
+  for (const ch of STORY) {
+    if (ch.type === 'collect') continue
+    const spot = findMonsterHabitat(ch.kind)
+    assert.ok(spot, `story target ${ch.kind} has a habitat`)
+  }
+  // story chapter monsters are real species with a habitat on an existing map
+  const unknown = findMonsterHabitat('not-a-monster')
+  assert.equal(unknown, null, 'unknown kinds resolve to no habitat')
 })
 
 test('render runs headless without throwing', () => {

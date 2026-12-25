@@ -2,7 +2,9 @@ import { STORY, CONTRACTS } from '../game/quests'
 import type { Character } from '../game/character'
 import { ITEMS } from '../game/items'
 import type { GameState } from '../game/engine'
-import { MONSTER_TYPES } from '../game/monsters'
+import { MONSTER_TYPES, findMonsterHabitat } from '../game/monsters'
+import { loadMap } from '../game/engine'
+import { getMap } from '../game/maps'
 
 // QuestPanel — the Quest Board: story chapters + repeatable contracts.
 export default function QuestPanel({
@@ -56,6 +58,16 @@ export default function QuestPanel({
     onUpdate({ ...hero })
   }
 
+  // auto-locate: travel instantly to the territory where the target lives
+  const locate = (kind: string) => {
+    const g = gameRef.current
+    const spot = findMonsterHabitat(kind)
+    if (!g || !spot) return
+    loadMap(g, spot.mapId, { x: spot.x, y: spot.y })
+    g.toast = { text: `🧭 ${MONSTER_TYPES[kind]?.name ?? kind} — ${getMap(spot.mapId).name}`, t0: g.t }
+    onClose()
+  }
+
   return (
     <div className="mc-sheet">
       <div className="mc-sheet-head">
@@ -86,17 +98,24 @@ export default function QuestPanel({
               {ch.rewardPotions ? ` + ${ch.rewardPotions} potions` : ''}
             </small>
           </div>
-          <button
-            className="mc-btn mc-start"
-            disabled={
-              ch.type === 'collect'
-                ? (hero.inventory[ch.kind] ?? 0) < ch.count
-                : progressOf(ch.id) < ch.count
-            }
-            onClick={completeStory}
-          >
-            Complete Chapter
-          </button>
+          <div className="mc-quest-row">
+            <button
+              className="mc-btn mc-start"
+              disabled={
+                ch.type === 'collect'
+                  ? (hero.inventory[ch.kind] ?? 0) < ch.count
+                  : progressOf(ch.id) < ch.count
+              }
+              onClick={completeStory}
+            >
+              Complete Chapter
+            </button>
+            {ch.type !== 'collect' && (
+              <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[ch.kind]?.name ?? ch.kind} lives`} onClick={() => locate(ch.kind)}>
+                🧭 Locate
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <p className="mc-inv-empty">Saga complete — more chapters come with new lands.</p>
@@ -122,9 +141,14 @@ export default function QuestPanel({
                 )}
               </div>
               {!isActive ? (
-                <button className="mc-btn" onClick={() => acceptContract(c.id, c.kind, c.count)}>
-                  Accept
-                </button>
+                <div className="mc-quest-row">
+                  <button className="mc-btn" onClick={() => acceptContract(c.id, c.kind, c.count)}>
+                    Accept
+                  </button>
+                  <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[c.kind]?.name ?? c.kind} lives`} onClick={() => locate(c.kind)}>
+                    🧭
+                  </button>
+                </div>
               ) : (
                 <div className="mc-quest-row">
                   <button
@@ -133,6 +157,9 @@ export default function QuestPanel({
                     onClick={turnInContract}
                   >
                     Turn In
+                  </button>
+                  <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[c.kind]?.name ?? c.kind} lives`} onClick={() => locate(c.kind)}>
+                    🧭 Locate
                   </button>
                   <button className="mc-btn mc-sell" onClick={abandon}>
                     Abandon

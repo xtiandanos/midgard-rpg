@@ -503,6 +503,39 @@ const BOSS_ROAMS_RAW: Record<string, BossRoam[]> = {
   ],
 }
 
+export interface Habitat {
+  mapId: string
+  x: number
+  y: number
+}
+
+// locate where a species lives: its first spawn zone or boss roam area,
+// in upscaled world coordinates — used by the Quest Board's Locate button
+export function findMonsterHabitat(kind: string): Habitat | null {
+  // ZONES store upscaled coordinates already (zone() applies SCALE);
+  // boss roams store raw coords. Either way, snap to a walkable tile —
+  // zone centers can land on trees in forested maps.
+  for (const [mapId, zones] of Object.entries(ZONES)) {
+    for (const z of zones) {
+      if (z.kind !== kind) continue
+      const spot = clampToWalkable(mapId, z.cx + 1, z.cy + 1, z.cx, z.cy)
+      if (isWalkable(getMap(mapId), Math.floor(spot.x), Math.floor(spot.y))) {
+        return { mapId, x: spot.x, y: spot.y }
+      }
+    }
+  }
+  for (const [mapId, roams] of Object.entries(BOSS_ROAMS_RAW)) {
+    for (const b of roams) {
+      if (b.kind !== kind) continue
+      const spot = clampToWalkable(mapId, b.cx * SCALE + 1, b.cy * SCALE + 1, b.cx, b.cy)
+      if (isWalkable(getMap(mapId), Math.floor(spot.x), Math.floor(spot.y))) {
+        return { mapId, x: spot.x, y: spot.y }
+      }
+    }
+  }
+  return null
+}
+
 // world coordinates (same 3x scaling as spawn zones)
 export function bossAnchors(
   mapId: string,
