@@ -173,15 +173,30 @@ export default function QuestPanel({
                 )}
               </div>
               {doneToday ? (
-                <span className="mc-trial-ok">✔ Done today</span>
+                <div className="mc-quest-row">
+                  <span className="mc-trial-ok">✔ Done today</span>
+                  <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[c.kind]?.name ?? c.kind} lives`} onClick={() => locate(c.kind)}>
+                    🧭
+                  </button>
+                </div>
               ) : isActiveDaily ? (
-                <button className="mc-btn" disabled={active!.progress < active!.count} onClick={turnInDaily}>
-                  Turn In
-                </button>
+                <div className="mc-quest-row">
+                  <button className="mc-btn" disabled={active!.progress < active!.count} onClick={turnInDaily}>
+                    Turn In
+                  </button>
+                  <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[c.kind]?.name ?? c.kind} lives`} onClick={() => locate(c.kind)}>
+                    🧭
+                  </button>
+                </div>
               ) : (
-                <button className="mc-btn" onClick={() => acceptDaily(id, c.kind, c.count)}>
-                  Accept
-                </button>
+                <div className="mc-quest-row">
+                  <button className="mc-btn" onClick={() => acceptDaily(id, c.kind, c.count)}>
+                    Accept
+                  </button>
+                  <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[c.kind]?.name ?? c.kind} lives`} onClick={() => locate(c.kind)}>
+                    🧭
+                  </button>
+                </div>
               )}
             </div>
           )
