@@ -206,8 +206,11 @@ export default function QuestPanel({
       <h3 className="mc-contracts-title">Hunting Contracts (repeatable)</h3>
       <div className="mc-shop-list">
         {CONTRACTS.map((c) => {
-          if (active && active.id !== c.id) return null
-          const isActive = active?.id === c.id
+          // a DAILY active quest coexists with the repeatable list — only an
+          // active REPEATABLE contract hides the other repeatables
+          const activeIsDaily = !!active && active.id.startsWith('daily:')
+          if (active && !activeIsDaily && active.id !== c.id) return null
+          const isActive = !activeIsDaily && active?.id === c.id
           return (
             <div className="mc-shop-row" key={c.id}>
               <span className="mc-shop-icon">📜</span>
@@ -224,7 +227,11 @@ export default function QuestPanel({
               </div>
               {!isActive ? (
                 <div className="mc-quest-row">
-                  <button className="mc-btn" onClick={() => acceptContract(c.id, c.kind, c.count)}>
+                  <button
+                    className="mc-btn"
+                    title={activeIsDaily ? 'Accepting replaces your active daily quest' : undefined}
+                    onClick={() => acceptContract(c.id, c.kind, c.count)}
+                  >
                     Accept
                   </button>
                   <button className="mc-btn" title={`Travel to where ${MONSTER_TYPES[c.kind]?.name ?? c.kind} lives`} onClick={() => locate(c.kind)}>
