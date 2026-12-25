@@ -188,9 +188,9 @@ export const JOBS: Record<string, JobDef> = {
     statBonus: { int: 8, luk: 3 }, trial: { kind: 'gravebloom', count: 12 },
   },
   monk: {
-    id: 'monk', name: 'Battle Monk', desc: 'Prayers are said with knuckles.',
+    id: 'monk', name: 'Battle Monk', desc: 'Prayers are said with knuckles. Fast ones.',
     tier: 2, from: 'warpriest', matkPct: 0.28, atkPct: 0.12, hpPct: 0.2,
-    statBonus: { int: 4, str: 2, agi: 2 }, trial: { kind: 'mossheart', count: 2 },
+    statBonus: { str: 4, agi: 4 }, trial: { kind: 'mossheart', count: 2 },
   },
   'anvilborn': {
     id: 'anvilborn', name: 'Anvilborn', desc: 'Born in fire, tempered twice.',

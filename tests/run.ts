@@ -630,6 +630,27 @@ test('quest locate: every huntable monster resolves to a walkable habitat', () =
   assert.equal(unknown, null, 'unknown kinds resolve to no habitat')
 })
 
+test('holy rebound: priest heals scorch nearby undead', () => {
+  const c = createCharacter('Priest', 'volva')
+  const g = createGame(c)
+  loadMap(g, 'graveholm', { x: 17, y: 28 })
+  g.autoAttack = false
+  g.monsters = []
+  // a shadow monster right next to the hero (within the rebound pulse)
+  const st = monsterStats('draugr', 10)
+  const m = {
+    id: g.nextId.n++, kind: 'draugr', lv: 10, radius: 0.7, speed: 1, facing: 1 as 1 | -1,
+    zoneR: 5, hp: st.maxHp, maxHp: st.maxHp, x: 18, y: 28.2, homeX: 18, homeY: 28.2,
+    tx: 18, ty: 28.2, roamAt: 0, aggro: false, atkCd: 5, hitAt: -99, dead: false,
+    respawnAt: 0, exp: st.exp, jobExp: st.jobExp, silver: st.silver, atk: st.atk, def: st.def,
+  }
+  g.monsters = [m as never]
+  const hp0 = m.hp
+  c.sp = Math.max(c.sp, 12)
+  castSkill(g, 0) // Mend Ward (slot 0) — a holy heal
+  assert.ok(m.hp < hp0, `heal scorched nearby undead (${hp0} -> ${m.hp})`)
+})
+
 test('render runs headless without throwing', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
@@ -896,7 +917,7 @@ test('pets: buy swaps companion, pet fetches ground loot into the bag', () => {
 })
 
 test('new maps: emberwaste + heldepth exist, connect, and spawn validly', () => {
-  for (const id of ['meadow', 'grove', 'catacombs', 'jotunhold', 'emberwaste', 'heldepth']) {
+  for (const id of ['meadow', 'grove', 'catacombs', 'jotunhold', 'emberwaste', 'heldepth', 'graveholm']) {
     const m = getMap(id)
     assert.ok(isWalkable(m, Math.floor(m.spawn.x), Math.floor(m.spawn.y)), `${id} spawn walkable`)
     assert.ok(m.portals.length >= 1, `${id} has portals`)
@@ -914,6 +935,8 @@ test('new maps: emberwaste + heldepth exist, connect, and spawn validly', () => 
   assert.ok(getMap('catacombs').portals.some((p) => p.to === 'heldepth'), 'catacombs descends to heldepth')
   assert.ok(getMap('heldepth').portals.some((p) => p.to === 'catacombs'), 'heldepth returns to catacombs')
   assert.ok(getMap('jotunhold').portals.some((p) => p.to === 'emberwaste'), 'jotunhold crosses to emberwaste')
+  assert.ok(getMap('catacombs').portals.some((p) => p.to === 'graveholm'), 'catacombs opens graveholm')
+  assert.ok(getMap('graveholm').portals.some((p) => p.to === 'catacombs'), 'graveholm returns to catacombs')
   assert.ok(getMap('emberwaste').portals.some((p) => p.to === 'jotunhold'), 'emberwaste returns to jotunhold')
 })
 
@@ -931,6 +954,11 @@ test('new monsters: wastes + helheim types, zones, boss anchors, drop tables', (
     assert.ok(DROP_TABLES[k], `${k} has a drop table`)
     for (const [id] of DROP_TABLES[k]) assert.ok(ITEMS[id] || EQUIPMENT[id], `${k} drops real item ${id}`)
   }
+  // the Barrow-King is the Graveholm MVP — zone-spawned, with drops
+  const bk = MONSTER_TYPES['barrow-king']
+  assert.ok(bk?.mvp && !bk.boss, 'barrow-king is a zone-spawn MVP')
+  assert.ok(DROP_TABLES['barrow-king'], 'barrow-king has a drop table')
+  assert.ok(ZONES.graveholm.some((z) => z.kind === 'barrow-king'), 'barrow-king zones in graveholm')
   assert.deepEqual(bossMapIds().sort(), ['catacombs', 'emberwaste', 'grove', 'heldepth', 'jotunhold', 'meadow'].sort(), 'boss maps include the new realms')
   assert.ok(bossAnchors('emberwaste')[0].kind === 'surtr', 'surtr roams emberwaste')
   assert.ok(bossAnchors('heldepth')[0].kind === 'hel', 'hel roams heldepth')

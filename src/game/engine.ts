@@ -355,6 +355,28 @@ function payCost(g: GameState, skill: Skill): void {
   g.cooldowns[skill.id] = g.t + skill.cd
 }
 
+// holy rebound: priestly heals scorch nearby UNDEAD (shadow creatures) —
+// in a single-player world, heals pull double duty as anti-undead bombs
+function holyRebound(
+  g: GameState,
+  skill: Skill,
+  buffs: Buffs,
+): void {
+  if (skill.element !== 'holy') return
+  const pulseR = (skill.radius ?? 0) + 3.5
+  for (const m2 of g.monsters) {
+    if (m2.dead) continue
+    if (MONSTER_TYPES[m2.kind].element !== 'shadow') continue
+    if (Math.hypot(m2.x - g.player.x, m2.y - g.player.y) > pulseR) continue
+    const res = hitMonster(g.char, buffs, m2, { power: skill.power * 1.5, element: 'holy', magic: true })
+    if (!res.missed) {
+      applyDamage(g, m2, res.dmg, res.crit, false)
+      addFloat(g, m2.x, m2.y, `${res.dmg}`, '#ffe08a')
+      addBlast(g, { x: m2.x, y: m2.y, r: 1.2, life: 0.5, color: 0xffe08a, style: 'spark' as Blast['style'] })
+    }
+  }
+}
+
 function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void {
   const buffs = activeBuffs(g)
 
@@ -364,6 +386,7 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     g.char.hp = Math.min(d.maxHp, g.char.hp + amount)
     addBlast(g, { x: g.player.x, y: g.player.y, r: 1.6, life: 0.7, color: 0x8fdc6a, style: 'heal' })
     addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
+    holyRebound(g, skill, buffs)
     return
   }
   if (skill.kind === 'buff' && skill.buff) {
@@ -387,6 +410,7 @@ function executeSkill(g: GameState, skill: Skill, primary: Monster | null): void
     g.sfx.push('cast')
     addBlast(g, { x: g.player.x, y: g.player.y, r: 2.2, life: 0.8, color: 0x8fdc6a, style: 'heal' })
     addFloat(g, g.player.x, g.player.y, `+${amount}`, '#8fdc6a')
+    holyRebound(g, skill, buffs)
     return
   }
 

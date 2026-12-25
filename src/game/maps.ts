@@ -268,6 +268,7 @@ function genCatacombs(): GameMap {
   // heldepth's return portal drops the hero south of the room — clear of
   // the north portal's (upscaled) radius so arrivals don't bounce back out
   map.portals.push({ x: 6, y: 6, r: 1.5, label: 'Descend: Helheim Depths', to: 'heldepth', spawn: { x: 18, y: 9 } })
+  map.portals.push({ x: 28, y: 6, r: 1.5, label: 'Enter Graveholm Barrows', to: 'graveholm', spawn: { x: 17, y: 28 } })
 
   // dungeon dressing: bone piles, rubble, and lit braziers in room centers
   scatterDecor(b, 14, 900, ['bones', 'rubble'], [T_STONE])
@@ -362,6 +363,31 @@ function genHeldepth(): GameMap {
   return map
 }
 
+// --- Graveholm Barrows: undead burial fields (Lv 30–40), holy ground
+function genGraveholm(): GameMap {
+  const b = makeBuilder('graveholm', 'Graveholm Barrows', 34, 34)
+  const { map } = b
+
+  // barren stone plain ringed by earth walls, dotted with burial mounds
+  for (let x = 0; x < map.w; x++) {
+    for (let y = 0; y < map.h; y++) {
+      const edge = x < 2 || y < 2 || x > map.w - 3 || y > map.h - 3
+      b.set(x, y, edge ? T_WALL : rnd(x * 9 + y * 15) > 0.88 ? T_ROCK : T_STONE)
+    }
+  }
+
+  path(b, 17, 4, 17, 28, 3)
+  path(b, 5, 17, 29, 17, 3)
+  map.spawn = { x: 17, y: 28 }
+
+  // back to the catacombs
+  map.portals.push({ x: 17, y: 26, r: 1.5, label: 'Back to the Catacombs', to: 'catacombs', spawn: { x: 22, y: 6 } })
+
+  // grave dressing: bone piles and lit braziers over the barrows
+  scatterDecor(b, 20, 1900, ['bones', 'rubble', 'brazier'], [T_STONE], [{ x: 17, y: 28 }])
+  return map
+}
+
 // 3x world scale: monsters get real territory, rooms become halls.
 // Upsamples the tile grid (each tile -> 3x3 block) and scales every
 // world coordinate (decor, portals, spawn, NPCs) to match.
@@ -411,7 +437,9 @@ export function getMap(id: string): GameMap {
               ? genEmberwaste()
               : id === 'heldepth'
                 ? genHeldepth()
-                : genMeadow(),
+                : id === 'graveholm'
+                  ? genGraveholm()
+                  : genMeadow(),
       3,
     )
     cache.set(id, m)

@@ -385,6 +385,11 @@ export const DROP_TABLES: Record<string, [string, number][]> = {
     ['hel-shroud', 1], ['gem-amethyst', 0.9], ['rune-ward', 0.5], ['svart-anvil', 0.08],
     ['skugg-blade', 0.1], ['allseer-helm', 0.12], ['hermod-boots', 0.1],
   ],
+  'barrow-king': [
+    ['draugr-relic', 1], ['dirge-scroll', 0.7], ['gem-amethyst', 0.8],
+    ['spiritsong-circlet', 0.25], ['allseer-helm', 0.12],
+    ['stormstride-boots', 0.25],
+  ],
   // arachnid, wyrm and steed world bosses
   'pegasus-of-vigrid': [
     ['moth-dust', 1], ['storm-feather', 0.6], ['gem-topaz', 0.7], ['rune-luck', 0.5],

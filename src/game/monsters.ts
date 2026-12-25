@@ -88,6 +88,12 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', mvp: true,
     desc: 'MINI-BOSS: king of the Catacombs. His court is endless.',
   },
+  'barrow-king': {
+    id: 'barrow-king', name: 'The Barrow-King', element: 'shadow', shape: 'wraith', color: '#5c665a',
+    hpBase: 190, dmgBase: 17, speed: 1.3, aggressive: true, radius: 1.15,
+    personality: 'aggressive', mvp: true,
+    desc: 'MINI-BOSS: every barrow has a king. This one still collects taxes.',
+  },
   jotun: {
     id: 'jotun', name: 'Jotun Sentinel', element: 'ice', shape: 'giant', color: '#7ea8c8',
     hpBase: 90, dmgBase: 12, speed: 1.0, aggressive: true, radius: 1.0,
@@ -413,6 +419,14 @@ export const ZONES: Record<string, SpawnZone[]> = {
     zone('rime-jarl', 33, 2, 24, 10, 4),
     zone('fenrisbreaker', 35, 1, 20, 6, 2),
     zone('jotun-king', 38, 1, 32, 32, 2),
+  ],
+  graveholm: [
+    zone('draugr', 30, 10, 10, 10, 7),
+    zone('barrow-wight', 32, 6, 24, 10, 6),
+    zone('acolyte', 33, 8, 8, 24, 6),
+    zone('chorister', 35, 6, 24, 24, 5),
+    zone('catacomb-guardian', 36, 4, 16, 16, 5),
+    zone('barrow-king', 42, 2, 28, 28, 3),
   ],
   emberwaste: [
     zone('ember-wisp', 35, 5, 10, 10, 6),
