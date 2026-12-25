@@ -151,6 +151,8 @@ export const CONTRACTS: Contract[] = [
   { id: 'c-barrow-wight', title: 'Graveyard Shift', kind: 'barrow-wight', count: 8, rewardSilver: 700 },
   { id: 'c-chorister', title: 'Funeral Interrupted', kind: 'chorister', count: 6, rewardSilver: 800 },
   { id: 'c-catacomb-guardian', title: 'Guardian of the Barrows', kind: 'catacomb-guardian', count: 3, rewardSilver: 900 },
+  { id: 'c-bone-archer', title: 'Arrows of the Fallen', kind: 'bone-archer', count: 10, rewardSilver: 850 },
+  { id: 'c-wight-hound', title: 'Put the Hounds Down', kind: 'wight-hound', count: 8, rewardSilver: 750 },
 ]
 
 export interface ActiveContract {

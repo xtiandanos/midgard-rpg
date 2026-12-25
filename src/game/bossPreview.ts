@@ -3,7 +3,7 @@
 import { drawMonster } from './GameCanvas'
 import { MONSTER_TYPES, monsterStats, type Monster } from './monsters'
 
-const kinds = ['pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'nidthogg', 'hel', 'mossling', 'gloomcap', 'fenrir', 'jotun', 'ravenscar', 'barrow-king', 'surtr', 'jotun-king', 'naglfar', 'rime-jarl', 'ash-giant', 'draugr', 'mossheart']
+const kinds = ['pegasus-of-vigrid', 'tomb-tarantula', 'flame-scorpion', 'emberwyrm', 'frost-wyrm', 'nidthogg', 'hel', 'mossling', 'gloomcap', 'fenrir', 'jotun', 'ravenscar', 'grave-shambler', 'bone-archer', 'wight-hound', 'crypt-wisp', 'barrow-king', 'surtr', 'jotun-king', 'naglfar', 'rime-jarl', 'ash-giant', 'draugr', 'mossheart']
 const g = {
   player: { x: 0, y: 0 },
   bossFlags: {},

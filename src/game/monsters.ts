@@ -94,6 +94,26 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', mvp: true,
     desc: 'MINI-BOSS: every barrow has a king. This one still collects taxes.',
   },
+  'grave-shambler': {
+    id: 'grave-shambler', name: 'Grave Shambler', element: 'shadow', shape: 'slug', color: '#4e5a48',
+    hpBase: 90, dmgBase: 14, speed: 0.9, aggressive: true, radius: 0.8,
+    personality: 'aggressive', desc: 'Half-buried and in no hurry. The barrow dirt holds it together.',
+  },
+  'bone-archer': {
+    id: 'bone-archer', name: 'Bone Archer', element: 'shadow', shape: 'wraith', color: '#d9d2c2',
+    hpBase: 55, dmgBase: 15, speed: 1.7, aggressive: true, radius: 0.6, ranged: 4.5,
+    personality: 'aggressive', desc: 'A skeleton that never misses payment on its old debts.',
+  },
+  'wight-hound': {
+    id: 'wight-hound', name: 'Wight Hound', element: 'shadow', shape: 'wolf', color: '#5a6e5a',
+    hpBase: 70, dmgBase: 14, speed: 2.6, aggressive: true, radius: 0.75,
+    personality: 'assist', desc: 'Barrow dogs dig themselves out whenever a stranger walks by.',
+  },
+  'crypt-wisp': {
+    id: 'crypt-wisp', name: 'Crypt Wisp', element: 'shadow', shape: 'orb', color: '#887ab0',
+    hpBase: 48, dmgBase: 13, speed: 2.2, aggressive: true, radius: 0.5, ranged: 4,
+    personality: 'aggressive', desc: 'Grave-mist with a grudge. It drifts, it lingers, it stings.',
+  },
   jotun: {
     id: 'jotun', name: 'Jotun Sentinel', element: 'ice', shape: 'giant', color: '#7ea8c8',
     hpBase: 90, dmgBase: 12, speed: 1.0, aggressive: true, radius: 1.0,
@@ -433,11 +453,14 @@ export const ZONES: Record<string, SpawnZone[]> = {
     zone('jotun-king', 38, 1, 32, 32, 2),
   ],
   graveholm: [
-    zone('draugr', 30, 10, 10, 10, 7),
-    zone('barrow-wight', 32, 6, 24, 10, 6),
-    zone('acolyte', 33, 8, 8, 24, 6),
-    zone('chorister', 35, 6, 24, 24, 5),
-    zone('catacomb-guardian', 36, 4, 16, 16, 5),
+    zone('grave-shambler', 30, 10, 10, 10, 7),
+    zone('bone-archer', 34, 6, 24, 10, 6),
+    zone('wight-hound', 33, 8, 8, 24, 6),
+    zone('crypt-wisp', 31, 8, 8, 8, 5),
+    zone('barrow-wight', 32, 4, 24, 24, 5),
+    zone('draugr', 30, 6, 16, 16, 5),
+    zone('chorister', 35, 4, 24, 24, 4),
+    zone('catacomb-guardian', 36, 3, 16, 16, 4),
     zone('barrow-king', 42, 2, 28, 28, 3),
   ],
   emberwaste: [
