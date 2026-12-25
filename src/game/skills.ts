@@ -169,6 +169,15 @@ export const JOB_SKILLS: Record<string, Skill[]> = {
   voiddancer: [
     { id: 'void-flourish', name: 'Void Flourish', glyph: '🌌', jobReq: 0, sp: 26, cast: 0, cd: 9, range: 1.9, element: 'shadow', kind: 'attack', power: 320, targets: 3, desc: '320% ATK to 3 enemies' },
   ],
+  warpriest: [
+    { id: 'crusader-strike', name: 'Crusader Strike', glyph: '✝️', jobReq: 0, sp: 16, cast: 0, cd: 6, range: 1.9, element: 'holy', kind: 'aoe', power: 200, radius: 1.8, desc: 'Holy blow, 200% MATK to all nearby' },
+  ],
+  monk: [
+    { id: 'palm-thunder', name: 'Palm Thunder', glyph: '👊', jobReq: 0, sp: 24, cast: 0.1, cd: 9, range: 2.2, element: 'holy', kind: 'attack', power: 220, targets: 3, desc: '220% MATK to 3 enemies' },
+  ],
+  grandabbot: [
+    { id: 'heaven-palm', name: 'Heaven Palm', glyph: '🙏', jobReq: 0, sp: 40, cast: 0.5, cd: 15, range: 2.2, element: 'holy', kind: 'aoe', power: 380, radius: 2.4, desc: 'A palm strike from the sky, 380% MATK to all nearby' },
+  ],
 }
 
 // second-spec tier-2 signatures

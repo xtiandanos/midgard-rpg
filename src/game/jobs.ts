@@ -58,6 +58,11 @@ export const JOBS: Record<string, JobDef> = {
     tier: 1, from: 'volva', matkPct: 0.3,
     statBonus: { int: 5, luk: 2 }, trial: { kind: 'gloomcap', count: 12 },
   },
+  warpriest: {
+    id: 'warpriest', name: 'Battle Priest', desc: 'The word of the gods, delivered by fist.',
+    tier: 1, from: 'volva', matkPct: 0.18, atkPct: 0.1, hpPct: 0.15,
+    statBonus: { int: 3, str: 2, vit: 2 }, trial: { kind: 'draugr', count: 10 },
+  },
   forgemaster: {
     id: 'forgemaster', name: 'Forgemaster', desc: 'Weapons that remember their maker.',
     tier: 1, from: 'smith', atkPct: 0.22, defPct: 0.15,
@@ -182,6 +187,11 @@ export const JOBS: Record<string, JobDef> = {
     tier: 2, from: 'spiritweaver', matkPct: 0.38,
     statBonus: { int: 8, luk: 3 }, trial: { kind: 'gravebloom', count: 12 },
   },
+  monk: {
+    id: 'monk', name: 'Battle Monk', desc: 'Prayers are said with knuckles.',
+    tier: 2, from: 'warpriest', matkPct: 0.28, atkPct: 0.12, hpPct: 0.2,
+    statBonus: { int: 4, str: 2, agi: 2 }, trial: { kind: 'mossheart', count: 2 },
+  },
   'anvilborn': {
     id: 'anvilborn', name: 'Anvilborn', desc: 'Born in fire, tempered twice.',
     tier: 2, from: 'forgemaster', atkPct: 0.3, defPct: 0.3,
@@ -243,6 +253,11 @@ export const JOBS: Record<string, JobDef> = {
     id: 'void-oracle', name: 'Void Oracle', desc: 'Prophecy, weaponized.',
     tier: 3, from: 'grayseer', matkPct: 0.5,
     statBonus: { int: 9, luk: 5 }, trial: { kind: 'hauntking', count: 2 },
+  },
+  grandabbot: {
+    id: 'grandabbot', name: 'Grand Abbot', desc: 'The sky itself takes an oath.',
+    tier: 3, from: 'monk', matkPct: 0.4, hpPct: 0.3,
+    statBonus: { int: 8, vit: 5 }, trial: { kind: 'jotun-king', count: 1 },
   },
   runekeeper: {
     id: 'runekeeper', name: 'Runekeeper', desc: 'The old script obeys.',
