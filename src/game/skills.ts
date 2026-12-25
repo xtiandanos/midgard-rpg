@@ -160,7 +160,13 @@ export const JOB_SKILLS: Record<string, Skill[]> = {
   grayseer: [
     { id: 'seidr-mastery', name: 'Seiðr Mastery', glyph: '🔮', jobReq: 0, sp: 26, cast: 0, cd: 30, range: 0, element: 'shadow', kind: 'buff', power: 0, buff: { stat: 'matk', pct: 50, dur: 20 }, desc: '+50% MATK for 20s' },
   ],
-  runesmith: [
+  dawnfather: [
+    { id: 'judgment-of-valhalla', name: 'Judgment of Valhalla', glyph: '⚔️', jobReq: 0, sp: 42, cast: 1.1, cd: 16, range: 4.5, element: 'holy', kind: 'aoe', power: 380, radius: 3, desc: 'The Einherjar descend — 380% MATK in a vast holy ring' },
+  ],
+  'void-oracle': [
+    { id: 'the-unmaking', name: 'The Unmaking', glyph: '🕳️', jobReq: 0, sp: 44, cast: 1.1, cd: 16, range: 4.5, element: 'shadow', kind: 'aoe', power: 420, radius: 3.2, desc: 'Unwrite everything in the area — 420% MATK annihilation' },
+  ],
+    runesmith: [
     { id: 'rune-blow', name: 'Rune Blow', glyph: 'ᚱ', jobReq: 0, sp: 24, cast: 0.3, cd: 9, range: 1.8, element: 'neutral', kind: 'attack', power: 380, desc: '380% ATK, ignores 50% DEF' },
   ],
   reaper: [
