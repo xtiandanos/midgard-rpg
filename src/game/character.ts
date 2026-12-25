@@ -382,6 +382,7 @@ export function migrateCharacter(c: Partial<Character>): Character | null {
   if (!m.jobId) m.jobId = m.classId
   if (m.jobTier == null) m.jobTier = 0
   if (!m.quests || typeof m.quests.chapter !== 'number') m.quests = emptyQuests()
+  if (!m.quests.daily) m.quests.daily = { day: '', done: [] }
   if (typeof m.silver !== 'number') m.silver = 100
   if (!m.stats) m.stats = initialStats(m.classId)
   // THE BALANCE: level defines earned points; leftovers become the pool

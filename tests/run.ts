@@ -50,7 +50,7 @@ import { getMap, isWalkable } from '../src/game/maps'
 import { spawnMonstersForMap, bossAnchors, bossMapIds, findMonsterHabitat, monsterStats, MONSTER_TYPES, ZONES } from '../src/game/monsters'
 import { PETS } from '../src/game/pets'
 import { GEAR_SKILLS, getSkillsFor } from '../src/game/skills'
-import { STORY, CONTRACTS } from '../src/game/quests'
+import { STORY, CONTRACTS, dailyContractIds, todayKey, timeToRefresh, DAILY_REWARD_MULT } from '../src/game/quests'
 import { tier1Options, tier3Options } from '../src/game/jobs'
 import { render } from '../src/game/GameCanvas'
 import { InputController } from '../src/game/input'
@@ -598,6 +598,18 @@ test('monster AGI/DEX vary by build; ranged monsters shoot and keep distance', (
   assert.ok(c.hp < hp0, 'ranged monster damaged the hero from afar')
   assert.ok(minDist > 2.5, `ranged monster never closed to melee (min dist ${minDist.toFixed(1)})`)
   assert.ok(g.projectiles.some((p) => p.hostile) || c.hp < hp0, 'hostile projectiles fired')
+})
+
+test('daily contracts: rotate per day, 3 picks, deterministic, refresh countdown', () => {
+  const d1 = todayKey(new Date('2026-12-25T10:00:00'))
+  const d2 = todayKey(new Date('2026-12-26T10:00:00'))
+  const picks1 = dailyContractIds(d1)
+  const picks2 = dailyContractIds(d2)
+  assert.equal(picks1.length, 3, '3 daily contracts per day')
+  assert.ok(picks1.every((id) => CONTRACTS.some((c) => c.id === id)), 'daily picks are real contracts')
+  assert.deepEqual(picks1, dailyContractIds(d1), 'same day -> same picks (deterministic)')
+  assert.notDeepEqual(picks1, picks2, 'different days rotate the picks')
+  assert.match(timeToRefresh(new Date('2026-12-25T10:00:00')), /^\d{2}:\d{2}:\d{2}$/, 'countdown format')
 })
 
 test('quest locate: every huntable monster resolves to a walkable habitat', () => {

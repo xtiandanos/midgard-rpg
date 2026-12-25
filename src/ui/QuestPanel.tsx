@@ -1,4 +1,5 @@
-import { STORY, CONTRACTS } from '../game/quests'
+import { STORY, CONTRACTS, dailyContractIds, todayKey, timeToRefresh, DAILY_REWARD_MULT } from '../game/quests'
+import { useEffect, useState } from 'react'
 import type { Character } from '../game/character'
 import { ITEMS } from '../game/items'
 import type { GameState } from '../game/engine'
@@ -20,6 +21,36 @@ export default function QuestPanel({
 }) {
   const ch = STORY[hero.quests.chapter - 1]
   const active = hero.quests.active
+
+  // dailies: 3 rotating contracts, live countdown to the midnight refresh
+  const [, setClock] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setClock((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const day = todayKey()
+  const dailyDone = hero.quests.daily?.day === day ? hero.quests.daily.done : []
+  const dailyIds = dailyContractIds(day)
+  const countdown = timeToRefresh()
+
+  const isDailyDone = (id: string): boolean => dailyDone.includes(id)
+  const markDailyDone = (id: string) => {
+    const d = hero.quests.daily?.day === day ? hero.quests.daily.done : []
+    hero.quests.daily = { day, done: [...d, id] }
+  }
+  const acceptDaily = (id: string, kind: string, count: number) => {
+    hero.quests.active = { id: `daily:${id}`, kind, count, progress: 0 }
+  }
+  const turnInDaily = () => {
+    if (!active || !active.id.startsWith('daily:')) return
+    const base = CONTRACTS.find((x) => x.id === active.id.slice(6))
+    if (!base) return
+    hero.silver += Math.round(base.rewardSilver * DAILY_REWARD_MULT)
+    hero.potions += 1
+    markDailyDone(base.id)
+    if (gameRef.current) gameRef.current.sfx.push('coin')
+    onUpdate({ ...hero })
+  }
 
   const progressOf = (chapterId: string): number => hero.quests.progress[chapterId] ?? 0
 
@@ -120,6 +151,42 @@ export default function QuestPanel({
       ) : (
         <p className="mc-inv-empty">Saga complete — more chapters come with new lands.</p>
       )}
+
+      <h3 className="mc-contracts-title">
+        ⭐ Daily Contracts — refresh in <span title="Local midnight">{countdown}</span>
+      </h3>
+      <div className="mc-shop-list">
+        {dailyIds.map((id) => {
+          const c = CONTRACTS.find((x) => x.id === id)!
+          const doneToday = isDailyDone(id)
+          const isActiveDaily = active?.id === `daily:${id}`
+          return (
+            <div className="mc-shop-row" key={`daily-${id}`}>
+              <span className="mc-shop-icon">⭐</span>
+              <div className="mc-shop-info">
+                <strong>Daily: {c.title}</strong>
+                <small>
+                  Hunt {c.count} {MONSTER_TYPES[c.kind]?.name ?? c.kind} · reward 🪙 {Math.round(c.rewardSilver * DAILY_REWARD_MULT)} + 🧪 potion
+                </small>
+                {isActiveDaily && (
+                  <small className="mc-trial-ok">Progress: {active!.progress}/{active!.count}</small>
+                )}
+              </div>
+              {doneToday ? (
+                <span className="mc-trial-ok">✔ Done today</span>
+              ) : isActiveDaily ? (
+                <button className="mc-btn" disabled={active!.progress < active!.count} onClick={turnInDaily}>
+                  Turn In
+                </button>
+              ) : (
+                <button className="mc-btn" onClick={() => acceptDaily(id, c.kind, c.count)}>
+                  Accept
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
 
       <h3 className="mc-contracts-title">Hunting Contracts (repeatable)</h3>
       <div className="mc-shop-list">

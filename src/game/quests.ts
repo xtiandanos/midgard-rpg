@@ -137,8 +137,51 @@ export interface QuestState {
   chapter: number // 1-based index into STORY; > STORY.length = all done
   progress: Record<string, number> // story kill counters
   active: ActiveContract | null
+  daily?: { day: string; done: string[] } // dailies turned in today (resets on refresh)
 }
 
 export function emptyQuests(): QuestState {
-  return { chapter: 1, progress: {}, active: null }
+  return { chapter: 1, progress: {}, active: null, daily: { day: todayKey(), done: [] } }
+}
+
+
+// ---------------------------------------------------------------- daily contracts
+
+// deterministic per-day hash of a string
+function dayHash(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return (h >>> 0) / 4294967296
+}
+
+export function todayKey(now = new Date()): string {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+// the 3 daily contracts for a given day — deterministic, rotates every day
+export function dailyContractIds(dayKey = todayKey()): string[] {
+  return [...CONTRACTS]
+    .sort((a, b) => dayHash(dayKey + a.id) - dayHash(dayKey + b.id))
+    .slice(0, 3)
+    .map((c) => c.id)
+}
+
+// daily contracts pay 1.5x silver and +1 potion on top of the base reward
+export const DAILY_REWARD_MULT = 1.5
+
+// live countdown string to the next daily refresh (local midnight)
+export function timeToRefresh(now = new Date()): string {
+  const next = new Date(now)
+  next.setHours(24, 0, 0, 0)
+  const s = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 1000))
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0')
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return `${hh}:${mm}:${ss}`
 }
