@@ -290,6 +290,18 @@ export const MONSTER_TYPES: Record<string, MonsterType> = {
     personality: 'aggressive', boss: true,
     desc: 'WORLD BOSS: a ship that sails on land, built from the nails of the dead.',
   },
+  aptrgangr: {
+    id: 'aptrgangr', name: 'Aptrgangr, the Restless', element: 'shadow', shape: 'giant', color: '#6a7a6a',
+    hpBase: 200, dmgBase: 20, speed: 1.3, aggressive: true, radius: 1.6,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: the dead walker of Graveholm. Burial was only a suggestion.',
+  },
+  nabrokur: {
+    id: 'nabrokur', name: 'Nábrókur, the Corpse-Treader', element: 'shadow', shape: 'wraith', color: '#443c50',
+    hpBase: 180, dmgBase: 19, speed: 2.0, aggressive: true, radius: 1.1,
+    personality: 'aggressive', boss: true,
+    desc: 'WORLD BOSS: it wears a corpse like a coat and never takes it off.',
+  },
   'pegasus-of-vigrid': {
     id: 'pegasus-of-vigrid', name: 'Pegasus of Vígríd', element: 'holy', shape: 'steed', color: '#e8eef8',
     hpBase: 110, dmgBase: 12, speed: 3.0, aggressive: false, radius: 1.2,
@@ -514,6 +526,10 @@ const BOSS_ROAMS_RAW: Record<string, BossRoam[]> = {
   heldepth: [
     { kind: 'hel', lv: 60, cx: 19, cy: 19, r: 5 },
     { kind: 'naglfar', lv: 58, cx: 30, cy: 30, r: 4 },
+  ],
+  graveholm: [
+    { kind: 'aptrgangr', lv: 46, cx: 8, cy: 8, r: 4 },
+    { kind: 'nabrokur', lv: 48, cx: 24, cy: 24, r: 4 },
   ],
 }
 

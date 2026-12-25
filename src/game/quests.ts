@@ -105,6 +105,30 @@ export const STORY: StoryChapter[] = [
     rewardItems: ['rune-frag', 'rune-frag', 'rune-frag'],
     rewardPotions: 15,
   },
+  {
+    id: 'ch9',
+    chapter: 9,
+    title: 'Graveholm Stirs',
+    desc: 'The east catacomb wall cracked open — the Barrowfields beyond are crawling. Thin out the wights.',
+    type: 'kill',
+    kind: 'barrow-wight',
+    count: 8,
+    rewardSilver: 2200,
+    rewardItems: ['allseer-helm'],
+    rewardPotions: 15,
+  },
+  {
+    id: 'ch10',
+    chapter: 10,
+    title: "The Barrow-King's Due",
+    desc: "Every barrow has a king, and Graveholm's still collects taxes. End his reign.",
+    type: 'boss',
+    kind: 'barrow-king',
+    count: 1,
+    rewardSilver: 3200,
+    rewardItems: ['freyja-tear'],
+    rewardPotions: 20,
+  },
 ]
 
 export interface Contract {
@@ -124,6 +148,9 @@ export const CONTRACTS: Contract[] = [
   { id: 'c-rimefang', title: 'Winter Thinning', kind: 'rimefang', count: 10, rewardSilver: 400 },
   { id: 'c-acolyte', title: 'Extinguish the Choir', kind: 'acolyte', count: 8, rewardSilver: 500 },
   { id: 'c-bogtroll', title: 'Drain the Bog', kind: 'bogtroll', count: 6, rewardSilver: 450 },
+  { id: 'c-barrow-wight', title: 'Graveyard Shift', kind: 'barrow-wight', count: 8, rewardSilver: 700 },
+  { id: 'c-chorister', title: 'Funeral Interrupted', kind: 'chorister', count: 6, rewardSilver: 800 },
+  { id: 'c-catacomb-guardian', title: 'Guardian of the Barrows', kind: 'catacomb-guardian', count: 3, rewardSilver: 900 },
 ]
 
 export interface ActiveContract {

@@ -949,7 +949,7 @@ test('new monsters: wastes + helheim types, zones, boss anchors, drop tables', (
     assert.ok(DROP_TABLES[k], `${k} has a drop table`)
     for (const [id] of DROP_TABLES[k]) assert.ok(ITEMS[id], `${k} drops real item ${id}`)
   }
-  for (const k of ['surtr', 'logi', 'hel', 'naglfar']) {
+  for (const k of ['surtr', 'logi', 'hel', 'naglfar', 'aptrgangr', 'nabrokur']) {
     assert.ok(MONSTER_TYPES[k]?.boss, `${k} is a world boss`)
     assert.ok(DROP_TABLES[k], `${k} has a drop table`)
     for (const [id] of DROP_TABLES[k]) assert.ok(ITEMS[id] || EQUIPMENT[id], `${k} drops real item ${id}`)
@@ -959,7 +959,7 @@ test('new monsters: wastes + helheim types, zones, boss anchors, drop tables', (
   assert.ok(bk?.mvp && !bk.boss, 'barrow-king is a zone-spawn MVP')
   assert.ok(DROP_TABLES['barrow-king'], 'barrow-king has a drop table')
   assert.ok(ZONES.graveholm.some((z) => z.kind === 'barrow-king'), 'barrow-king zones in graveholm')
-  assert.deepEqual(bossMapIds().sort(), ['catacombs', 'emberwaste', 'grove', 'heldepth', 'jotunhold', 'meadow'].sort(), 'boss maps include the new realms')
+  assert.deepEqual(bossMapIds().sort(), ['catacombs', 'emberwaste', 'graveholm', 'grove', 'heldepth', 'jotunhold', 'meadow'].sort(), 'boss maps include the new realms')
   assert.ok(bossAnchors('emberwaste')[0].kind === 'surtr', 'surtr roams emberwaste')
   assert.ok(bossAnchors('heldepth')[0].kind === 'hel', 'hel roams heldepth')
 })
