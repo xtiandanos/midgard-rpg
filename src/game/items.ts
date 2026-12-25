@@ -105,6 +105,10 @@ export const ITEMS: Record<string, ItemDef> = {
     id: 'bread', name: 'Vigrid Bread', icon: '🍖', kind: 'consumable', value: 15,
     desc: '+10% ASPD for 60s.', buff: { stat: 'aspd', pct: 10, dur: 60 },
   },
+  'town-portal': {
+    id: 'town-portal', name: 'Homebound Stone', icon: '🌀', kind: 'consumable', value: 120,
+    desc: 'Crumbles to dust and carries you home to Jarnvik.',
+  },
 }
 
 // ---------------------------------------------------------------- equipment
@@ -448,6 +452,7 @@ export const SHOP_STOCK: ShopEntry[] = [
   { id: 'potion', kind: 'item', price: 30 },
   { id: 'sp-potion', kind: 'item', price: 30 },
   { id: 'bread', kind: 'item', price: 15 },
+  { id: 'town-portal', kind: 'item', price: 200 },
   // pets — loyal loot-fetchers, one at a time (buying swaps)
   { id: 'raven-munin', kind: 'pet', price: 600 },
   { id: 'pup-fenrir', kind: 'pet', price: 900 },

@@ -786,6 +786,21 @@ export function useSpPotion(g: GameState): string | null {
 }
 
 
+// use a Homebound Stone: crumble home to Jarnvik from anywhere
+export function useTownPortal(g: GameState): string | null {
+  if (g.char.dead) return 'You cannot act.'
+  if ((g.char.inventory['town-portal'] ?? 0) < 1) return 'No Homebound Stones left'
+  g.char.inventory['town-portal']--
+  if (g.char.inventory['town-portal'] <= 0) delete g.char.inventory['town-portal']
+  if (g.mapId === 'meadow') {
+    g.toast = { text: 'You are already home.', t0: g.t }
+    return null
+  }
+  loadMap(g, 'meadow', getMap('meadow').spawn)
+  g.toast = { text: 'The stone crumbles — home again.', t0: g.t }
+  return null
+}
+
 // death → back to the village fountain with the EXP penalty
 export function respawnPlayer(g: GameState): void {
   if (!g.char.dead) return

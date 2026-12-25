@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
-import { castSkill, usePotion, useSpPotion, respawnPlayer, addFloat, setTarget } from '../game/engine'
+import { castSkill, usePotion, useSpPotion, useTownPortal, respawnPlayer, addFloat, setTarget } from '../game/engine'
 import { useInventoryItem } from '../game/character'
 import { derived, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
@@ -241,6 +241,15 @@ export default function WorldScreen({
             onUpdate={onUpdate}
             onClose={() => setShowLoot(false)}
             onUse={(id) => {
+              if (id === 'town-portal') {
+                const err = useTownPortal(gameRef.current!)
+                if (err) {
+                  setNotice(err)
+                  setTimeout(() => setNotice(null), 1600)
+                } else setShowLoot(false)
+                onUpdate({ ...hero })
+                return
+              }
               const r = useInventoryItem(hero, id)
               if (r?.buff && gameRef.current) {
                 gameRef.current.buffs.push({
@@ -329,6 +338,23 @@ export default function WorldScreen({
             💧
             <span className="mc-key mc-potion-count">{hero.spPotions + (hero.inventory['sp-potion'] ?? 0)}</span>
           </button>
+          {(hero.inventory['town-portal'] ?? 0) > 0 && (
+            <button
+              className="mc-potion"
+              onClick={() => {
+                const err = useTownPortal(gameRef.current!)
+                if (err) {
+                  setNotice(err)
+                  setTimeout(() => setNotice(null), 1600)
+                }
+                if (gameRef.current) onUpdate({ ...gameRef.current.char })
+              }}
+              title={`Homebound Stone — crumbles to carry you home to Jarnvik (${hero.inventory['town-portal']} left)`}
+            >
+              🌀
+              <span className="mc-key mc-potion-count">{hero.inventory['town-portal']}</span>
+            </button>
+          )}
           {(hero.inventory['bread'] ?? 0) > 0 && (
             <button
               className="mc-potion"

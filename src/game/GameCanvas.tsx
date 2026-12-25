@@ -3978,31 +3978,247 @@ function drawNpc(
   const s = worldToScreen(npc.x, npc.y)
   const x = s.x - camX
   const y = s.y - camY
-  const bob = Math.sin(time * 2 + npc.x) * 1.5
+  const bob = Math.sin(time * 1.6 + npc.x) * 1.2
+  const breathe = Math.sin(time * 2.2 + npc.y) * 0.8
+  const dark = shadeHex(npc.color, -0.35)
+  const light = shadeHex(npc.color, 0.3)
+  const skin = '#e8cba0'
 
+  // ---- role props: a little scene beside each villager
+  if (npc.kind === 'shop') {
+    // market stall: awning, table, goods
+    const sx = x - 34
+    ctx.fillStyle = '#5c4a34'
+    ctx.fillRect(sx - 2, y - 22, 4, 22)
+    ctx.fillRect(sx + 30, y - 22, 4, 22)
+    ctx.fillStyle = '#7a5c3c'
+    ctx.fillRect(sx - 6, y - 14, 44, 5)
+    // awning stripes
+    const awn = ctx.createLinearGradient(sx - 8, 0, sx + 40, 0)
+    awn.addColorStop(0, '#a8423c'); awn.addColorStop(0.5, '#e8e2d2'); awn.addColorStop(1, '#a8423c')
+    ctx.fillStyle = awn
+    ctx.beginPath()
+    ctx.moveTo(sx - 10, y - 30)
+    ctx.lineTo(sx + 42, y - 30)
+    ctx.lineTo(sx + 38, y - 38)
+    ctx.lineTo(sx - 6, y - 38)
+    ctx.closePath()
+    ctx.fill()
+    // goods on the table
+    ctx.fillStyle = '#c9a86a'
+    ctx.beginPath(); ctx.arc(sx + 6, y - 18, 3.2, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#8fdc6a'
+    ctx.beginPath(); ctx.arc(sx + 16, y - 18, 3, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#6ab8f0'
+    ctx.beginPath(); ctx.arc(sx + 26, y - 18, 3, 0, Math.PI * 2); ctx.fill()
+  } else if (npc.kind === 'smith') {
+    // anvil + forge glow
+    const ax = x + 30
+    ctx.fillStyle = '#4a3a2c'
+    ctx.fillRect(ax - 4, y - 10, 8, 10)
+    ctx.fillStyle = '#5a5a64'
+    ctx.beginPath()
+    ctx.roundRect(ax - 12, y - 18, 24, 8, 3)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.roundRect(ax - 8, y - 22, 16, 5, 2)
+    ctx.fill()
+    paintAura(ctx, ax, y - 26, 12, '#ff9a4a', 0.25 + Math.sin(time * 5) * 0.12)
+  } else if (npc.kind === 'healer') {
+    // small stone shrine with rippling water
+    const fx = x - 26
+    ctx.fillStyle = '#8a929e'
+    ctx.beginPath()
+    ctx.ellipse(fx, y - 4, 14, 6, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#5aa8d8'
+    ctx.beginPath()
+    ctx.ellipse(fx, y - 5, 11, 4.2, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 0.5 + Math.sin(time * 3) * 0.2
+    ctx.strokeStyle = '#bfe4ff'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.ellipse(fx, y - 5, 6 + Math.sin(time * 2) * 2, 2.5, 0, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+    ctx.fillStyle = '#9aa4ae'
+    ctx.beginPath()
+    ctx.roundRect(fx - 2.5, y - 20, 5, 16, 2)
+    ctx.fill()
+  } else if (npc.kind === 'trainer') {
+    // glowing rune monolith
+    const mx = x + 28
+    ctx.fillStyle = '#6a707c'
+    ctx.beginPath()
+    ctx.moveTo(mx - 7, y)
+    ctx.lineTo(mx - 5, y - 34)
+    ctx.lineTo(mx + 5, y - 34)
+    ctx.lineTo(mx + 7, y)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = '#a8c8ff'
+    ctx.globalAlpha = 0.6 + Math.sin(time * 2.8) * 0.3
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.moveTo(mx - 2, y - 26)
+    ctx.lineTo(mx + 2, y - 20)
+    ctx.moveTo(mx + 1, y - 27)
+    ctx.lineTo(mx - 1, y - 16)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+  } else if (npc.kind === 'board') {
+    // standing quest board with hanging notices
+    const bx = x
+    ctx.fillStyle = '#5c4a34'
+    ctx.fillRect(bx - 10, y - 26, 3.4, 26)
+    ctx.fillRect(bx + 7, y - 26, 3.4, 26)
+    ctx.fillStyle = '#7a5c3c'
+    ctx.beginPath()
+    ctx.roundRect(bx - 16, y - 40, 32, 20, 3)
+    ctx.fill()
+    ctx.strokeStyle = '#4a3a2c'
+    ctx.lineWidth = 1.6
+    ctx.stroke()
+    ctx.fillStyle = '#e8e2d2'
+    for (let i = 0; i < 3; i++) {
+      const pn = Math.sin(time * 1.5 + i * 2) * 0.06
+      ctx.save()
+      ctx.translate(bx - 9 + i * 9, y - 30)
+      ctx.rotate(pn)
+      ctx.fillRect(-2.6, -5, 5.2, 9)
+      ctx.restore()
+    }
+    // the board has no villager — name only
+    ctx.font = 'bold 10px system-ui'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#e8ecf4'
+    ctx.strokeStyle = 'rgba(10,14,22,0.8)'
+    ctx.lineWidth = 3
+    ctx.strokeText(npc.name, x, y - 48)
+    ctx.fillText(npc.name, x, y - 48)
+    return
+  }
+
+  // ---- the villager: legs, tunic, belt, arms, head with hair/hat
   ctx.fillStyle = 'rgba(0,0,0,0.3)'
   ctx.beginPath()
   ctx.ellipse(x, y, 11, 5, 0, 0, Math.PI * 2)
   ctx.fill()
-
+  // legs
+  ctx.fillStyle = '#3a342c'
+  ctx.beginPath()
+  ctx.roundRect(x - 5.5, y - 8, 4.4, 8, 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.roundRect(x + 1.2, y - 8, 4.4, 8, 2)
+  ctx.fill()
+  // tunic (role color) with breathing sway + belt
   ctx.fillStyle = npc.color
   ctx.beginPath()
-  ctx.roundRect(x - 7, y - 24 + bob, 14, 20, 6)
+  ctx.roundRect(x - 7.5, y - 24 + bob, 15, 17, [5, 5, 3, 3])
   ctx.fill()
-  ctx.fillStyle = '#e8cba0'
+  ctx.fillStyle = light
   ctx.beginPath()
-  ctx.arc(x, y - 28 + bob, 6, 0, Math.PI * 2)
+  ctx.roundRect(x - 7.5, y - 24 + bob, 15, 4.5, [5, 5, 0, 0])
+  ctx.fill()
+  ctx.fillStyle = dark
+  ctx.fillRect(x - 7, y - 12 + bob, 14, 2.2)
+  ctx.fillStyle = '#c9a86a'
+  ctx.beginPath()
+  ctx.arc(x, y - 11 + bob, 1.6, 0, Math.PI * 2)
+  ctx.fill()
+  // arms
+  ctx.strokeStyle = npc.color
+  ctx.lineWidth = 3.4
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(x - 7, y - 20 + bob)
+  ctx.lineTo(x - 9.5, y - 12 + bob + Math.sin(time * 1.6 + npc.x) * 0.8)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(x + 7, y - 20 + bob)
+  ctx.lineTo(x + 9.5, y - 12 + bob - Math.sin(time * 1.6 + npc.x) * 0.8)
+  ctx.stroke()
+  // head + hair/hat per role + face
+  ctx.fillStyle = skin
+  ctx.beginPath()
+  ctx.arc(x, y - 29 + bob + breathe, 6, 0, Math.PI * 2)
+  ctx.fill()
+  if (npc.kind === 'shop') {
+    // shawl hood
+    ctx.fillStyle = dark
+    ctx.beginPath()
+    ctx.arc(x, y - 30 + bob + breathe, 6.4, Math.PI * 1.05, Math.PI * 1.95)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(x - 6.4, y - 30 + bob + breathe)
+    ctx.lineTo(x - 4, y - 20 + bob + breathe)
+    ctx.lineTo(x + 4, y - 20 + bob + breathe)
+    ctx.lineTo(x + 6.4, y - 30 + bob + breathe)
+    ctx.closePath()
+    ctx.globalAlpha = 0.85
+    ctx.fill()
+    ctx.globalAlpha = 1
+  } else if (npc.kind === 'smith') {
+    // bald + big beard
+    ctx.strokeStyle = '#6b4a2c'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.arc(x, y - 27 + bob + breathe, 5, Math.PI * 0.15, Math.PI * 0.85)
+    ctx.stroke()
+    ctx.fillStyle = '#6b4a2c'
+    ctx.beginPath()
+    ctx.roundRect(x - 4.5, y - 26.5 + bob + breathe, 9, 5, 2)
+    ctx.fill()
+  } else if (npc.kind === 'healer') {
+    // elder white veil
+    ctx.fillStyle = '#e8e8ee'
+    ctx.beginPath()
+    ctx.arc(x, y - 30 + bob + breathe, 6.6, Math.PI, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(x - 6.6, y - 30 + bob + breathe)
+    ctx.lineTo(x - 5, y - 21 + bob + breathe)
+    ctx.lineTo(x + 5, y - 21 + bob + breathe)
+    ctx.lineTo(x + 6.6, y - 30 + bob + breathe)
+    ctx.closePath()
+    ctx.fill()
+  } else if (npc.kind === 'trainer') {
+    // wide-brim rune hat
+    ctx.fillStyle = '#3a4050'
+    ctx.beginPath()
+    ctx.ellipse(x, y - 32 + bob + breathe, 9.5, 2.6, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.roundRect(x - 5, y - 40 + bob + breathe, 10, 9, 3)
+    ctx.fill()
+    ctx.fillStyle = '#a8c8ff'
+    ctx.globalAlpha = 0.5 + Math.sin(time * 3) * 0.3
+    ctx.beginPath()
+    ctx.arc(x, y - 36 + bob + breathe, 1.4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 1
+  } else {
+    ctx.fillStyle = dark
+    ctx.beginPath()
+    ctx.arc(x, y - 31 + bob + breathe, 5.4, Math.PI, Math.PI * 2)
+    ctx.fill()
+  }
+  // eyes
+  ctx.fillStyle = '#1d2126'
+  ctx.beginPath()
+  ctx.arc(x - 2, y - 29.5 + bob + breathe, 0.9, 0, Math.PI * 2)
+  ctx.arc(x + 2, y - 29.5 + bob + breathe, 0.9, 0, Math.PI * 2)
   ctx.fill()
 
+  // name plate
   ctx.font = 'bold 10px system-ui'
   ctx.textAlign = 'center'
   ctx.fillStyle = '#e8ecf4'
   ctx.strokeStyle = 'rgba(10,14,22,0.8)'
   ctx.lineWidth = 3
-  ctx.strokeText(npc.name, x, y - 40)
-  ctx.fillText(npc.name, x, y - 40)
-
-  const icon = npc.kind === 'shop' ? '🛒' : npc.kind === 'smith' ? '🔨' : npc.kind === 'trainer' ? 'ᚱ' : '⛲'
-  ctx.font = '12px system-ui'
-  ctx.fillText(icon, x + 14, y - 36 + Math.sin(time * 3) * 2)
+  ctx.strokeText(npc.name, x, y - 46)
+  ctx.fillText(npc.name, x, y - 46)
 }
+
