@@ -153,6 +153,8 @@ export const CONTRACTS: Contract[] = [
   { id: 'c-catacomb-guardian', title: 'Guardian of the Barrows', kind: 'catacomb-guardian', count: 3, rewardSilver: 900 },
   { id: 'c-bone-archer', title: 'Arrows of the Fallen', kind: 'bone-archer', count: 10, rewardSilver: 850 },
   { id: 'c-wight-hound', title: 'Put the Hounds Down', kind: 'wight-hound', count: 8, rewardSilver: 750 },
+  { id: 'c-grave-shambler', title: 'Restless Dirt', kind: 'grave-shambler', count: 12, rewardSilver: 700 },
+  { id: 'c-crypt-wisp', title: 'Mist Removal', kind: 'crypt-wisp', count: 10, rewardSilver: 820 },
 ]
 
 export interface ActiveContract {
