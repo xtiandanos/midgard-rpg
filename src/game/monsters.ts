@@ -397,13 +397,13 @@ export interface SpawnZone {
   r: number
 }
 
-// zones scale with the 3x maps; monster density doubled twice per request
+// zones scale with the 3x maps
 const SCALE = 3
 function zone(kind: string, lv: number, count: number, cx: number, cy: number, r: number): SpawnZone {
   return {
     kind,
     lv,
-    count: Math.round(count * 4),
+    count: Math.round(count * 2),
     cx: cx * SCALE + 1,
     cy: cy* SCALE + 1,
     r: r * SCALE * 2.2,
