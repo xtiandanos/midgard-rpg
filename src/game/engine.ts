@@ -112,6 +112,7 @@ export interface GameState {
   pet: PetInst | null // companion — follows the hero and fetches loot
   potionCd: number // anti-spam cooldown between auto-potion drinks
   potionThreshold: number // auto-potion trigger fraction (synced from Settings)
+  pendingCast: { skillIndex: number; castAt: number } | null // walking into range to unleash this
   // stuck watchers: last position + when it was first seen there; when
   // coordinates stop changing, movement is rerouted through a detour
   heroStuck: { x: number; y: number; since: number; tries: number }
@@ -181,6 +182,7 @@ export function createGame(char: Character): GameState {
     petSkip: null,
     potionCd: 0,
     potionThreshold: 0.1,
+    pendingCast: null,
   }
   // a hero saved while dead comes back to life on load — a frozen corpse
   // save was indistinguishable from a broken game
@@ -264,6 +266,7 @@ export function setTarget(g: GameState, wx: number, wy: number): void {
   g.target = { x: g.player.tx, y: g.player.ty }
   g.player.moving = true
   g.casting = null // movement interrupts casting
+  g.pendingCast = null // a manual move order also cancels cast-approach
 }
 
 function createCharacterSafe(char: Character): Character {
@@ -333,10 +336,19 @@ export function castSkill(g: GameState, slotIndex: number): string | null {
     return null
   }
 
+  g.pendingCast = null // a fresh cast supersedes any pending approach
   const m = g.targetMonster != null ? g.monsters.find((x) => x.id === g.targetMonster) : null
   if (!m || m.dead) return 'No target'
   const dist = Math.hypot(m.x - g.player.x, m.y - g.player.y)
-  if (dist > skill.range) return 'Target too far'
+  if (dist > skill.range) {
+    // cast-approach: walk toward the target, unleash automatically in range
+    g.pendingCast = { skillIndex: slotIndex, castAt: g.t }
+    g.player.tx = m.x
+    g.player.ty = m.y
+    g.player.moving = true
+    addFloat(g, g.player.x, g.player.y - 2, 'Moving into range…', '#c9d8f4')
+    return null
+  }
 
   g.sfx.push('cast')
   payCost(g, skill)
@@ -982,6 +994,32 @@ export function update(g: GameState, dt: number): void {
     }
   }
 
+  // ---- pending cast: hero walks into range, then the skill auto-fires
+  if (alive && g.pendingCast) {
+    const skills = getSkillsFor(g.char)
+    const sk = skills[g.pendingCast.skillIndex]
+    const m: Monster | undefined = g.targetMonster != null ? g.monsters.find((x) => x.id === g.targetMonster && !x.dead) : undefined
+    const target: Monster | null = m ?? null
+    if (!target || g.char.dead || target.dead || g.t - g.pendingCast.castAt > 6) {
+      g.pendingCast = null // target gone / hero down / timed out
+    } else {
+      const dist = Math.hypot(target.x - p.x, target.y - p.y)
+      const onCd = (g.cooldowns[sk.id] ?? 0) > g.t
+      if (dist <= sk.range && !onCd && g.char.sp >= sk.sp) {
+        g.pendingCast = null
+        payCost(g, sk)
+        g.sfx.push('cast')
+        const dur = castSpeed(g.char, sk.cast)
+        if (dur <= 0.05) executeSkill(g, sk, target)
+        else g.casting = { skillId: sk.id, endAt: g.t + dur, dur, targetId: target.id }
+      } else {
+        p.tx = target.x
+        p.ty = target.y
+        p.moving = true
+      }
+    }
+  }
+
   // ---- auto-cast: pick the best ready skill for the situation
   if (alive && g.autoCast && !g.casting) {
     g.autoCastTimer -= dt
@@ -1013,10 +1051,16 @@ export function update(g: GameState, dt: number): void {
           }
           continue
         }
-        // attack skills: only when a target is already engaged in range
-        if (target && targetDist <= sk.range) {
-          castSkill(g, i)
-          break
+        // attack skills: cast in range, or approach to unleash
+        if (target) {
+          if (targetDist <= sk.range) {
+            castSkill(g, i)
+            break
+          }
+          if (!g.pendingCast) {
+            g.pendingCast = { skillIndex: i, castAt: g.t }
+            break
+          }
         }
       }
     }

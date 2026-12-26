@@ -651,6 +651,36 @@ test('holy rebound: priest heals scorch nearby undead', () => {
   assert.ok(m.hp < hp0, `heal scorched nearby undead (${hp0} -> ${m.hp})`)
 })
 
+test('cast-approach: skills walk the hero into range instead of refusing', () => {
+  const c = createCharacter('Caster', 'volva')
+  c.sp = 200
+  const g = createGame(c)
+  loadMap(g, 'meadow', { x: 20.5, y: 34 })
+  g.autoAttack = false
+  g.autoCast = false
+  const st = monsterStats('mossling', 2)
+  const m = {
+    id: g.nextId.n++, kind: 'mossling', lv: 2, radius: 0.5, speed: 1, facing: 1 as 1 | -1,
+    zoneR: 3, hp: st.maxHp, maxHp: st.maxHp, x: 20.5, y: 26, homeX: 20.5, homeY: 26,
+    tx: 20.5, ty: 26, roamAt: 999, aggro: false, atkCd: 5, hitAt: -99, dead: false,
+    respawnAt: 0, exp: st.exp, jobExp: st.jobExp, silver: st.silver, atk: st.atk, def: st.def,
+  }
+  g.monsters = [m as never]
+  g.targetMonster = m.id
+  const dist0 = Math.hypot(m.x - g.player.x, m.y - g.player.y)
+  assert.ok(dist0 > 4.5, `target starts beyond Sacred Wave range (${dist0.toFixed(1)})`)
+  const r = castSkill(g, 1) // Sacred Wave, range 4.5
+  assert.equal(r, null, 'cast accepted with cast-approach (no Target-too-far refusal)')
+  assert.ok(g.pendingCast, 'pending approach recorded')
+  for (let i = 0; i < 80; i++) {
+    advance(g, 0.25)
+    if (m.hp < st.maxHp) break // skill fired
+  }
+  assert.ok(m.hp < st.maxHp, 'skill fired once in range')
+  const dist1 = Math.hypot(m.x - g.player.x, m.y - g.player.y)
+  assert.ok(dist1 <= 5, `hero stopped inside cast range (${dist1.toFixed(1)})`)
+})
+
 test('render runs headless without throwing', () => {
   const c = createCharacter('T', 'warden')
   const g = createGame(c)
