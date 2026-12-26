@@ -273,7 +273,7 @@ export default function WorldScreen({
         )}
         {npc === 'shop' && <ShopPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
         {npc === 'smith' && <SmithPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
-        {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />}
+        {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
         {npc === 'board' && <QuestPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
         {npc === 'settings' && (
           <SettingsPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />

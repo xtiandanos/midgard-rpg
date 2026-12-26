@@ -2,17 +2,33 @@ import { useState } from 'react'
 import { changeJob, checkJobChange, TIER1_JOB_LV, TIER2_JOB_LV, type Character } from '../game/character'
 import { tier1Options, tier2Options, tier3Options, type JobDef } from '../game/jobs'
 import { JOB_SKILLS } from '../game/skills'
+import { MONSTER_TYPES } from '../game/monsters'
+import { findMonsterHabitat } from '../game/monsters'
+import { loadMap } from '../game/engine'
+import { getMap } from '../game/maps'
+import type { GameState } from '../game/engine'
+import type { MutableRefObject } from 'react'
 
 // JobPanel — the Runeseer's stone: Tier-1 / Tier-2 job changes with trials.
 export default function JobPanel({
   hero,
   onUpdate,
   onClose,
+  gameRef,
 }: {
   hero: Character
   onUpdate: (c: Character) => void
   onClose: () => void
+  gameRef: MutableRefObject<GameState | null>
 }) {
+  const locate = (kind: string) => {
+    const g = gameRef.current
+    const spot = findMonsterHabitat(kind)
+    if (!g || !spot) return
+    loadMap(g, spot.mapId, { x: spot.x, y: spot.y })
+    g.toast = { text: `🧭 ${kind} — ${getMap(spot.mapId).name}`, t0: g.t }
+    onClose()
+  }
   const [msg, setMsg] = useState('')
   const options: JobDef[] =
     hero.jobTier === 0
@@ -72,10 +88,17 @@ export default function JobPanel({
                   </small>
                 )}
                 <small className={check.ok ? 'mc-trial-ok' : 'mc-trial-no'}>
-                  Trial: slay {job.trial.count} {job.trial.kind} —{' '}
+                  Trial: slay {job.trial.count} {MONSTER_TYPES[job.trial.kind]?.name ?? job.trial.kind} —{' '}
                   {Math.min(check.trialKills, check.trialCount)}/{check.trialCount}
                   {!check.ok && check.msg.startsWith('Requires') && ` · ${check.msg}`}
                 </small>
+                <button
+                  className="mc-btn"
+                  title={`Travel to where ${MONSTER_TYPES[job.trial.kind]?.name ?? job.trial.kind} lives`}
+                  onClick={() => locate(job.trial.kind)}
+                >
+                  🧭 Locate
+                </button>
               </div>
               <button
                 className="mc-btn"
