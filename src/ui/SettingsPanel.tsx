@@ -157,44 +157,39 @@ export default function SettingsPanel({
       )}
 
       <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: {GAME_VERSION}</p>
-      <h3 className="mc-contracts-title">Save data</h3>
-      {!isDev && (
-        <p className="mc-inv-empty" style={{ margin: 0 }}>
-          Export / Import / Wipe are developer tools — hidden on player accounts.
-        </p>
-      )}
       {isDev && (
-      <div className="mc-quest-row">
-        <button
-          className="mc-btn"
-          onClick={() => {
-            setIo(JSON.stringify(hero))
-            setMsg('Save exported into the box — copy it somewhere safe.')
-          }}
-        >
-          Export
-        </button>
-        <button className="mc-btn" onClick={importSave} disabled={!io.trim()}>
-          Import from box
-        </button>
-        <button
-          className="mc-btn mc-sell"
-          onClick={() => {
-            clearHero()
-            setMsg('Save wiped — reload the page for a new journey.')
-          }}
-        >
-          Wipe save
-        </button>
-      </div>
-      )}
-      {isDev && (
-        <textarea
-          className="mc-io"
-          placeholder="Save data appears here on export; paste a save and press Import."
-          value={io}
-          onChange={(e) => setIo(e.target.value)}
-        />
+        <>
+          <h3 className="mc-contracts-title">Save data</h3>
+          <div className="mc-quest-row">
+            <button
+              className="mc-btn"
+              onClick={() => {
+                setIo(JSON.stringify(hero))
+                setMsg('Save exported into the box — copy it somewhere safe.')
+              }}
+            >
+              Export
+            </button>
+            <button className="mc-btn" onClick={importSave} disabled={!io.trim()}>
+              Import from box
+            </button>
+            <button
+              className="mc-btn mc-sell"
+              onClick={() => {
+                clearHero()
+                setMsg('Save wiped — reload the page for a new journey.')
+              }}
+            >
+              Wipe save
+            </button>
+          </div>
+          <textarea
+            className="mc-io"
+            placeholder="Save data appears here on export; paste a save and press Import."
+            value={io}
+            onChange={(e) => setIo(e.target.value)}
+          />
+        </>
       )}
       {msg && <p className="mc-shop-msg">{msg}</p>}
     </div>
