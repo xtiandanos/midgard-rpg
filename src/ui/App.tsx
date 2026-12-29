@@ -4,7 +4,7 @@ import WorldScreen from './WorldScreen'
 import { adoptHero, createCharacter, loadHero, rebalanceStatPoints, saveHero, type Character } from '../game/character'
 import { audio } from '../game/audio'
 import { supabase as supabaseClient, supabaseEnabled } from '../lib/supabase'
-import { syncOnLogin, scheduleCloudPush } from '../lib/cloudSync'
+import { syncOnLogin, scheduleCloudPush, fetchMyProfile } from '../lib/cloudSync'
 import AuthPanel from './AuthPanel'
 import { GAME_VERSION } from '../game/version'
 
@@ -26,6 +26,8 @@ export default function App() {
   const [update, setUpdate] = useState<'installing' | 'ready' | 'offline-ready' | null>(null)
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null)
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const [isDev, setIsDev] = useState(false)
+  const [authChecking, setAuthChecking] = useState(true)
   const sb = supabaseClient
   const [authOpen, setAuthOpen] = useState(false)
 
@@ -38,14 +40,20 @@ export default function App() {
       const applyLogin = async () => {
         const { data } = await sb.auth.getSession()
         setSessionEmail(data.session?.user?.email ?? null)
-        if (!data.session?.user) return
+        if (!data.session?.user) {
+          setAuthChecking(false)
+          return
+        }
         const cloud = await syncOnLogin()
+        const profile = await fetchMyProfile()
+        setIsDev(profile?.isDev ?? false)
         if (cloud && !heroRef.current) {
           heroRef.current = cloud
           saveHero(cloud)
           setHero({ ...cloud })
           setSavedHero({ ...cloud })
         }
+        setAuthChecking(false)
       }
       void applyLogin()
       const { data } = sb.auth.onAuthStateChange((_event, s) => {
@@ -59,6 +67,7 @@ export default function App() {
               setSavedHero({ ...cloud })
             }
           })
+          void fetchMyProfile().then((p) => setIsDev(p?.isDev ?? false))
         }
       })
       unsubAuth = () => data.subscription.unsubscribe()
@@ -121,7 +130,11 @@ export default function App() {
             Midgard <span>Chronicles</span>
           </h1>
           <p className="mc-tagline">The World Tree is unraveling. Someone must climb it.</p>
-          {savedHero && (
+          {/* login required: game entry appears only after signing in */}
+          {supabaseEnabled && !authChecking && !sessionEmail && (
+            <p className="mc-inv-empty">Sign in or register to enter Midgard —<br />your saves then sync to the cloud automatically.</p>
+          )}
+          {!authChecking && sessionEmail && savedHero && (
             <button
               className="mc-btn mc-start"
               onClick={() => {
@@ -134,12 +147,14 @@ export default function App() {
               Continue as {savedHero.name} (Lv {savedHero.baseLv})
             </button>
           )}
-          <button
-            className={savedHero ? 'mc-btn' : 'mc-btn mc-start'}
-            onClick={() => setPhase('select')}
-          >
-            {savedHero ? 'New Journey (overwrites save)' : 'New Journey'}
-          </button>
+          {!authChecking && sessionEmail && (
+            <button
+              className={savedHero ? 'mc-btn' : 'mc-btn mc-start'}
+              onClick={() => setPhase('select')}
+            >
+              {savedHero ? 'New Journey (overwrites save)' : 'New Journey'}
+            </button>
+          )}
           {supabaseEnabled && (
             sessionEmail ? (
               <div className="mc-auth-chip">
@@ -205,6 +220,7 @@ export default function App() {
           onUpdate={updateHero}
           onExit={() => setPhase('title')}
           authEmail={sessionEmail}
+          isDev={isDev}
           onOpenAuth={() => setAuthOpen(true)}
           onSignOut={() => {
             void sb?.auth.signOut()

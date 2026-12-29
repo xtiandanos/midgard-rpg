@@ -12,6 +12,21 @@ export function cloudSyncEnabled(): boolean {
   return !!supabase
 }
 
+// the signed-in account's profile (RLS allows reading own row only)
+export async function fetchMyProfile(): Promise<{ isDev: boolean; displayName: string } | null> {
+  if (!supabase) return null
+  const { data } = await supabase.auth.getSession()
+  const uid = data.session?.user?.id
+  if (!uid) return null
+  const { data: row, error } = await supabase
+    .from('profiles')
+    .select('is_dev, display_name')
+    .eq('id', uid)
+    .maybeSingle()
+  if (error || !row) return { isDev: false, displayName: '' }
+  return { isDev: !!row.is_dev, displayName: row.display_name ?? '' }
+}
+
 // safety net: stash the current local save before cloud overwrites it
 export function backupLocalHero(): void {
   try {

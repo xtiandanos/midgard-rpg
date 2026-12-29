@@ -81,7 +81,7 @@ export default function AuthPanel({
       </div>
 
       <div className="mc-auth-form">
-        <label className="mc-slider">
+        <label className="mc-auth-field">
           <span>📧 Email</span>
           <input
             type="email"
@@ -91,7 +91,7 @@ export default function AuthPanel({
             autoComplete="email"
           />
         </label>
-        <label className="mc-slider">
+        <label className="mc-auth-field">
           <span>🔑 Password</span>
           <input
             type="password"
@@ -102,7 +102,7 @@ export default function AuthPanel({
           />
         </label>
         {mode === 'register' && (
-          <label className="mc-slider">
+          <label className="mc-auth-field">
             <span>🏷️ Hero name (optional)</span>
             <input
               type="text"
@@ -117,10 +117,6 @@ export default function AuthPanel({
           {busy ? '…' : mode === 'register' ? 'Create Account' : 'Sign In'}
         </button>
         {msg && <p className={ok ? 'mc-trial-ok' : 'mc-inv-empty'}>{msg}</p>}
-        {!msg && (
-          <p className="mc-inv-empty">Playing without an account (guest mode) is fully supported —
-          your saves stay on this device until you link an account.</p>
-        )}
       </div>
     </div>
   )

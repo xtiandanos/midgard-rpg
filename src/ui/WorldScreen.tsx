@@ -28,6 +28,7 @@ export default function WorldScreen({
   onUpdate,
   onExit,
   authEmail,
+  isDev,
   onOpenAuth,
   onSignOut,
 }: {
@@ -35,6 +36,7 @@ export default function WorldScreen({
   onUpdate: (c: Character) => void
   onExit: () => void
   authEmail: string | null
+  isDev: boolean
   onOpenAuth: () => void
   onSignOut: () => void
 }) {
@@ -332,7 +334,7 @@ export default function WorldScreen({
         {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
         {npc === 'board' && <QuestPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
         {npc === 'settings' && (
-          <SettingsPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} authEmail={authEmail} onOpenAuth={onOpenAuth} onSignOut={onSignOut} />
+          <SettingsPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} authEmail={authEmail} isDev={isDev} onOpenAuth={onOpenAuth} onSignOut={onSignOut} />
         )}
         {notice && <div className="mc-notice">{notice}</div>}
       </div>

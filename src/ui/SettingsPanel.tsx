@@ -36,6 +36,7 @@ export default function SettingsPanel({
   onUpdate,
   onClose,
   authEmail,
+  isDev,
   onOpenAuth,
   onSignOut,
 }: {
@@ -43,6 +44,7 @@ export default function SettingsPanel({
   onUpdate: (c: Character) => void
   onClose: () => void
   authEmail: string | null
+  isDev: boolean
   onOpenAuth: () => void
   onSignOut: () => void
 }) {
@@ -156,6 +158,12 @@ export default function SettingsPanel({
 
       <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: {GAME_VERSION}</p>
       <h3 className="mc-contracts-title">Save data</h3>
+      {!isDev && (
+        <p className="mc-inv-empty" style={{ margin: 0 }}>
+          Export / Import / Wipe are developer tools — hidden on player accounts.
+        </p>
+      )}
+      {isDev && (
       <div className="mc-quest-row">
         <button
           className="mc-btn"
@@ -179,12 +187,15 @@ export default function SettingsPanel({
           Wipe save
         </button>
       </div>
-      <textarea
-        className="mc-io"
-        placeholder="Save data appears here on export; paste a save and press Import."
-        value={io}
-        onChange={(e) => setIo(e.target.value)}
-      />
+      )}
+      {isDev && (
+        <textarea
+          className="mc-io"
+          placeholder="Save data appears here on export; paste a save and press Import."
+          value={io}
+          onChange={(e) => setIo(e.target.value)}
+        />
+      )}
       {msg && <p className="mc-shop-msg">{msg}</p>}
     </div>
   )
