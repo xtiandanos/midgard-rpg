@@ -87,7 +87,7 @@ games), local-first saves, Supabase later.
   wipe — migrations for saves from every earlier phase
 - [x] Settings panel: music/SFX volumes, mute — persisted
 - [x] Procedural soundtrack + SFX (Web Audio, no assets)
-- [ ] Supabase accounts + cloud sync (post-v1 stretch)
+- [ ] Supabase accounts + cloud sync (post-v1 stretch) — plan + task list: [SUPABASE_PLAN.md](./SUPABASE_PLAN.md)
 
 ## Phase 10 — Mobile polish & release ✅
 - [x] Touch tuning: joystick + tap targeting + thumb-sized 44px+ buttons
@@ -98,7 +98,7 @@ games), local-first saves, Supabase later.
   standard URL convention — update og.png if you add share art
 
 ## Stretch (post-v1)
-- [ ] Party/play-with-friends via Supabase realtime
+- [ ] Party/play-with-friends via Supabase realtime (exploratory — see [SUPABASE_PLAN.md](./SUPABASE_PLAN.md) §8)
 - [ ] Trade/market board, PvP arena, guilds
 - [ ] Pets/companions, mounts
 - [ ] More dungeons + seasonal MVP events
