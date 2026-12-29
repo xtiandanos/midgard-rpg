@@ -117,8 +117,10 @@ export default function AuthPanel({
           {busy ? '…' : mode === 'register' ? 'Create Account' : 'Sign In'}
         </button>
         {msg && <p className={ok ? 'mc-trial-ok' : 'mc-inv-empty'}>{msg}</p>}
-        <p className="mc-inv-empty">Playing without an account (guest mode) is fully supported —
-        your saves stay on this device until you link an account.</p>
+        {!msg && (
+          <p className="mc-inv-empty">Playing without an account (guest mode) is fully supported —
+          your saves stay on this device until you link an account.</p>
+        )}
       </div>
     </div>
   )
