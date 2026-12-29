@@ -3,6 +3,8 @@ import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
 import { adoptHero, createCharacter, loadHero, rebalanceStatPoints, saveHero, type Character } from '../game/character'
 import { audio } from '../game/audio'
+import { supabase, supabaseEnabled } from '../lib/supabase'
+import AuthPanel from './AuthPanel'
 import { GAME_VERSION } from '../game/version'
 
 type Phase = 'title' | 'select' | 'world'
@@ -22,9 +24,21 @@ export default function App() {
   const [savedHero, setSavedHero] = useState<Character | null>(null)
   const [update, setUpdate] = useState<'installing' | 'ready' | 'offline-ready' | null>(null)
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null)
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
 
   useEffect(() => {
     setSavedHero(loadHero())
+    // Supabase session (Phase S1): restores login + tracks changes
+    if (supabase) {
+      void supabase.auth.getSession().then(({ data }) => {
+        setSessionEmail(data.session?.user?.email ?? null)
+      })
+      const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+        setSessionEmail(s?.user?.email ?? null)
+      })
+      return () => data.subscription.unsubscribe()
+    }
     void import('virtual:pwa-register').then(({ registerSW }) => {
       registerSW({
         immediate: true,
@@ -98,6 +112,26 @@ export default function App() {
           >
             {savedHero ? 'New Journey (overwrites save)' : 'New Journey'}
           </button>
+          {supabaseEnabled && (
+            sessionEmail ? (
+              <div className="mc-auth-chip">
+                <span title={`Signed in as ${sessionEmail}`}>👤 {sessionEmail}</span>
+                <button
+                  className="mc-btn"
+                  onClick={() => {
+                    void supabase?.auth.signOut()
+                    setSessionEmail(null)
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <button className="mc-btn" onClick={() => setAuthOpen(true)}>
+                👤 Sign in / Register
+              </button>
+            )
+          )}
           {installEvt && (
             <button
               className="mc-btn"
@@ -111,6 +145,17 @@ export default function App() {
           )}
           <p className="mc-install-hint">{GAME_VERSION} · 📱 "Add to Home Screen" — plays offline once installed</p>
         </div>
+      )}
+
+      {authOpen && (
+        <AuthPanel
+          onClose={() => setAuthOpen(false)}
+          onSignedIn={() => {
+            void supabase?.auth.getSession().then(({ data }) => {
+              setSessionEmail(data.session?.user?.email ?? null)
+            })
+          }}
+        />
       )}
 
       {phase === 'select' && (
@@ -130,6 +175,12 @@ export default function App() {
           heroRef={heroRef}
           onUpdate={updateHero}
           onExit={() => setPhase('title')}
+          authEmail={sessionEmail}
+          onOpenAuth={() => setAuthOpen(true)}
+          onSignOut={() => {
+            void supabase?.auth.signOut()
+            setSessionEmail(null)
+          }}
         />
       )}
 

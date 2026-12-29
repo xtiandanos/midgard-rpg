@@ -9,5 +9,6 @@
     "types": ["node"],
     "esModuleInterop": true
   },
-  "include": ["src", "tests"]
+  "include": ["src/game", "tests"],
+  "exclude": ["src/lib", "src/ui"]
 }

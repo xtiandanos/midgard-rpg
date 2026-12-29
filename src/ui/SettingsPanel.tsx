@@ -35,10 +35,16 @@ export default function SettingsPanel({
   hero,
   onUpdate,
   onClose,
+  authEmail,
+  onOpenAuth,
+  onSignOut,
 }: {
   hero: Character
   onUpdate: (c: Character) => void
   onClose: () => void
+  authEmail: string | null
+  onOpenAuth: () => void
+  onSignOut: () => void
 }) {
   const [settings, setSettings] = useState<Settings>(load)
   const [io, setIo] = useState('')
@@ -130,6 +136,23 @@ export default function SettingsPanel({
       <p className="mc-inv-empty" style={{ margin: 0 }}>
         With Auto ON, HP/SP potions are auto-drunk when the bar falls below this value (belt first, then bag).
       </p>
+
+      <h3 className="mc-contracts-title">Account</h3>
+      {authEmail ? (
+        <div className="mc-quest-row">
+          <span className="mc-trial-ok">👤 {authEmail}</span>
+          <button className="mc-btn" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
+      ) : (
+        <div className="mc-quest-row">
+          <span className="mc-inv-empty">Playing as guest — saves stay on this device.</span>
+          <button className="mc-btn" onClick={onOpenAuth}>
+            👤 Sign in / Register
+          </button>
+        </div>
+      )}
 
       <p className="mc-inv-empty" style={{ marginTop: 0 }}>Game version: {GAME_VERSION}</p>
       <h3 className="mc-contracts-title">Save data</h3>

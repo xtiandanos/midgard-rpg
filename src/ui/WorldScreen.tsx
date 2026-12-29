@@ -24,10 +24,16 @@ export default function WorldScreen({
   heroRef,
   onUpdate,
   onExit,
+  authEmail,
+  onOpenAuth,
+  onSignOut,
 }: {
   heroRef: React.MutableRefObject<Character | null>
   onUpdate: (c: Character) => void
   onExit: () => void
+  authEmail: string | null
+  onOpenAuth: () => void
+  onSignOut: () => void
 }) {
   const gameRef = useRef<GameState | null>(null)
   const [travel, setTravel] = useState<string | null>(null)
@@ -276,7 +282,7 @@ export default function WorldScreen({
         {npc === 'trainer' && <JobPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
         {npc === 'board' && <QuestPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} gameRef={gameRef} />}
         {npc === 'settings' && (
-          <SettingsPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} />
+          <SettingsPanel hero={hero} onUpdate={onUpdate} onClose={() => setNpc(null)} authEmail={authEmail} onOpenAuth={onOpenAuth} onSignOut={onSignOut} />
         )}
         {notice && <div className="mc-notice">{notice}</div>}
       </div>
