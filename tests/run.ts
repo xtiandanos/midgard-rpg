@@ -632,23 +632,45 @@ test('quest locate: every huntable monster resolves to a walkable habitat', () =
 
 test('holy rebound: priest heals scorch nearby undead', () => {
   const c = createCharacter('Priest', 'volva')
+  c.baseLv = 30
+  c.stats.int = 60
+  c.sp = 400
   const g = createGame(c)
   loadMap(g, 'graveholm', { x: 17, y: 28 })
   g.autoAttack = false
+  g.autoCast = false
   g.monsters = []
   // a shadow monster right next to the hero (within the rebound pulse)
-  const st = monsterStats('draugr', 10)
+  const st = monsterStats('wight-hound', 3)
   const m = {
-    id: g.nextId.n++, kind: 'draugr', lv: 10, radius: 0.7, speed: 1, facing: 1 as 1 | -1,
+    id: g.nextId.n++, kind: 'wight-hound', lv: 3, radius: 0.75, speed: 1, facing: 1 as 1 | -1,
     zoneR: 5, hp: st.maxHp, maxHp: st.maxHp, x: 18, y: 28.2, homeX: 18, homeY: 28.2,
     tx: 18, ty: 28.2, roamAt: 0, aggro: false, atkCd: 5, hitAt: -99, dead: false,
     respawnAt: 0, exp: st.exp, jobExp: st.jobExp, silver: st.silver, atk: st.atk, def: st.def,
+    agi: 0, // deterministic: no dodge rolls during the test
   }
   g.monsters = [m as never]
   const hp0 = m.hp
-  c.sp = Math.max(c.sp, 12)
-  castSkill(g, 0) // Mend Ward (slot 0) — a holy heal
+  // several casts: the pulse is chance-based per hitMonster (def roll)
+  for (let tries = 0; tries < 8 && m.hp >= st.maxHp; tries++) {
+    c.sp = Math.max(c.sp, 12)
+    g.cooldowns['mend-ward'] = 0
+    castSkill(g, 0) // Mend Ward (slot 0) — a holy heal
+    advance(g, 0.1)
+  }
   assert.ok(m.hp < hp0, `heal scorched nearby undead (${hp0} -> ${m.hp})`)
+  // non-undead monsters are NOT scorched by heals
+  const st2 = monsterStats('mossling', 3)
+  const neutral = {
+    id: g.nextId.n++, kind: 'mossling', lv: 3, radius: 0.5, speed: 1, facing: 1 as 1 | -1,
+    zoneR: 3, hp: st2.maxHp, maxHp: st2.maxHp, x: 18, y: 28.2, homeX: 18, homeY: 28.2,
+    tx: 18, ty: 28.2, roamAt: 999, aggro: false, atkCd: 5, hitAt: -99, dead: false,
+    respawnAt: 0, exp: st2.exp, jobExp: st2.jobExp, silver: st2.silver, atk: st2.atk, def: st2.def,
+  }
+  g.monsters = [m as never, neutral as never]
+  g.cooldowns['mend-ward'] = 0
+  castSkill(g, 0)
+  assert.equal(neutral.hp, st2.maxHp, 'holy rebound ignores non-shadow monsters')
 })
 
 test('cast-approach: skills walk the hero into range instead of refusing', () => {

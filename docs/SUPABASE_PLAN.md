@@ -159,7 +159,8 @@ server-side first. Revisit only after S0–S4 are stable.
 - [x] S2: schema + RLS live, registration trigger creates profiles — applied 2026-12-26 via Management API (verified: login → upsert → read-back OK, anon blocked)
 - [x] S3: cloud save upsert/pull engine implemented AND verified live end-to-end (login pull with backup, debounced 3s push, silent offline no-op)
 - [ ] S3 polish: conflict compare screen
-- [ ] S4: leaderboards visible; town presence roster live
+- [x] S4: leaderboards visible (Levels / Boss Hunts / Bestiary views); town presence roster live
+- [x] S4: new Graveholm contracts added to the daily rotation pool (Arrows of the Fallen, Put the Hounds Down, Restless Dirt, Mist Removal)
 - [ ] Deploy: `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` also set in
       Vercel project env vars (Production), then redeploy
 

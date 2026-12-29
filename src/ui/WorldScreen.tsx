@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import GameCanvas from '../game/GameCanvas'
 import type { GameState } from '../game/engine'
-import { castSkill, usePotion, useSpPotion, useTownPortal, respawnPlayer, addFloat, setTarget } from '../game/engine'
+import { castSkill, usePotion, useSpPotion, useTownPortal, respawnPlayer, addFloat, setTarget, currentMap } from '../game/engine'
 import { useInventoryItem } from '../game/character'
 import { derived, type Character } from '../game/character'
 import { getSkillsFor } from '../game/skills'
 import { GAME_VERSION } from '../game/version'
 import { PETS } from '../game/pets'
+import { supabase as supabaseClient } from '../lib/supabase'
+import { getMap } from '../game/maps'
+import LeaderboardPanel from './LeaderboardPanel'
 import { CLASSES } from '../game/classes'
 import StatsPanel from './StatsPanel'
 import Bestiary from './Bestiary'
@@ -41,6 +44,9 @@ export default function WorldScreen({
   const [showBestiary, setShowBestiary] = useState(false)
   const [showGear, setShowGear] = useState(false)
   const [showLoot, setShowLoot] = useState(false)
+  const [showBoard, setShowBoard] = useState(false)
+  const [online, setOnline] = useState<{ name: string; map: string }[]>([])
+  const [worldMap, setWorldMap] = useState('')
   const [showPets, setShowPets] = useState(false)
   const [npc, setNpc] = useState<'shop' | 'smith' | 'trainer' | 'board' | 'settings' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -105,6 +111,46 @@ export default function WorldScreen({
     onUpdate({ ...gameRef.current!.char })
   }
 
+  // ---- presence (Phase S4): show signed-in hunters across the shared world
+  const presenceRef = useRef<ReturnType<NonNullable<typeof supabaseClient>['channel']> | null>(null)
+  const gameMap = gameRef.current ? currentMap(gameRef.current).name : ''
+  useEffect(() => {
+    const sb = supabaseClient
+    if (!sb || !authEmail || !heroRef.current) return
+    const hero = heroRef.current
+    const mapName = gameRef.current ? currentMap(gameRef.current).name : 'Meadows of Vigrid'
+    const channel = sb.channel('midgard-presence', {
+      config: { presence: { key: authEmail } },
+    })
+    presenceRef.current = channel
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState<{ name: string; map: string }>()
+        const list = Object.values(state)
+          .flat()
+          .map((p) => ({ name: p.name, map: p.map }))
+        setOnline(list)
+      })
+      .subscribe((status: string) => {
+        if (status === 'SUBSCRIBED') {
+          void channel.track({ email: authEmail, name: hero.name, map: mapName })
+        }
+      })
+    return () => {
+      void channel.untrack()
+      void sb.removeChannel(channel)
+      presenceRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authEmail])
+
+  // re-track presence when the hero changes maps
+  useEffect(() => {
+    if (!gameMap || !presenceRef.current || !authEmail) return
+    void presenceRef.current.track({ email: authEmail, name: heroRef.current?.name ?? '', map: gameMap })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameMap])
+
   return (
     <div className="mc-world">
       <div className="mc-hud-top">
@@ -156,6 +202,9 @@ export default function WorldScreen({
         </button>
         <button className="mc-btn" onClick={() => setShowBestiary(true)} title="Bestiary">
           📖
+        </button>
+        <button className="mc-btn" onClick={() => setShowBoard(true)} title="Leaderboards — async shared world">
+          🏆
         </button>
         <button
           className="mc-btn mc-auto-btn"
@@ -270,6 +319,7 @@ export default function WorldScreen({
           />
         )}
         {showBestiary && <Bestiary hero={hero} onClose={() => setShowBestiary(false)} />}
+        {showBoard && <LeaderboardPanel heroName={hero.name} onClose={() => setShowBoard(false)} />}
         {showPets && (
           <PetPanel
             hero={hero}
@@ -384,6 +434,16 @@ export default function WorldScreen({
           )}
         </div>
       </div>
+      {online.length > 0 && (
+        <div className="mc-presence" title="Hunters signed in across the shared world">
+          <strong>🟢 {online.length} online</strong>
+          {online.map((p, i) => (
+            <div key={i}>
+              {p.name} — {p.map}
+            </div>
+          ))}
+        </div>
+      )}
       <p className="mc-world-hint">
         {GAME_VERSION} · WASD/arrows walk · click ground to move · click monster to attack ·
         left-side touch is a joystick · press R if you have fallen
