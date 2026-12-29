@@ -1716,3 +1716,13 @@ body {
   outline: none;
   border-color: var(--mc-accent);
 }
+
+/* auth gate: small centered card instead of a full-screen sheet */
+.mc-auth-panel {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: 400px;
+  margin: auto; /* flex centering; collapses when the screen is smaller */
+  padding: 18px;
+}

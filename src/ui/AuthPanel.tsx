@@ -59,7 +59,7 @@ export default function AuthPanel({
   }
 
   return (
-    <div className="mc-sheet">
+    <div className="mc-sheet mc-auth-panel">
       <div className="mc-sheet-head">
         <h2>👤 Account</h2>
         <button className="mc-btn mc-sheet-close" onClick={onClose}>
