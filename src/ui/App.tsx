@@ -3,7 +3,8 @@ import CharacterSelect from './CharacterSelect'
 import WorldScreen from './WorldScreen'
 import { adoptHero, createCharacter, loadHero, rebalanceStatPoints, saveHero, type Character } from '../game/character'
 import { audio } from '../game/audio'
-import { supabase, supabaseEnabled } from '../lib/supabase'
+import { supabase as supabaseClient, supabaseEnabled } from '../lib/supabase'
+import { syncOnLogin, scheduleCloudPush } from '../lib/cloudSync'
 import AuthPanel from './AuthPanel'
 import { GAME_VERSION } from '../game/version'
 
@@ -25,19 +26,42 @@ export default function App() {
   const [update, setUpdate] = useState<'installing' | 'ready' | 'offline-ready' | null>(null)
   const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null)
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const sb = supabaseClient
   const [authOpen, setAuthOpen] = useState(false)
 
   useEffect(() => {
     setSavedHero(loadHero())
-    // Supabase session (Phase S1): restores login + tracks changes
-    if (supabase) {
-      void supabase.auth.getSession().then(({ data }) => {
+    // Supabase session (Phase S1+S3): restores login, pulls the cloud save
+    // (cloud wins, local backed up), migrates a fresh account's local save up
+    let unsubAuth: (() => void) | null = null
+    if (sb) {
+      const applyLogin = async () => {
+        const { data } = await sb.auth.getSession()
         setSessionEmail(data.session?.user?.email ?? null)
-      })
-      const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+        if (!data.session?.user) return
+        const cloud = await syncOnLogin()
+        if (cloud && !heroRef.current) {
+          heroRef.current = cloud
+          saveHero(cloud)
+          setHero({ ...cloud })
+          setSavedHero({ ...cloud })
+        }
+      }
+      void applyLogin()
+      const { data } = sb.auth.onAuthStateChange((_event, s) => {
         setSessionEmail(s?.user?.email ?? null)
+        if (s?.user && phase === 'title') {
+          void syncOnLogin().then((cloud) => {
+            if (cloud && !heroRef.current) {
+              heroRef.current = cloud
+              saveHero(cloud)
+              setHero({ ...cloud })
+              setSavedHero({ ...cloud })
+            }
+          })
+        }
       })
-      return () => data.subscription.unsubscribe()
+      unsubAuth = () => data.subscription.unsubscribe()
     }
     void import('virtual:pwa-register').then(({ registerSW }) => {
       registerSW({
@@ -68,7 +92,10 @@ export default function App() {
       setInstallEvt(e as InstallPromptEvent)
     }
     window.addEventListener('beforeinstallprompt', onInstall)
-    return () => window.removeEventListener('beforeinstallprompt', onInstall)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstall)
+      unsubAuth?.()
+    }
   }, [])
 
   const updateHero = (c: Character) => {
@@ -79,6 +106,7 @@ export default function App() {
     }
     rebalanceStatPoints(heroRef.current) // level changes rebalance the pool
     saveHero(heroRef.current)
+    scheduleCloudPush(() => heroRef.current) // Phase S3: debounced cloud sync
     setHero({ ...heroRef.current })
     setSavedHero({ ...heroRef.current })
   }
@@ -119,7 +147,7 @@ export default function App() {
                 <button
                   className="mc-btn"
                   onClick={() => {
-                    void supabase?.auth.signOut()
+                    void sb?.auth.signOut()
                     setSessionEmail(null)
                   }}
                 >
@@ -151,9 +179,10 @@ export default function App() {
         <AuthPanel
           onClose={() => setAuthOpen(false)}
           onSignedIn={() => {
-            void supabase?.auth.getSession().then(({ data }) => {
-              setSessionEmail(data.session?.user?.email ?? null)
-            })
+            void sb?.auth
+              .getSession()
+              .then(({ data }) => setSessionEmail(data.session?.user?.email ?? null))
+              .catch(() => {})
           }}
         />
       )}
@@ -178,7 +207,7 @@ export default function App() {
           authEmail={sessionEmail}
           onOpenAuth={() => setAuthOpen(true)}
           onSignOut={() => {
-            void supabase?.auth.signOut()
+            void sb?.auth.signOut()
             setSessionEmail(null)
           }}
         />

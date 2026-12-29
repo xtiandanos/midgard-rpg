@@ -153,11 +153,12 @@ server-side first. Revisit only after S0–S4 are stable.
 
 ## 10. Master checklist (execution order)
 
-- [ ] S0: project created, keys in `.env.local`, typed, client module
-- [ ] S1: register/login/logout working end-to-end, guest mode intact
-- [ ] S1: local hero migration offered on first login
-- [ ] S2: schema + RLS live, registration trigger creates profiles
-- [ ] S3: cloud save upsert/pull/conflict screen working
+- [x] S0: project created, keys in `.env.local`, typed, client module
+- [x] S1: register/login/logout working end-to-end, guest mode intact
+- [x] S1: local hero migration offered on first login (auto-syncs once S2 schema is run)
+- [ ] S2: schema + RLS live, registration trigger creates profiles — SQL ready: run `supabase/schema.sql` in the dashboard SQL Editor
+- [x] S3: cloud save upsert/pull engine implemented (login pull with backup, debounced 3s push, silent offline no-op)
+- [ ] S3 polish: conflict compare screen
 - [ ] S4: leaderboards visible; town presence roster live
 - [ ] Deploy: `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` also set in
       Vercel project env vars (Production), then redeploy
