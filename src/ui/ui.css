@@ -1727,8 +1727,9 @@ body {
   padding: 18px;
 }
 
-/* landscape phones: single-screen layout, no page scroll, top HUD always visible */
-@media (max-height: 520px) and (orientation: landscape) {
+/* short viewports (landscape phones, small laptop windows): single-screen
+   compact HUD — no page scroll, top bar fits even at 667px wide */
+@media (max-height: 600px) {
   html,
   body {
     overflow: hidden;
@@ -1737,32 +1738,81 @@ body {
   .mc-app {
     height: 100dvh;
     min-height: 0;
-    padding: 4px 10px;
-    gap: 4px;
+    padding: 3px 6px;
+    gap: 3px;
+    overflow: hidden;
   }
-  .mc-app > :first-child {
-    margin-top: 0;
-  }
-  .mc-app > :last-child {
-    margin-bottom: 0;
+  .mc-version {
+    display: none;
   }
   .mc-world {
     height: 100%;
     min-height: 0;
-    gap: 4px;
+    gap: 3px;
+    font-size: 0.88rem; /* smaller rem base: pills, bars, chips shrink with it */
   }
   .mc-hud-top {
     flex-wrap: nowrap;
-    gap: 5px;
+    gap: 3px;
+    overflow: hidden;
   }
   .mc-hud-name {
-    padding: 3px 10px;
+    padding: 3px 8px;
     min-height: 0;
+    font-size: 0.85rem;
   }
+  .mc-hud-glyph,
   .mc-hud-class,
   .mc-lv {
     display: none;
   }
+  .mc-bars {
+    gap: 3px;
+    margin-left: 0;
+  }
+  .mc-bar {
+    width: 56px;
+    height: 13px;
+  }
+  .mc-bar span {
+    font-size: 0.5rem;
+  }
+  .mc-btn {
+    padding: 4px 6px;
+    min-width: 30px;
+    font-size: 0.8rem;
+  }
+  .mc-menu-btn {
+    padding: 4px 6px;
+  }
+  .mc-canvas-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .mc-hud-bottom {
+    flex-wrap: nowrap;
+    gap: 4px;
+    /* overlay the hotbar on the canvas bottom edge — saves a whole row */
+    position: relative;
+    z-index: 30;
+    margin-top: -42px;
+  }
+  .mc-skills,
+  .mc-potions {
+    gap: 4px;
+  }
+  .mc-skill,
+  .mc-potion {
+    width: 38px;
+    height: 38px;
+    font-size: 0.95rem;
+    border-radius: 9px;
+  }
+  .mc-world-hint,
+  .mc-presence {
+    display: none;
+  }
+}
   .mc-bars {
     gap: 4px;
   }
