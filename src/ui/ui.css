@@ -1726,3 +1726,79 @@ body {
   margin: auto; /* flex centering; collapses when the screen is smaller */
   padding: 18px;
 }
+
+/* landscape phones: single-screen layout, no page scroll, top HUD always visible */
+@media (max-height: 520px) and (orientation: landscape) {
+  html,
+  body {
+    overflow: hidden;
+    height: 100%;
+  }
+  .mc-app {
+    height: 100dvh;
+    min-height: 0;
+    padding: 4px 10px;
+    gap: 4px;
+  }
+  .mc-app > :first-child {
+    margin-top: 0;
+  }
+  .mc-app > :last-child {
+    margin-bottom: 0;
+  }
+  .mc-world {
+    height: 100%;
+    min-height: 0;
+    gap: 4px;
+  }
+  .mc-hud-top {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .mc-hud-name {
+    padding: 3px 10px;
+    min-height: 0;
+  }
+  .mc-hud-class,
+  .mc-lv {
+    display: none;
+  }
+  .mc-bars {
+    gap: 4px;
+  }
+  .mc-bar {
+    width: 72px;
+    height: 14px;
+  }
+  .mc-btn {
+    padding: 5px 9px;
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+  .mc-menu-btn {
+    padding: 5px 8px;
+  }
+  .mc-canvas-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .mc-hud-bottom {
+    flex-wrap: nowrap;
+    gap: 6px;
+    /* overlay the hotbar on the canvas bottom edge — saves a whole row */
+    position: relative;
+    z-index: 30;
+    margin-top: -46px;
+  }
+  .mc-skill,
+  .mc-potion {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    border-radius: 10px;
+  }
+  .mc-world-hint,
+  .mc-presence {
+    display: none;
+  }
+}
